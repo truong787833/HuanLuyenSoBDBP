@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
-  "buildNumber": 4,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.1.1/HuanLuyenSoBDBP-v1.1.1.apk",
-  "releaseNotes": "Sửa lỗi đồng bộ giai đoạn Sa bàn (v1.1.1): Chuyển động trên bản đồ khớp chính xác 100% với lời đọc & thuyết minh của đúng giai đoạn đang phát (không còn bị chạy trước 1 giai đoạn); bổ sung chống cache CDN khi kiểm tra cập nhật OTA."
+  "version": "1.2.0",
+  "buildNumber": 5,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.0/HuanLuyenSoBDBP-v1.2.0.apk",
+  "releaseNotes": "Nâng cấp lớn v1.2.0: Tích hợp trọn vẹn phân hệ Chấm Điểm Bia Bắn & Chẩn Đoán Lỗi Xạ Thủ (tab Chấm bia: 7 mẫu bia chuẩn AK & K54, khóa bia chống trượt, chẩn đoán riêng K54 vs AK/CKC/RPK, biểu đồ tiến bộ, xuất CSV/PNG) VÀ bảng điểm trực tuyến qua Wi-Fi (/__chambia) để Chiến sĩ & Chỉ huy xem lại mặt bia vừa bắn, điểm số và cách sửa lỗi."
 }

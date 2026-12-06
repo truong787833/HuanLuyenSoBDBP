@@ -11,6 +11,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
+import vn.bdbp.huanluyenso.R
+import vn.bdbp.huanluyenso.chambia.data.ShootingRepository
+import vn.bdbp.huanluyenso.chambia.engine.ShootingAnalyzer
+import vn.bdbp.huanluyenso.chambia.model.TargetType
 import vn.bdbp.huanluyenso.data.WeaponRepository
 import vn.bdbp.huanluyenso.network.NetworkUtils
 import vn.bdbp.huanluyenso.saban.data.ScenarioRepository
@@ -68,6 +72,12 @@ class HuanLuyenHttpServer(
             rawUri.startsWith("/__saban_map/") -> {
                 val fileName = rawUri.removePrefix("/__saban_map/")
                 return serveWebSaBanMap(fileName)
+            }
+            rawUri == "/__chambia" -> return serveWebChamBiaPage()
+            rawUri == "/__chambia_data.json" -> return serveWebChamBiaDataJson()
+            rawUri.startsWith("/__chambia_img/") -> {
+                val typeName = rawUri.removePrefix("/__chambia_img/")
+                return serveWebChamBiaImage(typeName)
             }
         }
 
@@ -472,6 +482,14 @@ class HuanLuyenHttpServer(
                         </span>
                         <span class="arrow" style="color:#FBC02D">›</span>
                     </a>
+                    <a class="item" style="margin-bottom:10px;border-left:5px solid #FBC02D;background:#1B5E20;color:#ffffff" href="/__chambia">
+                        <span class="icon">🎯</span>
+                        <span class="info">
+                            <span class="name" style="color:#FBC02D">CHẤM BIA &amp; SỬA LỖI XẠ THỦ</span>
+                            <span class="meta" style="color:#e8f5e9">Xem bảng điểm, mặt bia vừa bắn &amp; cách khắc phục lỗi</span>
+                        </span>
+                        <span class="arrow" style="color:#FBC02D">›</span>
+                    </a>
                     <input id="searchBox" type="search" placeholder="🔍 Tìm kiếm tài liệu, video..." autocomplete="off" />
                 </div>
                 <main id="fileList">
@@ -598,6 +616,98 @@ class HuanLuyenHttpServer(
         if (!file.exists() || !file.isFile) return notFoundResponse(safeName)
         val mime = if (safeName.lowercase(Locale.ROOT).endsWith(".png")) "image/png" else "image/jpeg"
         return newFixedLengthResponse(Response.Status.OK, mime, FileInputStream(file), file.length())
+    }
+
+    private fun serveWebChamBiaPage(): Response {
+        return try {
+            val html = context.assets.open("web_chambia.html").bufferedReader().use { it.readText() }
+            newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+        } catch (e: Exception) {
+            newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Lỗi mở trang Chấm bia: ${e.message}")
+        }
+    }
+
+    private fun serveWebChamBiaDataJson(): Response {
+        val (soldiers, sessions) = ShootingRepository.loadData(context)
+        val sArr = JSONArray()
+        soldiers.forEach { sol ->
+            sArr.put(JSONObject().apply {
+                put("id", sol.id)
+                put("fullName", sol.fullName)
+                put("unitName", sol.unitName)
+            })
+        }
+        val sesArr = JSONArray()
+        sessions.forEach { ses ->
+            val rect = ShootingAnalyzer.getTargetImageRect(ses.targetType)
+            val diag = ShootingAnalyzer.analyzeClusterAndDiagnose(ses.targetType, ses.weaponType, ses.shots)
+            sesArr.put(JSONObject().apply {
+                put("id", ses.id)
+                put("soldierId", ses.soldierId)
+                put("soldierName", ses.soldierName)
+                put("unitName", ses.unitName)
+                put("targetType", ses.targetType.name)
+                put("targetShort", ses.targetType.shortName)
+                put("weaponLabel", ses.weaponType.label)
+                put("totalScore", ses.totalScore)
+                put("maxScore", ses.maxScore)
+                put("grade", ses.grade.name)
+                put("gradeLabel", ses.grade.label)
+                put("diagnosisTitle", ses.diagnosisTitle)
+                put("clusterDiameterCm", ses.clusterDiameterCm.toDouble())
+                put("timestampMillis", ses.timestampMillis)
+                put("targetRect", JSONObject().apply {
+                    put("left", rect.left.toDouble())
+                    put("top", rect.top.toDouble())
+                    put("width", rect.width.toDouble())
+                    put("height", rect.height.toDouble())
+                })
+                put("shots", JSONArray().apply {
+                    ses.shots.forEach { h ->
+                        put(JSONObject().apply {
+                            put("x", h.x.toDouble())
+                            put("y", h.y.toDouble())
+                            put("score", h.score)
+                        })
+                    }
+                })
+                if (diag != null) {
+                    put("diagnosis", JSONObject().apply {
+                        put("title", diag.title)
+                        put("directionLabel", diag.directionLabel)
+                        put("mpiX", diag.mpiX.toDouble())
+                        put("mpiY", diag.mpiY.toDouble())
+                        put("clusterRadiusWorld", diag.clusterRadiusWorld.toDouble())
+                        put("causes", JSONArray(diag.causes))
+                        put("fixes", JSONArray(diag.fixes))
+                    })
+                }
+            })
+        }
+        val root = JSONObject().apply {
+            put("soldiers", sArr)
+            put("sessions", sesArr)
+        }
+        return newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", root.toString())
+    }
+
+    private fun serveWebChamBiaImage(typeName: String): Response {
+        val t = runCatching { TargetType.valueOf(typeName) }.getOrNull() ?: return notFoundResponse(typeName)
+        val resId = when (t) {
+            TargetType.BIA_6 -> R.drawable.bia_6
+            TargetType.BIA_7B -> R.drawable.bia_7b
+            TargetType.BIA_7C -> R.drawable.bia_7c
+            TargetType.BIA_8_DAU -> R.drawable.bia_8_dau
+            TargetType.BIA_8C -> R.drawable.bia_8c
+            TargetType.BIA_10 -> R.drawable.bia_10
+            TargetType.BIA_K54 -> return notFoundResponse(typeName)
+        }
+        return try {
+            val stream = context.resources.openRawResource(resId)
+            newChunkedResponse(Response.Status.OK, "image/jpeg", stream)
+        } catch (_: Exception) {
+            notFoundResponse(typeName)
+        }
     }
 
     private fun serveWeb3DAsset(assetPath: String): Response {

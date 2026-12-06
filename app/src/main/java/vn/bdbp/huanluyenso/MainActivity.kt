@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.FolderCopy
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material.icons.filled.Wifi
@@ -68,6 +69,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -75,6 +77,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import vn.bdbp.huanluyenso.data.AppConfig
 import vn.bdbp.huanluyenso.data.WeaponInfo
 import vn.bdbp.huanluyenso.data.WeaponRepository
+import vn.bdbp.huanluyenso.chambia.ui.ChamBiaScreen
 import vn.bdbp.huanluyenso.ota.OtaUpdater
 import vn.bdbp.huanluyenso.saban.ui.SaBanScreen
 import vn.bdbp.huanluyenso.ui.MainViewModel
@@ -223,7 +226,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
 
     Scaffold(
         topBar = {
-            if (!is3DFullscreen && selectedTab != 4) {
+            if (!is3DFullscreen && selectedTab != 4 && selectedTab != 5) {
                 TopAppBar(
                     navigationIcon = {
                         if (selectedWeapon != null) {
@@ -291,7 +294,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
                         icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
-                        label = { Text("Điều khiển", maxLines = 1) },
+                        label = { Text("Điều khiển", fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = navColors
                     )
                     NavigationBarItem(
@@ -301,28 +304,35 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                             selectedTab = 1
                         },
                         icon = { Icon(Icons.Default.FolderCopy, contentDescription = null) },
-                        label = { Text("Học liệu", maxLines = 1) },
+                        label = { Text("Học liệu", fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = navColors
                     )
                     NavigationBarItem(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
                         icon = { Icon(Icons.Default.ViewInAr, contentDescription = null) },
-                        label = { Text("Vũ khí 3D", maxLines = 1) },
+                        label = { Text("Vũ khí 3D", fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = navColors
                     )
                     NavigationBarItem(
                         selected = selectedTab == 3,
                         onClick = { selectedTab = 3 },
                         icon = { Icon(Icons.Default.Wifi, contentDescription = null) },
-                        label = { Text("QR Wi-Fi", maxLines = 1) },
+                        label = { Text("Wi-Fi", fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = navColors
                     )
                     NavigationBarItem(
                         selected = selectedTab == 4,
                         onClick = { selectedTab = 4 },
                         icon = { Icon(Icons.Default.Map, contentDescription = null) },
-                        label = { Text("Sa bàn", maxLines = 1) },
+                        label = { Text("Sa bàn", fontSize = 10.sp, maxLines = 1, softWrap = false) },
+                        colors = navColors
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 5,
+                        onClick = { selectedTab = 5 },
+                        icon = { Icon(Icons.Default.GpsFixed, contentDescription = null) },
+                        label = { Text("Chấm bia", fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = navColors
                     )
                 }
@@ -414,9 +424,11 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                             onSaveWifiQr = { viewModel.saveWifiQrToGallery() }
                         )
 
-                        else -> SaBanScreen(
+                        4 -> SaBanScreen(
                             onFullscreenChanged = { isSaBanFullscreen = it }
                         )
+
+                        else -> ChamBiaScreen()
                     }
                 }
             }

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+<title>Chấm Bia & Sửa Lỗi Xạ Thủ - BĐBP</title>
+<style>
+  :root {
+    --green-dark: #0E3B14;
+    --green: #1B5E20;
+    --yellow: #FBC02D;
+    --red: #D32F2F;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { background: #eef3ee; color: #101911; min-height: 100dvh; display: flex; flex-direction: column; }
+  header {
+    background: var(--green-dark); color: #fff; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 2px solid var(--yellow); position: sticky; top: 0; z-index: 10;
+  }
+  .h-title { font-weight: 800; font-size: 14px; }
+  .h-sub { font-size: 11px; color: var(--yellow); margin-top: 2px; }
+  .btn-back {
+    background: var(--yellow); color: var(--green-dark); border: none; border-radius: 8px;
+    padding: 7px 11px; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  main { padding: 12px; max-width: 820px; width: 100%; margin: 0 auto; flex: 1; }
+  .card {
+    background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    border: 1px solid #d7e3d8; box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi { background: #f3f8f4; border-radius: 10px; padding: 8px 6px; text-align: center; }
+  .kpi-lbl { font-size: 10px; font-weight: 700; color: #546e5a; }
+  .kpi-val { font-size: 17px; font-weight: 800; color: var(--green-dark); margin-top: 2px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  select {
+    flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid #c8dec9;
+    background: #fff; font-weight: 700; font-size: 13px; color: var(--green-dark);
+  }
+  .btn-refresh {
+    background: var(--green); color: #fff; border: none; border-radius: 10px;
+    padding: 9px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .ses-item {
+    background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 8px;
+    border-left: 5px solid var(--green); border-top: 1px solid #e1ebe2; border-right: 1px solid #e1ebe2; border-bottom: 1px solid #e1ebe2;
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .ses-name { font-weight: 700; font-size: 14px; color: var(--green-dark); }
+  .ses-meta { font-size: 12px; color: #455a64; margin-top: 3px; }
+  .badge { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 12px; white-space: nowrap; }
+  .b-gioi { background: #e8f5e9; color: #2e7d32; }
+  .b-kha { background: #e3f2fd; color: #1565c0; }
+  .b-dat { background: #fff3e0; color: #ef6c00; }
+  .b-kd { background: #ffebee; color: #c62828; }
+  #detailView { display: none; }
+  canvas { width: 100%; aspect-ratio: 1/1; border-radius: 12px; border: 1px solid #c8dec9; background: #eaf0e8; display: block; }
+  .diag-card { background: #fffcf2; border: 1px solid #ffe0b2; border-radius: 14px; padding: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="h-title" id="hdrTitle">CHẤM BIA &amp; SỬA LỖI XẠ THỦ</div>
+    <div class="h-sub" id="hdrSub">Bảng điểm &amp; Chẩn đoán trực tuyến qua Wi-Fi</div>
+  </div>
+  <a href="/" class="btn-back" id="btnBack" onclick="return handleBack(event)">← Trang chủ</a>
+</header>
+
+<main>
+  <div id="listView">
+    <div class="card">
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-lbl">LƯỢT BẮN</div><div class="kpi-val" id="kTotal">0</div></div>
+        <div class="kpi"><div class="kpi-lbl">XẾP LOẠI GIỎI</div><div class="kpi-val" id="kGioi" style="color:#2e7d32">0</div></div>
+        <div class="kpi"><div class="kpi-lbl">XẾP LOẠI KHÁ</div><div class="kpi-val" id="kKha" style="color:#1565c0">0</div></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <select id="soldierFilter" onchange="renderSessions()">
+        <option value="ALL">Tất cả chiến sĩ</option>
+      </select>
+      <button class="btn-refresh" onclick="loadData()">↻ Làm mới</button>
+    </div>
+
+    <div id="sesList">Đang tải dữ liệu...</div>
+  </div>
+
+  <div id="detailView">
+    <div class="card">
+      <canvas id="targetCanvas" width="1000" height="1000"></canvas>
+    </div>
+    <div class="card">
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-lbl">TỔNG ĐIỂM</div><div class="kpi-val" id="dScore">--</div></div>
+        <div class="kpi"><div class="kpi-lbl">XẾP LOẠI</div><div class="kpi-val" id="dGrade">--</div></div>
+        <div class="kpi"><div class="kpi-lbl">CHÙM ĐẠN</div><div class="kpi-val" id="dCluster" style="color:#e65100">--</div></div>
+      </div>
+      <div id="dShots" style="margin-top:8px;font-size:12px;font-weight:600;color:#37474f"></div>
+    </div>
+    <div class="diag-card" id="diagBox"></div>
+  </div>
+</main>
+
+<script>
+let allData = { soldiers: [], sessions: [] };
+let currentSes = null;
+
+async function loadData() {
+  try {
+    const res = await fetch('/__chambia_data.json?t=' + Date.now());
+    allData = await res.json();
+    const sel = document.getElementById('soldierFilter');
+    const prevVal = sel.value;
+    sel.innerHTML = '<option value="ALL">Tất cả chiến sĩ</option>' +
+      (allData.soldiers || []).map(s => `<option value="${esc(s.id)}">${esc(s.fullName)} (${esc(s.unitName)})</option>`).join('');
+    if ([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+    renderSessions();
+  } catch (e) {
+    document.getElementById('sesList').innerText = 'Không tải được dữ liệu: ' + e.message;
+  }
+}
+
+function renderSessions() {
+  const filter = document.getElementById('soldierFilter').value;
+  const list = (allData.sessions || []).filter(s => filter === 'ALL' || s.soldierId === filter);
+  document.getElementById('kTotal').innerText = list.length;
+  document.getElementById('kGioi').innerText = list.filter(s => s.grade === 'GIOI').length;
+  document.getElementById('kKha').innerText = list.filter(s => s.grade === 'KHA').length;
+
+  const el = document.getElementById('sesList');
+  if (!list.length) { el.innerHTML = '<div class="card">Chưa có lượt bắn nào.</div>'; return; }
+
+  el.innerHTML = list.map(s => {
+    const cls = s.grade === 'GIOI' ? 'b-gioi' : s.grade === 'KHA' ? 'b-kha' : s.grade === 'DAT' ? 'b-dat' : 'b-kd';
+    const dt = new Date(s.timestampMillis).toLocaleString('vi-VN');
+    return `
+      <div class="ses-item" onclick="openSession('${esc(s.id)}')">
+        <div style="min-width:0">
+          <div class="ses-name">${esc(s.soldierName)}</div>
+          <div class="ses-meta">${esc(s.targetShort)} • ${esc(s.weaponLabel)} • ${s.totalScore}/${s.maxScore}đ</div>
+          <div class="ses-meta" style="color:#78909c;font-size:11px">${esc(s.diagnosisTitle)} • ${dt}</div>
+        </div>
+        <span class="badge ${cls}">${esc(s.gradeLabel)}</span>
+      </div>`;
+  }).join('');
+}
+
+function openSession(id) {
+  currentSes = (allData.sessions || []).find(s => s.id === id);
+  if (!currentSes) return;
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'block';
+  document.getElementById('hdrTitle').innerText = currentSes.soldierName;
+  document.getElementById('hdrSub').innerText = `${currentSes.targetShort} • ${currentSes.weaponLabel}`;
+  document.getElementById('btnBack').innerText = '← Danh sách';
+
+  document.getElementById('dScore').innerText = `${currentSes.totalScore}/${currentSes.maxScore}`;
+  document.getElementById('dGrade').innerText = currentSes.gradeLabel;
+  document.getElementById('dCluster').innerText = (currentSes.clusterDiameterCm || 0).toFixed(1) + ' cm';
+  document.getElementById('dShots').innerText = 'Từng phát: ' + (currentSes.shots || []).map((b, i) => `V${i+1}:${b.score}đ`).join('  •  ');
+
+  const d = currentSes.diagnosis;
+  if (d) {
+    document.getElementById('diagBox').innerHTML = `
+      <div style="font-size:11px;font-weight:800;color:#e65100">CHẨN ĐOÁN KỸ THUẬT • ${esc(currentSes.weaponLabel).toUpperCase()}</div>
+      <div style="font-size:15px;font-weight:800;margin:4px 0">${esc(d.title)}</div>
+      <div style="font-size:12px;color:#5d4037;font-weight:600;margin-bottom:6px">${esc(d.directionLabel)}</div>
+      <div style="font-size:12px;font-weight:700">Nguyên nhân:</div>
+      ${(d.causes || []).map(c => `<div style="font-size:12px;color:#37474f;margin:2px 0">• ${esc(c)}</div>`).join('')}
+      <div style="font-size:12px;font-weight:700;color:#0E3B14;margin-top:6px">Cách khắc phục:</div>
+      ${(d.fixes || []).map(f => `<div style="font-size:12px;color:#0E3B14;margin:2px 0">✓ ${esc(f)}</div>`).join('')}
+    `;
+  } else {
+    document.getElementById('diagBox').innerHTML = '';
+  }
+
+  drawTarget(currentSes);
+}
+
+function handleBack(e) {
+  if (currentSes) {
+    e.preventDefault();
+    currentSes = null;
+    document.getElementById('detailView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    document.getElementById('hdrTitle').innerText = 'CHẤM BIA & SỬA LỖI XẠ THỦ';
+    document.getElementById('hdrSub').innerText = 'Bảng điểm & Chẩn đoán trực tuyến qua Wi-Fi';
+    document.getElementById('btnBack').innerText = '← Trang chủ';
+    return false;
+  }
+  return true;
+}
+
+function drawTarget(s) {
+  const c = document.getElementById('targetCanvas');
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#EAF0E8';
+  ctx.fillRect(0, 0, 1000, 1000);
+
+  const renderOverlay = () => {
+    const d = s.diagnosis;
+    if (d && s.shots && s.shots.length > 0) {
+      if (s.shots.length >= 2) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,152,0,0.16)';
+        ctx.strokeStyle = '#FF9800'; ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
+        ctx.beginPath(); ctx.arc(d.mpiX, d.mpiY, d.clusterRadiusWorld, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = '#FF6D00'; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(d.mpiX - 18, d.mpiY); ctx.lineTo(d.mpiX + 18, d.mpiY);
+      ctx.moveTo(d.mpiX, d.mpiY - 18); ctx.lineTo(d.mpiX, d.mpiY + 18);
+      ctx.stroke();
+    }
+    (s.shots || []).forEach((b, idx) => {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = b.score > 0 ? '#D32F2F' : '#455A64';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(idx + 1), b.x, b.y + 7);
+    });
+  };
+
+  if (s.targetType === 'BIA_K54') {
+    ctx.fillStyle = '#F6F4E8'; ctx.fillRect(0, 0, 1000, 1000);
+    ctx.fillStyle = '#1E241F'; ctx.beginPath(); ctx.arc(500, 500, 43 * 4, 0, Math.PI * 2); ctx.fill();
+    for (let r = 1; r <= 10; r++) {
+      ctx.strokeStyle = r >= 7 ? 'rgba(255,255,255,0.8)' : '#2B332C';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(500, 500, (11 - r) * 43, 0, Math.PI * 2); ctx.stroke();
+    }
+    renderOverlay();
+  } else {
+    const img = new Image();
+    img.onload = () => {
+      const r = s.targetRect;
+      ctx.drawImage(img, r.left, r.top, r.width, r.height);
+      renderOverlay();
+    };
+    img.onerror = renderOverlay;
+    img.src = '/__chambia_img/' + s.targetType;
+  }
+}
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+loadData();
+</script>
+</body>
+</html>
