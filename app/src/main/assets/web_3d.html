@@ -214,7 +214,7 @@
       <div class="brand" id="hdr-title">★ PHÒNG HỌC VŨ KHÍ 3D - BĐBP</div>
       <div class="sub" id="hdr-sub">Mô hình 3D 360° trực tiếp trên trình duyệt</div>
     </div>
-    <a class="btn-back" id="hdr-back" href="/">⬅ Tài liệu</a>
+    <button type="button" class="btn-back" id="hdr-back" onclick="handleBackClick()">⬅ Tài liệu</button>
   </header>
 
   <!-- Danh sách vũ khí -->
@@ -323,9 +323,13 @@
       renderList();
     };
 
-    window.openWeapon = function (id) {
+    window.openWeapon = function (id, fromPopState) {
       CURR_WEAPON = ALL_WEAPONS.find(function (w) { return w.id === id; });
       if (!CURR_WEAPON) return;
+
+      if (!fromPopState) {
+        history.pushState({ weaponId: id }, "", "#weapon-" + id);
+      }
 
       document.getElementById("list-page").style.display = "none";
       document.getElementById("viewer-page").style.display = "flex";
@@ -334,8 +338,6 @@
 
       var backBtn = document.getElementById("hdr-back");
       backBtn.textContent = "⬅ Danh sách";
-      backBtn.href = "javascript:void(0)";
-      backBtn.onclick = closeWeapon;
 
       USING_REAL_GLB = Boolean(CURR_WEAPON.isCustomModel);
       AUTO_ROT = false;
@@ -378,15 +380,32 @@
     };
 
     window.closeWeapon = function () {
+      CURR_WEAPON = null;
       document.getElementById("viewer-page").style.display = "none";
       document.getElementById("list-page").style.display = "block";
       document.getElementById("hdr-title").textContent = "★ PHÒNG HỌC VŨ KHÍ 3D - BĐBP";
       document.getElementById("hdr-sub").textContent = "Mô hình 3D 360° trực tiếp trên trình duyệt";
       var backBtn = document.getElementById("hdr-back");
       backBtn.textContent = "⬅ Tài liệu";
-      backBtn.href = "/";
-      backBtn.onclick = null;
     };
+
+    window.handleBackClick = function () {
+      if (CURR_WEAPON) {
+        if (window.location.hash && window.location.hash.indexOf("#weapon-") === 0) {
+          history.back();
+        } else {
+          window.closeWeapon();
+        }
+      } else {
+        window.location.href = "/";
+      }
+    };
+
+    window.addEventListener("popstate", function () {
+      if (CURR_WEAPON && (!window.location.hash || window.location.hash.indexOf("#weapon-") !== 0)) {
+        window.closeWeapon();
+      }
+    });
 
     document.getElementById("explodeSlider").addEventListener("input", function (e) {
       var val = e.target.value;

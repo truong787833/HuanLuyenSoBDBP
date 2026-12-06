@@ -14,3 +14,4 @@
 
 ## 3. Nhật ký & Trạng thái
 - **2026-12-06:** Khởi tạo dự án bản gộp `HuanLuyenSoBDBP` v1.0.0.
+- **2026-12-06 (v1.0.1 - Build 2):** Chuẩn hóa số liệu & tháo lắp cho CKC (5 bước), RPK (7 bước), Bọc phá, Mìn ĐH-10, 12,7mm và sửa lỗi nút Quay lại / history trên `web_3d.html`. Phát hành OTA `v1.0.1`.

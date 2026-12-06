@@ -38,15 +38,14 @@ object WeaponCatalogExtra {
             WeaponSpec("Sức chứa hộp tiếp đạn", "10 viên (nạp bằng kẹp đạn)")
         ),
         disassemblySteps = listOf(
-            "1. Mở nắp đáy hộp tiếp đạn tháo hết đạn, kéo bệ khóa nòng kiểm tra buồng đạn.",
-            "2. Tháo ống phụ tùng trong báng súng và thông nòng.",
-            "3. Xoay chốt giữ nắp hộp khóa nòng, tháo nắp hộp khóa nòng và bộ phận đẩy về.",
-            "4. Tháo bệ khóa nòng và khóa nòng.",
-            "5. Tháo ống dẫn thoi và ốp lót tay trên."
+            "1. Mở nắp đáy hộp tiếp đạn tháo hết đạn, kéo bệ khóa nòng kiểm tra buồng đạn (khám súng).",
+            "2. Tháo ống phụ tùng trong báng súng; mở lê một góc khoảng 45° rồi rút thông nòng.",
+            "3. Xoay chốt giữ nắp hộp khóa nòng lên 90°, rút chốt, tháo nắp hộp khóa nòng và bộ phận đẩy về.",
+            "4. Tháo bệ khóa nòng và tách khóa nòng khỏi bệ khóa nòng.",
+            "5. Xoay chốt giữ ống dẫn thoi lên 45°, tháo ống dẫn thoi, ốp lót tay trên và lấy thoi đẩy ra ngoài."
         ),
         assemblySteps = listOf(
-            "Lắp ngược lại từ bước 5 về bước 1.",
-            "Kiểm tra hoạt động bệ khóa nòng, bóp cò kiểm tra và gạt cần khóa an toàn về vị trí khóa."
+            "Lắp ngược lại từ bước 5 về bước 2, kéo bệ khóa nòng kiểm tra hoạt động, bóp cò, khóa an toàn rồi lắp thông nòng và ống phụ tùng."
         ),
         safetyNotes = listOf(
             "CKC chỉ bắn phát một (bán tự động), sau mỗi phát bắn súng tự lên đạn sẵn sàng cho phát tiếp theo.",
@@ -85,12 +84,13 @@ object WeaponCatalogExtra {
             WeaponSpec("Sức chứa hộp tiếp đạn", "40 viên (hộp cong) • 75 viên (hộp trống)")
         ),
         disassemblySteps = listOf(
-            "1. Tháo hộp tiếp đạn và kiểm tra buồng đạn (khám súng).",
-            "2. Mở chân súng hai càng đặt vững chắc; tháo ống phụ tùng và thông nòng.",
-            "3. Tháo nắp hộp khóa nòng.",
-            "4. Tháo bộ phận đẩy về.",
-            "5. Tháo bệ khóa nòng và khóa nòng.",
-            "6. Tháo ống dẫn thoi và ốp lót tay trên."
+            "1. Mở chân súng hai càng đặt vững chắc; tháo hộp tiếp đạn và kiểm tra buồng đạn (khám súng).",
+            "2. Tháo ống phụ tùng trong báng súng.",
+            "3. Tháo thông nòng.",
+            "4. Tháo nắp hộp khóa nòng.",
+            "5. Tháo bộ phận đẩy về.",
+            "6. Tháo bệ khóa nòng và tách khóa nòng khỏi bệ khóa nòng.",
+            "7. Tháo ống dẫn thoi và ốp lót tay trên."
         ),
         assemblySteps = listOf(
             "Thực hiện ngược lại từ bước 6 về bước 1.",
@@ -220,9 +220,9 @@ object WeaponCatalogExtra {
         disassemblySteps = listOf(
             "LƯU Ý: Chỉ thực hành ghép nối trên mô hình học cụ không thuốc nổ.",
             "1. Kiểm tra ống/khối bọc phá và lỗ tra kíp.",
-            "2. Đo cắt dây cháy chậm đủ thời gian rút lui an toàn.",
-            "3. Luồn dây cháy chậm vào kíp số 8, bóp nhẹ miệng kíp bằng kìm chuyên dụng.",
-            "4. Cắm kíp vào lỗ tra kíp và buộc cố định chắc chắn."
+            "2. Đo cắt dây cháy chậm đủ thời gian rút lui an toàn (đầu tra kíp cắt phẳng vuông góc, đầu lắp nụ xùy cắt vát).",
+            "3. Lắp nụ xùy vào đầu cắt vát; luồn đầu cắt phẳng vào kíp số 8 và bóp nhẹ miệng kíp bằng kìm chuyên dụng.",
+            "4. Cắm kíp đã lắp hoàn chỉnh vào lỗ tra kíp và buộc cố định chắc chắn."
         ),
         assemblySteps = listOf(
             "Đảm bảo dây cháy chậm và nụ xùy khô ráo, không bị gập gãy.",
@@ -244,20 +244,20 @@ object WeaponCatalogExtra {
     private fun minChongTang() = WeaponInfo(
         id = "min_chongtang",
         name = "Mìn chống tăng & Mìn ĐH",
-        subtitle = "TM-46 & Mìn định hướng (MDH)",
+        subtitle = "TM-46 & Mìn định hướng (ĐH-10)",
         category = "Công binh & Vật nổ",
         assetGlbPath = "https://appassets.androidplatform.net/assets/models/min_chongtang.glb",
         parts = listOf(
             WeaponPart("min_body", "Vỏ kim loại / Nhựa mìn chống tăng", "Chứa thuốc nổ và bảo vệ khỏi ẩm ướt khi chôn dưới đất.", "Giữ kín gioăng chống ẩm nắp vặn ngòi nổ."),
             WeaponPart("min_charge", "Thuốc nổ chính (TNT 5,7 kg)", "Sức công phá lớn làm đứt xích, phá hủy gầm xe tăng, thiết giáp.", "Không va đập mạnh, không để gần lửa."),
             WeaponPart("min_fuze", "Ngòi nổ đè nổ MV-5", "Chỉ kích nổ khi có trọng lượng lớn (120–400 kg) đè lên nắp áp lực.", "Chỉ lắp ngòi nổ khi đã đặt mìn vào hố ngụy trang."),
-            WeaponPart("min_claymore", "Mìn định hướng (MDH) kèm chân gập", "Phóng hàng trăm viên bi thép theo một hướng cố định (góc quạt 60°).", "Hướng mặt lồi có chữ 'FRONT / HƯỚNG ĐỊCH' về phía mục tiêu.")
+            WeaponPart("min_claymore", "Mìn định hướng (ĐH-10) kèm chân gập", "Phóng hàng trăm viên bi thép theo một hướng cố định (góc quạt 60°).", "Hướng mặt lồi có chữ 'FRONT / HƯỚNG ĐỊCH' về phía mục tiêu.")
         ),
         specs = listOf(
             WeaponSpec("Khối lượng mìn TM-46", "8,6 kg (thuốc nổ TNT: 5,7 kg)"),
             WeaponSpec("Lực đè kích nổ TM-46", "120 – 400 kg (bộ binh dẫm không nổ)"),
-            WeaponSpec("Tầm sát thương mìn định hướng MDH-10", "50 m (góc quạt 60°, nguy hiểm tới 100 m)"),
-            WeaponSpec("Cách gây nổ MDH", "Điều khiển điện từ xa hoặc vướng nổ")
+            WeaponSpec("Tầm sát thương mìn định hướng ĐH-10", "80 – 100 m (góc quạt 60°, nguy hiểm tới 200 m)"),
+            WeaponSpec("Cách gây nổ mìn ĐH", "Điều khiển điện từ xa hoặc vướng nổ")
         ),
         disassemblySteps = listOf(
             "LƯU Ý: Chỉ thực hành trên mìn huấn luyện không thuốc nổ.",
@@ -278,7 +278,7 @@ object WeaponCatalogExtra {
             QuizQuestion("Khi đặt mìn định hướng (MDH), mặt lồi của mìn phải hướng về đâu?", listOf("Hướng về phía ta", "Hướng về phía địch (mục tiêu)", "Hướng thẳng lên trời", "Chôn úp xuống đất"), 1, "Mặt lồi chứa các viên bi thép phải hướng về phía mục tiêu."),
             QuizQuestion("Lượng thuốc nổ TNT bên trong quả mìn chống tăng TM-46 là bao nhiêu?", listOf("60 g", "400 g", "5,7 kg", "20 kg"), 2, "TM-46 chứa khoảng 5,7 kg thuốc nổ TNT."),
             QuizQuestion("Sau khi bố trí bãi mìn, đơn vị công binh bắt buộc phải làm gì?", listOf("Bỏ đi ngay", "Lập sơ đồ bãi mìn chính xác", "Đốt cỏ xung quanh", "Không cần ghi chép"), 1, "Bắt buộc lập sơ đồ bãi mìn để đảm bảo an toàn cho bộ đội ta và thu hồi về sau."),
-            QuizQuestion("Phạm vi sát thương hiệu quả của mìn định hướng MDH-10 là bao nhiêu mét?", listOf("5 m", "15 m", "50 m", "500 m"), 2, "Mìn MDH-10 sát thương hiệu quả trong cự ly 50 m với góc quạt 60°.")
+            QuizQuestion("Phạm vi sát thương hiệu quả của mìn định hướng ĐH-10 là bao nhiêu mét?", listOf("15 m", "30 m", "80 – 100 m", "500 m"), 2, "Mìn ĐH-10 sát thương hiệu quả trong cự ly 80 – 100 m với góc quạt 60° (nguy hiểm tới 200 m).")
         )
     )
 
@@ -338,7 +338,7 @@ object WeaponCatalogExtra {
         ),
         specs = listOf(
             WeaponSpec("Cỡ nòng", "12,7 mm (đạn 12,7×108 mm)"),
-            WeaponSpec("Trọng lượng súng (có giá)", "34 kg (12,7mm cải tiến) – 157 kg (DShK giá bánh xe)"),
+            WeaponSpec("Trọng lượng", "Thân súng ~34 kg • Có giá ba chân: ~90 – 95 kg (12,7mm cải tiến NSV: ~42 kg) • Giá bánh xe DShK: 157 kg"),
             WeaponSpec("Tầm bắn mục tiêu trên không", "1.500 m"),
             WeaponSpec("Tầm bắn mục tiêu mặt đất", "2.000 m"),
             WeaponSpec("Sơ tốc đầu đạn", "840 – 850 m/s"),
@@ -356,7 +356,7 @@ object WeaponCatalogExtra {
         ),
         safetyNotes = listOf(
             "Khi bắn mục tiêu trên không phải lắp chắc chắn chốt hãm giá ba chân.",
-            "Không đứng phía trước loa giảm giật hai bên miệng nòng."
+            "Không đứng phía trước và hai bên loa giảm giật miệng nòng khi bắn (luồng khí thuốc phụt rất mạnh)."
         ),
         quizQuestions = listOf(
             QuizQuestion("Súng máy phòng không 12,7 mm bắn hiệu quả mục tiêu trên không ở độ cao/cự ly tới bao nhiêu?", listOf("400 m", "800 m", "1.500 m", "5.000 m"), 2, "Tầm bắn hiệu quả trên không của 12,7 mm đạt 1.500 m."),
