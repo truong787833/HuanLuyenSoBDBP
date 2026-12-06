@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.FolderCopy
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,6 +76,7 @@ import vn.bdbp.huanluyenso.data.AppConfig
 import vn.bdbp.huanluyenso.data.WeaponInfo
 import vn.bdbp.huanluyenso.data.WeaponRepository
 import vn.bdbp.huanluyenso.ota.OtaUpdater
+import vn.bdbp.huanluyenso.saban.ui.SaBanScreen
 import vn.bdbp.huanluyenso.ui.MainViewModel
 import vn.bdbp.huanluyenso.ui.components.OtaDialog
 import vn.bdbp.huanluyenso.ui.components.PermissionDialog
@@ -111,6 +113,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedWeapon by remember { mutableStateOf<WeaponInfo?>(null) }
     var is3DFullscreen by remember { mutableStateOf(false) }
+    var isSaBanFullscreen by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -220,7 +223,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
 
     Scaffold(
         topBar = {
-            if (!is3DFullscreen) {
+            if (!is3DFullscreen && selectedTab != 4) {
                 TopAppBar(
                     navigationIcon = {
                         if (selectedWeapon != null) {
@@ -274,7 +277,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
             }
         },
         bottomBar = {
-            if (selectedWeapon == null) {
+            if (selectedWeapon == null && !(selectedTab == 4 && isSaBanFullscreen)) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 8.dp
@@ -313,6 +316,13 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                         onClick = { selectedTab = 3 },
                         icon = { Icon(Icons.Default.Wifi, contentDescription = null) },
                         label = { Text("QR Wi-Fi", maxLines = 1) },
+                        colors = navColors
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 4,
+                        onClick = { selectedTab = 4 },
+                        icon = { Icon(Icons.Default.Map, contentDescription = null) },
+                        label = { Text("Sa bàn", maxLines = 1) },
                         colors = navColors
                     )
                 }
@@ -396,12 +406,16 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                             }
                         )
 
-                        else -> WifiQrScreen(
+                        3 -> WifiQrScreen(
                             uiState = uiState,
                             onSsidChange = { viewModel.updateWifiSsid(it) },
                             onPasswordChange = { viewModel.updateWifiPassword(it) },
                             onSecurityChange = { viewModel.updateWifiSecurity(it) },
                             onSaveWifiQr = { viewModel.saveWifiQrToGallery() }
+                        )
+
+                        else -> SaBanScreen(
+                            onFullscreenChanged = { isSaBanFullscreen = it }
                         )
                     }
                 }

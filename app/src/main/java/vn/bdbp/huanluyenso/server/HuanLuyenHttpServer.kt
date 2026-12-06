@@ -13,6 +13,7 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import vn.bdbp.huanluyenso.data.WeaponRepository
 import vn.bdbp.huanluyenso.network.NetworkUtils
+import vn.bdbp.huanluyenso.saban.data.ScenarioRepository
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -61,6 +62,12 @@ class HuanLuyenHttpServer(
             rawUri.startsWith("/__3d_custom/") -> {
                 val fileName = rawUri.removePrefix("/__3d_custom/")
                 return serveCustomGlb(fileName)
+            }
+            rawUri == "/__saban" -> return serveWebSaBanPage()
+            rawUri == "/__saban_data.json" -> return serveWebSaBanDataJson()
+            rawUri.startsWith("/__saban_map/") -> {
+                val fileName = rawUri.removePrefix("/__saban_map/")
+                return serveWebSaBanMap(fileName)
             }
         }
 
@@ -457,6 +464,14 @@ class HuanLuyenHttpServer(
                         </span>
                         <span class="arrow" style="color:#FBC02D">›</span>
                     </a>
+                    <a class="item" style="margin-bottom:10px;border-left:5px solid #FBC02D;background:#0E3B14;color:#ffffff" href="/__saban">
+                        <span class="icon">🗺️</span>
+                        <span class="info">
+                            <span class="name" style="color:#FBC02D">SA BÀN CHIẾN THUẬT SỐ</span>
+                            <span class="meta" style="color:#e8f5e9">Xem mô phỏng các phương án, nghe thuyết minh &amp; thực hành</span>
+                        </span>
+                        <span class="arrow" style="color:#FBC02D">›</span>
+                    </a>
                     <input id="searchBox" type="search" placeholder="🔍 Tìm kiếm tài liệu, video..." autocomplete="off" />
                 </div>
                 <main id="fileList">
@@ -494,6 +509,95 @@ class HuanLuyenHttpServer(
         } catch (e: Exception) {
             newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Lỗi mở trang 3D: ${e.message}")
         }
+    }
+
+    private fun serveWebSaBanPage(): Response {
+        return try {
+            val html = context.assets.open("web_saban.html").bufferedReader().use { it.readText() }
+            newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+        } catch (e: Exception) {
+            newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Lỗi mở trang Sa bàn: ${e.message}")
+        }
+    }
+
+    private fun serveWebSaBanDataJson(): Response {
+        val list = ScenarioRepository.listScenarios(context)
+        val arr = JSONArray()
+        list.forEach { scn ->
+            val obj = JSONObject().apply {
+                put("id", scn.id)
+                put("name", scn.name)
+                put("mapType", scn.mapType.name)
+                put("customMapFileName", scn.customMapFileName ?: "")
+                put("mapRealWidthMeters", scn.mapRealWidthMeters.toDouble())
+                put("phases", JSONArray().apply {
+                    scn.phases.forEach { ph ->
+                        put(JSONObject().apply {
+                            put("id", ph.id)
+                            put("title", ph.title)
+                            put("narration", ph.narration)
+                            put("symbols", JSONArray().apply {
+                                ph.symbols.forEach { s ->
+                                    put(JSONObject().apply {
+                                        put("id", s.id)
+                                        put("type", s.type.name)
+                                        put("label", s.label)
+                                        put("x", s.x.toDouble())
+                                        put("y", s.y.toDouble())
+                                        put("rotationDeg", s.rotationDeg.toDouble())
+                                    })
+                                }
+                            })
+                            put("arrows", JSONArray().apply {
+                                ph.arrows.forEach { a ->
+                                    put(JSONObject().apply {
+                                        put("id", a.id)
+                                        put("isFriendly", a.isFriendly)
+                                        put("isDashed", a.isDashed)
+                                        put("points", JSONArray().apply {
+                                            a.points.forEach { (px, py) ->
+                                                put(JSONObject().apply {
+                                                    put("x", px.toDouble())
+                                                    put("y", py.toDouble())
+                                                })
+                                            }
+                                        })
+                                    })
+                                }
+                            })
+                            put("circles", JSONArray().apply {
+                                ph.circles.forEach { c ->
+                                    put(JSONObject().apply {
+                                        put("id", c.id)
+                                        put("centerX", c.centerX.toDouble())
+                                        put("centerY", c.centerY.toDouble())
+                                        put("radiusWorld", c.radiusWorld.toDouble())
+                                        put("isFriendly", c.isFriendly)
+                                    })
+                                }
+                            })
+                        })
+                    }
+                })
+            }
+            arr.put(obj)
+        }
+        val root = JSONObject().put("scenarios", arr)
+        return newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", root.toString())
+    }
+
+    private fun serveWebSaBanMap(encodedName: String): Response {
+        val decoded = try {
+            URLDecoder.decode(encodedName, StandardCharsets.UTF_8.name())
+        } catch (_: Exception) {
+            encodedName
+        }
+        val safeName = File(decoded).name
+        if (safeName.isBlank() || safeName.contains("..")) return forbiddenResponse()
+        val file = File(File(context.filesDir, "custom_maps"), safeName)
+        if (!file.exists() || !file.isFile) return notFoundResponse(safeName)
+        val mime = if (safeName.lowercase(Locale.ROOT).endsWith(".png")) "image/png" else "image/jpeg"
+        return newFixedLengthResponse(Response.Status.OK, mime, FileInputStream(file), file.length())
     }
 
     private fun serveWeb3DAsset(assetPath: String): Response {

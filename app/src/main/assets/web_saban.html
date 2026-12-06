@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Sa Bàn Chiến Thuật Số - BĐBP</title>
+<style>
+  :root {
+    --green-dark: #0E3B14;
+    --green: #1B5E20;
+    --green-light: #2E7D32;
+    --yellow: #FBC02D;
+    --red: #D32F2F;
+    --blue: #1565C0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { background: #eef3ee; color: #101911; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  header {
+    background: var(--green-dark); color: #fff; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 2px solid var(--yellow); flex-shrink: 0;
+  }
+  .h-title { font-weight: 800; font-size: 15px; letter-spacing: .3px; }
+  .h-sub { font-size: 11px; color: var(--yellow); margin-top: 2px; }
+  .btn-back {
+    background: var(--yellow); color: var(--green-dark); border: none; border-radius: 8px;
+    padding: 7px 12px; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: none;
+    white-space: nowrap;
+  }
+  #listView { flex: 1; overflow-y: auto; padding: 14px; max-width: 820px; width: 100%; margin: 0 auto; }
+  .scn-card {
+    background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+    border-left: 5px solid var(--green); box-shadow: 0 2px 6px rgba(0,0,0,.06);
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .scn-card:active { background: #f3f9f3; }
+  .scn-name { font-weight: 700; font-size: 15px; color: var(--green-dark); }
+  .scn-meta { font-size: 12px; color: #4c5d4e; margin-top: 4px; }
+  #playerView { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+  .canvas-wrap { position: relative; flex: 1; background: #102016; overflow: hidden; touch-action: none; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .zoom-pill {
+    position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.68); color: #fff;
+    border-radius: 18px; padding: 3px 8px; display: flex; align-items: center; gap: 6px; font-size: 12px;
+  }
+  .zoom-pill button {
+    background: none; border: none; color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; padding: 2px 6px;
+  }
+  .practice-pill {
+    position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.94); color: var(--green-dark);
+    border: 1.5px solid var(--green); border-radius: 16px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .practice-pill.active { background: #FFF3E0; color: #E65100; border-color: #E65100; }
+  .bottom-bar { background: #fff; padding: 8px 10px; border-top: 1px solid #d5e0d6; flex-shrink: 0; }
+  .controls-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+  .btn-play {
+    background: var(--green-dark); color: #fff; border: none; border-radius: 18px;
+    padding: 7px 14px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .btn-play.playing { background: var(--red); }
+  .chip {
+    background: #E8F5E9; color: var(--green-dark); border: 1px solid #c3dcc5; border-radius: 16px;
+    padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--green-light); color: #fff; border-color: var(--green-light); }
+  .narration-box {
+    background: #F1F8E9; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.4;
+  }
+  .narration-title { font-weight: 700; color: var(--green-dark); margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="h-title" id="hdrTitle">SA BÀN CHIẾN THUẬT SỐ - BĐBP</div>
+    <div class="h-sub" id="hdrSub">Chọn phương án tác chiến để xem mô phỏng</div>
+  </div>
+  <a href="/" class="btn-back" id="btnBack" onclick="return handleBack(event)">← Trang chủ</a>
+</header>
+
+<div id="listView">
+  <div id="scnList">Đang tải danh sách phương án...</div>
+</div>
+
+<div id="playerView">
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="sbCanvas"></canvas>
+    <div class="zoom-pill">
+      <button onclick="changeZoom(1/1.35)">−</button>
+      <span id="zoomText" onclick="resetView()" style="color:var(--yellow);cursor:pointer;font-weight:700">100%</span>
+      <button onclick="changeZoom(1.35)">+</button>
+    </div>
+    <button class="practice-pill" id="btnPractice" onclick="togglePractice()">✋ Thực hành kéo thả</button>
+  </div>
+  <div class="bottom-bar">
+    <div class="controls-row">
+      <button class="btn-play" id="btnPlay" onclick="togglePlay()">▶ Phát</button>
+      <button class="chip" id="btnSpeed" onclick="cycleSpeed()">1x</button>
+      <div id="phaseChips" style="display:flex;gap:6px;"></div>
+    </div>
+    <div class="narration-box">
+      <div class="narration-title" id="narTitle"></div>
+      <div id="narText"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORLD_W = 1600, WORLD_H = 1000;
+let scenarios = [];
+let currentScn = null;
+let currentPhaseIdx = 0;
+let isPlaying = false;
+let playbackSpeed = 1;
+let animProgress = 0;
+let practiceMode = false;
+let customMapImg = null;
+
+let zoom = 1, panX = 0, panY = 0;
+let canvas = document.getElementById('sbCanvas');
+let ctx = canvas.getContext('2d');
+let draggingSym = null, isMoved = false, downPos = null, lastPos = null;
+let pinchStartDist = 0, pinchStartZoom = 1;
+
+async function init() {
+  try {
+    const res = await fetch('/__saban_data.json');
+    const data = await res.json();
+    scenarios = data.scenarios || [];
+    renderList();
+  } catch (e) {
+    document.getElementById('scnList').innerText = 'Không tải được dữ liệu Sa bàn: ' + e.message;
+  }
+}
+
+function renderList() {
+  const el = document.getElementById('scnList');
+  if (!scenarios.length) { el.innerText = 'Chưa có phương án nào.'; return; }
+  el.innerHTML = scenarios.map((s, idx) => `
+    <div class="scn-card" onclick="openScenario(${idx})">
+      <div>
+        <div class="scn-name">${esc(s.name)}</div>
+        <div class="scn-meta">${s.phases.length} giai đoạn • Rộng ${Math.round(s.mapRealWidthMeters || 2000)} m</div>
+      </div>
+      <span style="font-size:20px;color:#1B5E20">▶</span>
+    </div>
+  `).join('');
+}
+
+function openScenario(idx) {
+  currentScn = JSON.parse(JSON.stringify(scenarios[idx]));
+  currentPhaseIdx = 0;
+  isPlaying = false;
+  practiceMode = false;
+  customMapImg = null;
+  if (currentScn.mapType === 'CUSTOM_IMAGE' && currentScn.customMapFileName) {
+    const img = new Image();
+    img.onload = () => { customMapImg = img; draw(); };
+    img.src = '/__saban_map/' + encodeURIComponent(currentScn.customMapFileName);
+  }
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('playerView').style.display = 'flex';
+  document.getElementById('hdrTitle').innerText = currentScn.name;
+  document.getElementById('hdrSub').innerText = 'Rộng thực tế: ' + Math.round(currentScn.mapRealWidthMeters || 2000) + ' m';
+  document.getElementById('btnBack').innerText = '← Danh sách';
+  document.getElementById('btnPractice').classList.remove('active');
+  resetView();
+  renderPhaseUI();
+  resizeCanvas();
+}
+
+function handleBack(e) {
+  if (currentScn) {
+    e.preventDefault();
+    stopPlay();
+    currentScn = null;
+    document.getElementById('playerView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    document.getElementById('hdrTitle').innerText = 'SA BÀN CHIẾN THUẬT SỐ - BĐBP';
+    document.getElementById('hdrSub').innerText = 'Chọn phương án tác chiến để xem mô phỏng';
+    document.getElementById('btnBack').innerText = '← Trang chủ';
+    return false;
+  }
+  return true;
+}
+
+function renderPhaseUI() {
+  if (!currentScn) return;
+  const chips = document.getElementById('phaseChips');
+  chips.innerHTML = currentScn.phases.map((p, i) =>
+    `<button class="chip ${i === currentPhaseIdx ? 'active' : ''}" onclick="selectPhase(${i})">GĐ ${i + 1}</button>`
+  ).join('');
+  const ph = currentScn.phases[currentPhaseIdx];
+  document.getElementById('narTitle').innerText = ph ? ph.title : '';
+  document.getElementById('narText').innerText = ph ? ph.narration : '';
+  const btn = document.getElementById('btnPlay');
+  btn.innerText = isPlaying ? '❚❚ Dừng' : '▶ Phát';
+  btn.classList.toggle('playing', isPlaying);
+}
+
+function selectPhase(i) {
+  if (isPlaying) stopPlay();
+  currentPhaseIdx = i;
+  animProgress = 0;
+  renderPhaseUI();
+  draw();
+}
+
+function togglePractice() {
+  practiceMode = !practiceMode;
+  document.getElementById('btnPractice').classList.toggle('active', practiceMode);
+  if (practiceMode && isPlaying) stopPlay();
+}
+
+function cycleSpeed() {
+  playbackSpeed = playbackSpeed === 1 ? 1.5 : playbackSpeed === 1.5 ? 2 : playbackSpeed === 2 ? 0.5 : 1;
+  document.getElementById('btnSpeed').innerText = playbackSpeed + 'x';
+}
+
+function changeZoom(factor) {
+  zoom = Math.max(0.5, Math.min(10, zoom * factor));
+  updateZoomLabel();
+  draw();
+}
+
+function resetView() {
+  zoom = 1; panX = 0; panY = 0;
+  updateZoomLabel();
+  draw();
+}
+
+function updateZoomLabel() {
+  document.getElementById('zoomText').innerText = Math.round(zoom * 100) + '%';
+}
+
+function speakText(text) {
+  return new Promise(resolve => {
+    if (!('speechSynthesis' in window) || !text.trim()) { resolve(); return; }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'vi-VN';
+      u.rate = Math.max(0.6, Math.min(2.0, playbackSpeed));
+      const timer = setTimeout(resolve, Math.max(5000, text.length * 130 / playbackSpeed));
+      u.onend = () => { clearTimeout(timer); resolve(); };
+      u.onerror = () => { clearTimeout(timer); resolve(); };
+      window.speechSynthesis.speak(u);
+    } catch (_) { resolve(); }
+  });
+}
+
+async function togglePlay() {
+  if (isPlaying) { stopPlay(); return; }
+  if (!currentScn) return;
+  if (currentPhaseIdx >= currentScn.phases.length - 1) currentPhaseIdx = 0;
+  isPlaying = true;
+  renderPhaseUI();
+
+  while (isPlaying && currentScn) {
+    const ph = currentScn.phases[currentPhaseIdx];
+    const txt = (ph.narration && ph.narration.toLowerCase().startsWith('giai đoạn'))
+      ? ph.narration : `${ph.title}. ${ph.narration || ''}`;
+    const speakPromise = speakText(txt);
+
+    if (currentPhaseIdx < currentScn.phases.length - 1) {
+      const dur = Math.max(500, 2600 / playbackSpeed);
+      const t0 = performance.now();
+      await new Promise(res => {
+        function step(now) {
+          if (!isPlaying) { animProgress = 0; res(); return; }
+          animProgress = Math.min(1, (now - t0) / dur);
+          draw();
+          if (animProgress < 1) requestAnimationFrame(step);
+          else res();
+        }
+        requestAnimationFrame(step);
+      });
+      await speakPromise;
+      if (!isPlaying) break;
+      await new Promise(r => setTimeout(r, 400));
+      if (!isPlaying) break;
+      currentPhaseIdx++;
+      animProgress = 0;
+      renderPhaseUI();
+      draw();
+    } else {
+      await speakPromise;
+      await new Promise(r => setTimeout(r, 500));
+      stopPlay();
+      break;
+    }
+  }
+}
+
+function stopPlay() {
+  isPlaying = false;
+  animProgress = 0;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  renderPhaseUI();
+  draw();
+}
+
+function getTransform() {
+  const w = canvas.width, h = canvas.height;
+  const baseScale = Math.min(w / WORLD_W, h / WORLD_H);
+  const tScale = baseScale * zoom;
+  const ox = w / 2 + panX - (WORLD_W * tScale) / 2;
+  const oy = h / 2 + panY - (WORLD_H * tScale) / 2;
+  return { tScale, ox, oy };
+}
+
+function screenToWorld(sx, sy) {
+  const { tScale, ox, oy } = getTransform();
+  return { x: (sx - ox) / tScale, y: (sy - oy) / tScale };
+}
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvasWrap');
+  canvas.width = wrap.clientWidth * (window.devicePixelRatio || 1);
+  canvas.height = wrap.clientHeight * (window.devicePixelRatio || 1);
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+
+// Touch & Mouse pan/zoom + practice drag
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const sx = (e.clientX - rect.left) * dpr, sy = (e.clientY - rect.top) * dpr;
+  downPos = { x: sx, y: sy }; lastPos = { x: sx, y: sy }; isMoved = false;
+  draggingSym = null;
+  if (practiceMode && !isPlaying && currentScn) {
+    const wp = screenToWorld(sx, sy);
+    const ph = currentScn.phases[currentPhaseIdx];
+    const hitR = 50 / Math.max(0.7, zoom);
+    let best = null, bestD = hitR;
+    (ph.symbols || []).forEach(s => {
+      const d = Math.hypot(s.x - wp.x, s.y - wp.y);
+      if (d < bestD) { bestD = d; best = s; }
+    });
+    draggingSym = best;
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!lastPos || e.buttons === 0 && e.pointerType === 'mouse') return;
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const sx = (e.clientX - rect.left) * dpr, sy = (e.clientY - rect.top) * dpr;
+  if (Math.hypot(sx - downPos.x, sy - downPos.y) > 8) isMoved = true;
+  if (draggingSym && practiceMode) {
+    const wp = screenToWorld(sx, sy);
+    draggingSym.x = Math.max(20, Math.min(WORLD_W - 20, wp.x));
+    draggingSym.y = Math.max(20, Math.min(WORLD_H - 20, wp.y));
+    draw();
+  } else {
+    panX += (sx - lastPos.x);
+    panY += (sy - lastPos.y);
+    draw();
+  }
+  lastPos = { x: sx, y: sy };
+});
+canvas.addEventListener('pointerup', () => { lastPos = null; draggingSym = null; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  changeZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+}, { passive: false });
+
+function draw() {
+  if (!currentScn) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#102016';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const { tScale, ox, oy } = getTransform();
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(tScale, tScale);
+
+  drawMapBase();
+  drawGrid();
+
+  const ph = currentScn.phases[currentPhaseIdx];
+  const nextPh = currentScn.phases[currentPhaseIdx + 1];
+  const smartScale = Math.max(0.24, Math.min(1.15, 1 / Math.pow(zoom, 0.65)));
+
+  if (ph) {
+    (ph.circles || []).forEach(c => drawCircle(c));
+    (ph.arrows || []).forEach(a => drawArrow(a, 1));
+    if (isPlaying && nextPh && animProgress > 0) {
+      const curMap = {};
+      (ph.symbols || []).forEach(s => curMap[s.id] = s);
+      const drawn = new Set();
+      (nextPh.symbols || []).forEach(ts => {
+        const ss = curMap[ts.id];
+        if (ss) {
+          drawn.add(ts.id);
+          const ix = ss.x + (ts.x - ss.x) * animProgress;
+          const iy = ss.y + (ts.y - ss.y) * animProgress;
+          drawSymbol({ ...ts, x: ix, y: iy }, smartScale);
+        }
+      });
+      (ph.symbols || []).forEach(s => { if (!drawn.has(s.id)) drawSymbol(s, smartScale); });
+    } else {
+      (ph.symbols || []).forEach(s => drawSymbol(s, smartScale));
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(251,192,45,0.6)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+  ctx.restore();
+}
+
+function drawMapBase() {
+  if (currentScn.mapType === 'CUSTOM_IMAGE' && customMapImg) {
+    ctx.drawImage(customMapImg, 0, 0, WORLD_W, WORLD_H);
+    return;
+  }
+  if (currentScn.mapType === 'SEA_ISLAND') {
+    const g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    g.addColorStop(0, '#0D47A1'); g.addColorStop(1, '#1976D2');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    ctx.fillStyle = '#558B2F';
+    ctx.beginPath(); ctx.ellipse(260, 260, 170, 120, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('ĐẢO TIỀN TIÊU', 180, 250);
+  } else {
+    ctx.fillStyle = '#243B27'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    ctx.strokeStyle = '#1E88E5'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(0, 560); ctx.bezierCurveTo(450, 520, 1100, 620, WORLD_W, 650); ctx.stroke();
+    ctx.strokeStyle = '#BDBDBD'; ctx.lineWidth = 6; ctx.setLineDash([16, 12]);
+    ctx.beginPath(); ctx.moveTo(220, 820); ctx.lineTo(1360, 300); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#E53935'; ctx.lineWidth = 5; ctx.setLineDash([22, 12]);
+    ctx.beginPath(); ctx.moveTo(740, 0); ctx.lineTo(940, 240); ctx.lineTo(1240, 340); ctx.lineTo(WORLD_W, 600); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1;
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '18px monospace';
+  for (let x = 0; x <= WORLD_W; x += 200) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+    if (x < WORLD_W) ctx.fillText(String(x / 200).padStart(2, '0'), x + 6, 22);
+  }
+  for (let y = 0; y <= WORLD_H; y += 200) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    if (y > 0 && y < WORLD_H) ctx.fillText(String(y / 200).padStart(2, '0'), 6, y + 20);
+  }
+}
+
+function drawCircle(c) {
+  const col = c.isFriendly ? '#D32F2F' : '#1565C0';
+  ctx.save();
+  ctx.fillStyle = c.isFriendly ? 'rgba(211,47,47,0.14)' : 'rgba(21,101,192,0.14)';
+  ctx.strokeStyle = col; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(c.centerX, c.centerY, c.radiusWorld, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawArrow(a) {
+  if (!a.points || a.points.length < 2) return;
+  const col = a.isFriendly ? '#D32F2F' : '#1565C0';
+  ctx.save();
+  ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (a.isDashed) ctx.setLineDash([16, 12]);
+  ctx.beginPath();
+  ctx.moveTo(a.points[0].x, a.points[0].y);
+  for (let i = 1; i < a.points.length; i++) ctx.lineTo(a.points[i].x, a.points[i].y);
+  ctx.stroke();
+  const p1 = a.points[a.points.length - 2], p2 = a.points[a.points.length - 1];
+  const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+  ctx.setLineDash([]); ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(p2.x, p2.y);
+  ctx.lineTo(p2.x - 18 * Math.cos(ang - 0.5), p2.y - 18 * Math.sin(ang - 0.5));
+  ctx.lineTo(p2.x - 18 * Math.cos(ang + 0.5), p2.y - 18 * Math.sin(ang + 0.5));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawSymbol(s, sScale) {
+  const isFriend = s.type && ['BORDER_POST','PATROL_FOOT','AMBUSH_POST','PATROL_BOAT','RADAR_POST','RESCUE_POINT'].includes(s.type);
+  const col = isFriend ? '#D32F2F' : '#1565C0';
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.scale(sScale, sScale);
+  ctx.save();
+  ctx.rotate((s.rotationDeg || 0) * Math.PI / 180);
+  ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+  if (s.type === 'PATROL_BOAT' || s.type === 'VIOLATOR_BOAT') {
+    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(16, 18); ctx.lineTo(-16, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (s.type === 'RADAR_POST') {
+    ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(20, 16); ctx.lineTo(-20, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (s.type === 'BORDER_POST') {
+    ctx.fillRect(-20, -14, 40, 28); ctx.strokeRect(-20, -14, 40, 28);
+  } else {
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+  if (s.label) {
+    ctx.font = 'bold 20px sans-serif';
+    const w = ctx.measureText(s.label).width + 14;
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(-w / 2, 24, w, 26);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.fillText(s.label, 0, 44);
+  }
+  ctx.restore();
+}
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+init();
+</script>
+</body>
+</html>

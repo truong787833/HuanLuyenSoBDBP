@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "buildNumber": 2,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.0.1/HuanLuyenSoBDBP-v1.0.1.apk",
-  "releaseNotes": "Chuẩn hóa số liệu & tháo lắp cho CKC, RPK, Bọc phá, Mìn ĐH-10, 12,7mm và sửa lỗi nút Quay lại trên trình duyệt phòng học 3D."
+  "version": "1.1.0",
+  "buildNumber": 3,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.1.0/HuanLuyenSoBDBP-v1.1.0.apk",
+  "releaseNotes": "Nâng cấp v1.1.0: Tích hợp trọn vẹn phân hệ Sa Bàn Chiến Thuật Số (tab Sa bàn trên app có chế độ Toàn màn hình chiếu TV/máy chiếu, tải bản đồ địa hình/vệ tinh Offline, đọc thuyết minh tiếng Việt như video, vuốt mượt 60fps, xóa giai đoạn) VÀ phát qua Wi-Fi nội bộ (/__saban) để Chiến sĩ xem lại phương án, nghe thuyết minh và thực hành kéo thả trên trình duyệt."
 }
