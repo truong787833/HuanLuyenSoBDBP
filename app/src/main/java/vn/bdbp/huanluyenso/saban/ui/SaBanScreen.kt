@@ -160,7 +160,7 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
     val scenario = uiState.currentScenario
     val phases = scenario?.phases ?: emptyList()
     val currentPhase = phases.getOrNull(uiState.currentPhaseIndex)
-    val nextPhase = phases.getOrNull(uiState.currentPhaseIndex + 1)
+    val prevPhase = phases.getOrNull(uiState.currentPhaseIndex - 1)
 
     // Launchers for custom map image & scenario JSON import/export
     val pickMapLauncher = rememberLauncherForActivityResult(
@@ -227,7 +227,7 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
     ) {
         if (!uiState.isPlaying || scenario == null) {
             speaker.stop()
-            transitionAnim.snapTo(0f)
+            transitionAnim.snapTo(1f)
             return@LaunchedEffect
         }
 
@@ -252,18 +252,23 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                 }
             }
 
-            if (uiState.currentPhaseIndex >= scenario.phases.lastIndex) {
-                speakJob.join()
-                delay(650L)
-                vm.setPlaying(false)
-            } else {
+            if (uiState.currentPhaseIndex > 0) {
                 transitionAnim.snapTo(0f)
                 val durationMs = (2600f / uiState.playbackSpeed).toInt().coerceAtLeast(500)
                 transitionAnim.animateTo(
                     targetValue = 1f,
                     animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
                 )
-                speakJob.join()
+            } else {
+                transitionAnim.snapTo(1f)
+                delay((1200f / uiState.playbackSpeed).toLong().coerceAtLeast(400L))
+            }
+
+            speakJob.join()
+            if (uiState.currentPhaseIndex >= scenario.phases.lastIndex) {
+                delay(650L)
+                vm.setPlaying(false)
+            } else {
                 delay((450f / uiState.playbackSpeed).toLong().coerceAtLeast(180L))
                 vm.selectPhase(uiState.currentPhaseIndex + 1)
             }
@@ -856,28 +861,19 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                 SymbolRenderer.drawTacticalCircle(this, circle, mapRealWidth)
                             }
 
-                            // 3. Arrows
-                            currentPhase.arrows.forEach { arrow ->
-                                SymbolRenderer.drawTacticalArrow(this, arrow, progress = 1f)
-                            }
-
-                            // If playing and transitioning to next phase, animate new arrows + interpolated symbols
+                            // 3. Arrows & Symbols: animate from prevPhase -> currentPhase
                             val t = transitionAnim.value
-                            if (uiState.isPlaying && nextPhase != null && t > 0f) {
-                                val currentArrowIds = currentPhase.arrows.map { it.id }.toSet()
-                                nextPhase.arrows
-                                    .filter { it.id !in currentArrowIds }
-                                    .forEach { newArrow ->
-                                        SymbolRenderer.drawTacticalArrow(this, newArrow, progress = t)
-                                    }
+                            if (uiState.isPlaying && prevPhase != null && t < 1f) {
+                                val prevArrowIds = prevPhase.arrows.map { it.id }.toSet()
+                                currentPhase.arrows.forEach { arrow ->
+                                    val prog = if (arrow.id in prevArrowIds) 1f else t
+                                    SymbolRenderer.drawTacticalArrow(this, arrow, progress = prog)
+                                }
 
-                                val curMap = currentPhase.symbols.associateBy { it.id }
-                                val drawnIds = mutableSetOf<String>()
-
-                                nextPhase.symbols.forEach { targetSym ->
-                                    val startSym = curMap[targetSym.id]
+                                val prevMap = prevPhase.symbols.associateBy { it.id }
+                                currentPhase.symbols.forEach { targetSym ->
+                                    val startSym = prevMap[targetSym.id]
                                     if (startSym != null) {
-                                        drawnIds.add(targetSym.id)
                                         val ix = startSym.x + (targetSym.x - startSym.x) * t
                                         val iy = startSym.y + (targetSym.y - startSym.y) * t
                                         val iRot = lerpAngle(startSym.rotationDeg, targetSym.rotationDeg, t)
@@ -898,23 +894,20 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                             radarPulse = radarPulse,
                                             symbolScale = smartSymbolScale
                                         )
-                                    }
-                                }
-
-                                // Draw symbols that didn't move or aren't in nextPhase
-                                currentPhase.symbols
-                                    .filter { it.id !in drawnIds }
-                                    .forEach { sym ->
+                                    } else {
                                         SymbolRenderer.drawSymbol(
                                             scope = this,
-                                            symbol = sym,
+                                            symbol = targetSym,
                                             isSelected = false,
                                             radarPulse = radarPulse,
                                             symbolScale = smartSymbolScale
                                         )
                                     }
+                                }
                             } else {
-                                // Static current phase symbols
+                                currentPhase.arrows.forEach { arrow ->
+                                    SymbolRenderer.drawTacticalArrow(this, arrow, progress = 1f)
+                                }
                                 currentPhase.symbols.forEach { sym ->
                                     SymbolRenderer.drawSymbol(
                                         scope = this,

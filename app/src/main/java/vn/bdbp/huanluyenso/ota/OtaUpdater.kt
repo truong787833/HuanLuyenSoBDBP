@@ -38,7 +38,9 @@ object OtaUpdater {
     suspend fun checkForUpdate(versionJsonUrl: String): Result<OtaReleaseInfo?> =
         withContext(Dispatchers.IO) {
             try {
-                val url = URL(versionJsonUrl.trim())
+                val rawUrl = versionJsonUrl.trim()
+                val sep = if ("?" in rawUrl) "&" else "?"
+                val url = URL("$rawUrl${sep}t=${System.currentTimeMillis()}")
                 val conn = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000

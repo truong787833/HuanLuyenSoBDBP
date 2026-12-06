@@ -262,12 +262,12 @@ async function togglePlay() {
       ? ph.narration : `${ph.title}. ${ph.narration || ''}`;
     const speakPromise = speakText(txt);
 
-    if (currentPhaseIdx < currentScn.phases.length - 1) {
+    if (currentPhaseIdx > 0) {
       const dur = Math.max(500, 2600 / playbackSpeed);
       const t0 = performance.now();
       await new Promise(res => {
         function step(now) {
-          if (!isPlaying) { animProgress = 0; res(); return; }
+          if (!isPlaying) { animProgress = 1; res(); return; }
           animProgress = Math.min(1, (now - t0) / dur);
           draw();
           if (animProgress < 1) requestAnimationFrame(step);
@@ -275,8 +275,16 @@ async function togglePlay() {
         }
         requestAnimationFrame(step);
       });
-      await speakPromise;
-      if (!isPlaying) break;
+    } else {
+      animProgress = 1;
+      draw();
+      await new Promise(r => setTimeout(r, Math.max(400, 1200 / playbackSpeed)));
+    }
+
+    await speakPromise;
+    if (!isPlaying) break;
+
+    if (currentPhaseIdx < currentScn.phases.length - 1) {
       await new Promise(r => setTimeout(r, 400));
       if (!isPlaying) break;
       currentPhaseIdx++;
@@ -284,7 +292,6 @@ async function togglePlay() {
       renderPhaseUI();
       draw();
     } else {
-      await speakPromise;
       await new Promise(r => setTimeout(r, 500));
       stopPlay();
       break;
@@ -381,26 +388,25 @@ function draw() {
   drawGrid();
 
   const ph = currentScn.phases[currentPhaseIdx];
-  const nextPh = currentScn.phases[currentPhaseIdx + 1];
+  const prevPh = currentScn.phases[currentPhaseIdx - 1];
   const smartScale = Math.max(0.24, Math.min(1.15, 1 / Math.pow(zoom, 0.65)));
 
   if (ph) {
     (ph.circles || []).forEach(c => drawCircle(c));
     (ph.arrows || []).forEach(a => drawArrow(a, 1));
-    if (isPlaying && nextPh && animProgress > 0) {
-      const curMap = {};
-      (ph.symbols || []).forEach(s => curMap[s.id] = s);
-      const drawn = new Set();
-      (nextPh.symbols || []).forEach(ts => {
-        const ss = curMap[ts.id];
+    if (isPlaying && prevPh && animProgress < 1) {
+      const prevMap = {};
+      (prevPh.symbols || []).forEach(s => prevMap[s.id] = s);
+      (ph.symbols || []).forEach(ts => {
+        const ss = prevMap[ts.id];
         if (ss) {
-          drawn.add(ts.id);
           const ix = ss.x + (ts.x - ss.x) * animProgress;
           const iy = ss.y + (ts.y - ss.y) * animProgress;
           drawSymbol({ ...ts, x: ix, y: iy }, smartScale);
+        } else {
+          drawSymbol(ts, smartScale);
         }
       });
-      (ph.symbols || []).forEach(s => { if (!drawn.has(s.id)) drawSymbol(s, smartScale); });
     } else {
       (ph.symbols || []).forEach(s => drawSymbol(s, smartScale));
     }

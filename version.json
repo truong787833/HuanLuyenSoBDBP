@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "buildNumber": 3,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.1.0/HuanLuyenSoBDBP-v1.1.0.apk",
-  "releaseNotes": "Nâng cấp v1.1.0: Tích hợp trọn vẹn phân hệ Sa Bàn Chiến Thuật Số (tab Sa bàn trên app có chế độ Toàn màn hình chiếu TV/máy chiếu, tải bản đồ địa hình/vệ tinh Offline, đọc thuyết minh tiếng Việt như video, vuốt mượt 60fps, xóa giai đoạn) VÀ phát qua Wi-Fi nội bộ (/__saban) để Chiến sĩ xem lại phương án, nghe thuyết minh và thực hành kéo thả trên trình duyệt."
+  "version": "1.1.1",
+  "buildNumber": 4,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.1.1/HuanLuyenSoBDBP-v1.1.1.apk",
+  "releaseNotes": "Sửa lỗi đồng bộ giai đoạn Sa bàn (v1.1.1): Chuyển động trên bản đồ khớp chính xác 100% với lời đọc & thuyết minh của đúng giai đoạn đang phát (không còn bị chạy trước 1 giai đoạn); bổ sung chống cache CDN khi kiểm tra cập nhật OTA."
 }
