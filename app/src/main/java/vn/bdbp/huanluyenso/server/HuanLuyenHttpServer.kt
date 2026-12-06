@@ -1,0 +1,1043 @@
+﻿package vn.bdbp.huanluyenso.server
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import fi.iki.elonen.NanoHTTPD
+import org.json.JSONArray
+import org.json.JSONObject
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
+import vn.bdbp.huanluyenso.data.WeaponRepository
+import vn.bdbp.huanluyenso.network.NetworkUtils
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.ZipFile
+
+class HuanLuyenHttpServer(
+    private val context: Context,
+    private val rootDir: File,
+    port: Int,
+    private val onClientAccess: ((uniqueDevices: Int, totalHits: Long) -> Unit)? = null
+) : NanoHTTPD(port) {
+
+    private val rootCanonicalPath: String = rootDir.canonicalPath
+    private val uniqueClients = ConcurrentHashMap.newKeySet<String>()
+    private val totalHits = AtomicLong(0L)
+    private val pdfLock = Any()
+
+    override fun serve(session: IHTTPSession): Response {
+        if (session.method != Method.GET && session.method != Method.HEAD) {
+            return newFixedLengthResponse(
+                Response.Status.METHOD_NOT_ALLOWED,
+                MIME_PLAINTEXT,
+                "Phương thức không được hỗ trợ."
+            )
+        }
+
+        val rawUri = session.uri ?: "/"
+        when {
+            rawUri == "/__pdf_page" -> return servePdfPageImage(session)
+            rawUri == "/__3d" -> return serveWeb3DPage()
+            rawUri == "/__3d_data.json" -> return serveWeb3DDataJson()
+            rawUri.startsWith("/__3d_assets/") -> return serveWeb3DAsset(rawUri.removePrefix("/__3d_assets/"))
+            rawUri.startsWith("/__3d_linked/") && rawUri.endsWith(".glb") -> {
+                val weaponId = rawUri.removePrefix("/__3d_linked/").removeSuffix(".glb")
+                return serveLinkedGlb(weaponId)
+            }
+            rawUri.startsWith("/__3d_custom/") -> {
+                val fileName = rawUri.removePrefix("/__3d_custom/")
+                return serveCustomGlb(fileName)
+            }
+        }
+
+        val decodedPath = try {
+            URLDecoder.decode(rawUri, StandardCharsets.UTF_8.name())
+        } catch (_: Exception) {
+            rawUri
+        }
+
+        val relativePath = decodedPath.trimStart('/')
+        val targetFile = if (relativePath.isEmpty()) {
+            rootDir
+        } else {
+            File(rootDir, relativePath)
+        }
+
+        // Chống Path Traversal (không cho phép thoát ra ngoài thư mục gốc học liệu)
+        val targetCanonical = try {
+            targetFile.canonicalPath
+        } catch (_: IOException) {
+            return forbiddenResponse()
+        }
+
+        if (targetCanonical != rootCanonicalPath &&
+            !targetCanonical.startsWith("$rootCanonicalPath${File.separator}")
+        ) {
+            return forbiddenResponse()
+        }
+
+        if (!targetFile.exists()) {
+            return notFoundResponse(decodedPath)
+        }
+
+        val clientIp = session.remoteIpAddress ?: "unknown"
+        if (clientIp != "unknown") {
+            uniqueClients.add(clientIp)
+        }
+        val hits = totalHits.incrementAndGet()
+        onClientAccess?.invoke(uniqueClients.size, hits)
+
+        if (targetFile.isDirectory) {
+            val indexHtml = File(targetFile, "index.html")
+            if (indexHtml.exists() && indexHtml.isFile) {
+                return serveFile(session, indexHtml)
+            }
+            val indexHtm = File(targetFile, "index.htm")
+            if (indexHtm.exists() && indexHtm.isFile) {
+                return serveFile(session, indexHtm)
+            }
+            return serveDirectoryHtml(targetFile, relativePath)
+        }
+
+        val isRawDownload = session.parameters["raw"]?.firstOrNull() == "1"
+        val acceptHeader = session.headers["accept"].orEmpty()
+        val wantsHtml = acceptHeader.contains("text/html", ignoreCase = true) || acceptHeader.isEmpty()
+
+        if (!isRawDownload && wantsHtml && session.headers["range"] == null) {
+            val ext = targetFile.extension.lowercase(Locale.getDefault())
+            when (ext) {
+                "pdf" -> return servePdfViewerHtml(targetFile, relativePath)
+                "docx" -> return serveDocxViewerHtml(targetFile, relativePath)
+                "mp3", "m4a", "wav", "ogg", "aac" -> return serveMediaPlayerHtml(targetFile, relativePath, isVideo = false)
+                "mp4", "webm", "mkv", "mov" -> return serveMediaPlayerHtml(targetFile, relativePath, isVideo = true)
+                "txt", "md", "csv", "log", "json", "xml", "py", "kt", "java", "js", "css" ->
+                    return servePlainTextViewerHtml(targetFile, relativePath)
+            }
+        }
+
+        return serveFile(session, targetFile)
+    }
+
+    private fun serveFile(session: IHTTPSession, file: File): Response {
+        val mimeType = getMimeTypeForFileName(file.name)
+        val fileLen = file.length()
+        val rangeHeader = session.headers["range"]
+
+        if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+            return servePartialContent(file, fileLen, mimeType, rangeHeader)
+        }
+
+        return try {
+            val fis = FileInputStream(file)
+            val response = newFixedLengthResponse(Response.Status.OK, mimeType, fis, fileLen)
+            response.addHeader("Accept-Ranges", "bytes")
+            response
+        } catch (e: Exception) {
+            newFixedLengthResponse(
+                Response.Status.INTERNAL_ERROR,
+                MIME_PLAINTEXT,
+                "Lỗi đọc tệp: ${e.message}"
+            )
+        }
+    }
+
+    private fun servePartialContent(
+        file: File,
+        fileLen: Long,
+        mimeType: String,
+        rangeHeader: String
+    ): Response {
+        if (fileLen == 0L) {
+            return rangeNotSatisfiable(fileLen)
+        }
+
+        val rangeSpec = rangeHeader.substring("bytes=".length).trim().split(",")[0].trim()
+        val dashIndex = rangeSpec.indexOf('-')
+        if (dashIndex == -1) {
+            return rangeNotSatisfiable(fileLen)
+        }
+
+        val startPart = rangeSpec.substring(0, dashIndex).trim()
+        val endPart = rangeSpec.substring(dashIndex + 1).trim()
+
+        var startFrom: Long
+        var endAt: Long
+
+        try {
+            if (startPart.isEmpty()) {
+                // Dạng bytes=-500 (500 byte cuối)
+                val suffixLength = endPart.toLong()
+                if (suffixLength <= 0) return rangeNotSatisfiable(fileLen)
+                startFrom = (fileLen - suffixLength).coerceAtLeast(0L)
+                endAt = fileLen - 1
+            } else {
+                startFrom = startPart.toLong()
+                endAt = if (endPart.isEmpty()) fileLen - 1 else endPart.toLong()
+            }
+        } catch (_: NumberFormatException) {
+            return rangeNotSatisfiable(fileLen)
+        }
+
+        if (startFrom < 0 || startFrom >= fileLen || endAt < startFrom) {
+            return rangeNotSatisfiable(fileLen)
+        }
+        if (endAt >= fileLen) {
+            endAt = fileLen - 1
+        }
+
+        val contentLength = endAt - startFrom + 1
+
+        return try {
+            val fis = FileInputStream(file)
+            skipFully(fis, startFrom)
+            val boundedStream = BoundedInputStream(fis, contentLength)
+            val response = newFixedLengthResponse(
+                Response.Status.PARTIAL_CONTENT,
+                mimeType,
+                boundedStream,
+                contentLength
+            )
+            response.addHeader("Accept-Ranges", "bytes")
+            response.addHeader("Content-Range", "bytes $startFrom-$endAt/$fileLen")
+            response
+        } catch (e: Exception) {
+            newFixedLengthResponse(
+                Response.Status.INTERNAL_ERROR,
+                MIME_PLAINTEXT,
+                "Lỗi truyền dữ liệu: ${e.message}"
+            )
+        }
+    }
+
+    private fun skipFully(input: InputStream, bytesToSkip: Long) {
+        var remaining = bytesToSkip
+        while (remaining > 0) {
+            val skipped = input.skip(remaining)
+            if (skipped > 0) {
+                remaining -= skipped
+            } else {
+                if (input.read() == -1) break
+                remaining--
+            }
+        }
+    }
+
+    private fun rangeNotSatisfiable(fileLen: Long): Response {
+        val response = newFixedLengthResponse(
+            Response.Status.RANGE_NOT_SATISFIABLE,
+            MIME_PLAINTEXT,
+            "Dải byte yêu cầu không hợp lệ."
+        )
+        response.addHeader("Content-Range", "bytes */$fileLen")
+        return response
+    }
+
+    private fun serveDirectoryHtml(dir: File, relativePath: String): Response {
+        val children = dir.listFiles()
+            ?.filter { !it.name.startsWith(".") }
+            ?.sortedWith(
+                compareBy<File> { !it.isDirectory }
+                    .thenBy { it.name.lowercase(Locale.getDefault()) }
+            )
+            ?: emptyList()
+
+        val cleanRel = relativePath.trim('/')
+        val currentTitle = if (cleanRel.isEmpty()) "Thư mục gốc học liệu" else "/$cleanRel"
+        val parentRel = if (cleanRel.contains('/')) cleanRel.substringBeforeLast('/') else ""
+
+        val itemsHtml = buildString {
+            if (cleanRel.isNotEmpty()) {
+                val backHref = if (parentRel.isEmpty()) "/" else NetworkUtils.buildFileUrl("", parentRel, true)
+                append(
+                    """
+                    <a class="item back-item" href="$backHref">
+                        <span class="icon">⬅️</span>
+                        <span class="info">
+                            <span class="name">Quay lại thư mục trước</span>
+                            <span class="meta">Thư mục cấp trên</span>
+                        </span>
+                    </a>
+                    """.trimIndent()
+                )
+            }
+
+            if (children.isEmpty()) {
+                append("""<div class="empty">Thư mục này hiện chưa có học liệu nào.</div>""")
+            } else {
+                for (child in children) {
+                    val childRel = if (cleanRel.isEmpty()) child.name else "$cleanRel/${child.name}"
+                    val href = NetworkUtils.buildFileUrl("", childRel, child.isDirectory)
+                    val icon = getEmojiIcon(child)
+                    val meta = if (child.isDirectory) {
+                        val count = child.listFiles()?.count { !it.name.startsWith(".") } ?: 0
+                        "Thư mục • $count mục"
+                    } else {
+                        formatFileSize(child.length())
+                    }
+                    val escapedName = escapeHtml(child.name)
+                    append(
+                        """
+                        <a class="item" href="$href">
+                            <span class="icon">$icon</span>
+                            <span class="info">
+                                <span class="name">$escapedName</span>
+                                <span class="meta">$meta</span>
+                            </span>
+                            <span class="arrow">›</span>
+                        </a>
+                        """.trimIndent()
+                    )
+                }
+            }
+        }
+
+        val html = """
+            <!DOCTYPE html>
+            <html lang="vi">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Học Liệu Số BĐBP - ${escapeHtml(currentTitle)}</title>
+                <style>
+                    :root {
+                        --bg: #f4f6f4;
+                        --card: #ffffff;
+                        --text: #111811;
+                        --muted: #4b5c4d;
+                        --primary: #1B5E20;
+                        --accent: #FBC02D;
+                        --border: #d7e0d8;
+                        --hover: #e8f2e9;
+                    }
+                    @media (prefers-color-scheme: dark) {
+                        :root {
+                            --bg: #0f1610;
+                            --card: #1a241c;
+                            --text: #f1f5f1;
+                            --muted: #a6b8a8;
+                            --primary: #2e7d32;
+                            --accent: #FBC02D;
+                            --border: #2c3d2f;
+                            --hover: #223125;
+                        }
+                    }
+                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    body {
+                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                        background: var(--bg);
+                        color: var(--text);
+                        line-height: 1.45;
+                        padding-bottom: 32px;
+                    }
+                    header {
+                        background: var(--primary);
+                        color: #ffffff;
+                        padding: 16px;
+                        border-bottom: 4px solid var(--accent);
+                        position: sticky;
+                        top: 0;
+                        z-index: 10;
+                    }
+                    .brand {
+                        font-size: 18px;
+                        font-weight: 700;
+                        letter-spacing: 0.3px;
+                    }
+                    .sub {
+                        font-size: 13px;
+                        opacity: 0.92;
+                        margin-top: 4px;
+                        word-break: break-word;
+                    }
+                    main {
+                        max-width: 820px;
+                        margin: 14px auto;
+                        padding: 0 12px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 10px;
+                    }
+                    .item {
+                        display: flex;
+                        align-items: center;
+                        gap: 14px;
+                        background: var(--card);
+                        border: 1px solid var(--border);
+                        border-radius: 12px;
+                        padding: 14px 16px;
+                        text-decoration: none;
+                        color: inherit;
+                        min-height: 64px;
+                        transition: background 0.15s ease;
+                    }
+                    .item:active, .item:hover {
+                        background: var(--hover);
+                    }
+                    .back-item {
+                        border-left: 5px solid var(--accent);
+                    }
+                    .icon {
+                        font-size: 26px;
+                        flex-shrink: 0;
+                    }
+                    .info {
+                        display: flex;
+                        flex-direction: column;
+                        flex: 1;
+                        min-width: 0;
+                    }
+                    .name {
+                        font-size: 16px;
+                        font-weight: 600;
+                        word-break: break-word;
+                    }
+                    .meta {
+                        font-size: 13px;
+                        color: var(--muted);
+                        margin-top: 2px;
+                    }
+                    .arrow {
+                        font-size: 22px;
+                        color: var(--muted);
+                        font-weight: bold;
+                    }
+                    .empty {
+                        text-align: center;
+                        padding: 36px 16px;
+                        background: var(--card);
+                        border: 1px dashed var(--border);
+                        border-radius: 12px;
+                        color: var(--muted);
+                    }
+                    .search-wrap {
+                        max-width: 820px;
+                        margin: 12px auto 0;
+                        padding: 0 12px;
+                    }
+                    #searchBox {
+                        width: 100%;
+                        padding: 12px 14px;
+                        font-size: 16px;
+                        border: 1.5px solid var(--border);
+                        border-radius: 12px;
+                        background: var(--card);
+                        color: var(--text);
+                        outline: none;
+                    }
+                    #searchBox:focus {
+                        border-color: var(--primary);
+                    }
+                </style>
+            </head>
+            <body>
+                <header>
+                    <div class="brand">★ HỌC LIỆU SỐ BỘ ĐỘI BIÊN PHÒNG</div>
+                    <div class="sub">Đang xem: ${escapeHtml(currentTitle)}</div>
+                </header>
+                <div class="search-wrap">
+                    <a class="item" style="margin-bottom:10px;border-left:5px solid #FBC02D;background:#124116;color:#ffffff" href="/__3d">
+                        <span class="icon">🎯</span>
+                        <span class="info">
+                            <span class="name" style="color:#FBC02D">PHÒNG HỌC VŨ KHÍ 3D (15 LOẠI)</span>
+                            <span class="meta" style="color:#e8f5e9">Xoay 360°, tách rời chi tiết &amp; xem mô hình thật (.glb)</span>
+                        </span>
+                        <span class="arrow" style="color:#FBC02D">›</span>
+                    </a>
+                    <input id="searchBox" type="search" placeholder="🔍 Tìm kiếm tài liệu, video..." autocomplete="off" />
+                </div>
+                <main id="fileList">
+                    $itemsHtml
+                </main>
+                <script>
+                    (function () {
+                        var box = document.getElementById('searchBox');
+                        if (!box) return;
+                        function norm(s) {
+                            return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+                        }
+                        box.addEventListener('input', function () {
+                            var q = norm(box.value.trim());
+                            var items = document.querySelectorAll('#fileList .item:not(.back-item)');
+                            items.forEach(function (el) {
+                                var nameEl = el.querySelector('.name');
+                                var name = norm(nameEl ? nameEl.textContent : '');
+                                el.style.display = (!q || name.indexOf(q) !== -1) ? 'flex' : 'none';
+                            });
+                        });
+                    })();
+                </script>
+            </body>
+            </html>
+        """.trimIndent()
+
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+    }
+
+    private fun serveWeb3DPage(): Response {
+        return try {
+            val html = context.assets.open("web_3d.html").bufferedReader().use { it.readText() }
+            newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+        } catch (e: Exception) {
+            newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Lỗi mở trang 3D: ${e.message}")
+        }
+    }
+
+    private fun serveWeb3DAsset(assetPath: String): Response {
+        val clean = assetPath.trimStart('/')
+        if (clean.contains("..")) return forbiddenResponse()
+        val allowed = setOf("js/three.min.js", "js/OrbitControls.js", "js/GLTFLoader.js", "js/weapon_engine.js")
+        if (clean !in allowed) return notFoundResponse(clean)
+        return try {
+            val stream = context.assets.open(clean)
+            newChunkedResponse(Response.Status.OK, "application/javascript; charset=utf-8", stream)
+        } catch (e: Exception) {
+            notFoundResponse(clean)
+        }
+    }
+
+    private fun serveWeb3DDataJson(): Response {
+        val all = WeaponRepository.getBuiltInWeapons() + WeaponRepository.getCustomWeapons(context)
+        val arr = JSONArray()
+        for (w in all) {
+            val linkedUri = WeaponRepository.getLinkedGlbUri(context, w.id)
+            val obj = JSONObject().apply {
+                put("id", w.id)
+                put("name", w.name)
+                put("subtitle", w.subtitle)
+                put("category", w.category)
+                put("isCustomModel", w.isCustomModel)
+                put("hasLinkedGlb", linkedUri != null)
+                put("linkedGlbUrl", if (linkedUri != null) "/__3d_linked/${w.id}.glb" else "")
+                put(
+                    "customGlbUrl",
+                    if (w.customGlbFileName != null) "/__3d_custom/${w.customGlbFileName}" else ""
+                )
+                put("parts", JSONArray().apply {
+                    w.parts.forEach { p ->
+                        put(JSONObject().apply {
+                            put("id", p.id)
+                            put("name", p.name)
+                            put("functionDesc", p.functionDesc)
+                            put("maintenanceNote", p.maintenanceNote)
+                        })
+                    }
+                })
+                put("specs", JSONArray().apply {
+                    w.specs.forEach { s ->
+                        put(JSONObject().apply {
+                            put("label", s.label)
+                            put("value", s.value)
+                        })
+                    }
+                })
+                put("disassemblySteps", JSONArray(w.disassemblySteps))
+                put("safetyNotes", JSONArray(w.safetyNotes))
+            }
+            arr.put(obj)
+        }
+        return newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", arr.toString())
+    }
+
+    private fun serveLinkedGlb(weaponId: String): Response {
+        val uri = WeaponRepository.getLinkedGlbUri(context, weaponId) ?: return notFoundResponse(weaponId)
+        return try {
+            val stream = context.contentResolver.openInputStream(uri) ?: return notFoundResponse(weaponId)
+            val size = try {
+                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+            } catch (_: Exception) {
+                -1L
+            }
+            val resp = if (size > 0) {
+                newFixedLengthResponse(Response.Status.OK, "model/gltf-binary", stream, size)
+            } else {
+                newChunkedResponse(Response.Status.OK, "model/gltf-binary", stream)
+            }
+            resp.addHeader("Cache-Control", "no-store")
+            resp
+        } catch (e: Exception) {
+            newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Lỗi đọc .glb: ${e.message}")
+        }
+    }
+
+    private fun serveCustomGlb(fileName: String): Response {
+        if (fileName.contains("..") || fileName.contains("/")) return forbiddenResponse()
+        val file = File(WeaponRepository.getCustomModelsDir(context), fileName)
+        if (!file.exists() || !file.isFile) return notFoundResponse(fileName)
+        return try {
+            newFixedLengthResponse(Response.Status.OK, "model/gltf-binary", FileInputStream(file), file.length())
+        } catch (e: Exception) {
+            newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Lỗi đọc .glb: ${e.message}")
+        }
+    }
+
+    private fun forbiddenResponse(): Response {
+        return newFixedLengthResponse(
+            Response.Status.FORBIDDEN,
+            MIME_PLAINTEXT,
+            "Không có quyền truy cập đường dẫn này."
+        )
+    }
+
+    private fun servePdfViewerHtml(pdfFile: File, relativePath: String): Response {
+        val pageCount = try {
+            synchronized(pdfLock) {
+                ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer -> renderer.pageCount }
+                }
+            }
+        } catch (e: Exception) {
+            return newFixedLengthResponse(
+                Response.Status.INTERNAL_ERROR,
+                "text/html; charset=utf-8",
+                "<h3>Không thể mở tệp PDF</h3><p>${escapeHtml(e.message ?: "")}</p>"
+            )
+        }
+
+        val encodedRel = java.net.URLEncoder.encode(relativePath, StandardCharsets.UTF_8.name())
+            .replace("+", "%20")
+        val rawUrl = NetworkUtils.buildFileUrl("", relativePath, false) + "?raw=1"
+        val title = escapeHtml(pdfFile.name)
+
+        val html = """
+            <!DOCTYPE html>
+            <html lang="vi">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>$title - Học Liệu Số BĐBP</title>
+                <style>
+                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #141b15; color: #f1f5f1; }
+                    .toolbar {
+                        position: sticky; top: 0; z-index: 20;
+                        background: #124116; border-bottom: 3px solid #FBC02D;
+                        padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
+                    }
+                    .title { font-size: 14px; font-weight: 700; flex: 1; min-width: 140px; word-break: break-word; }
+                    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+                    button, .dl-btn {
+                        background: #2E7D32; color: #fff; border: 1px solid #FBC02D;
+                        border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700;
+                        text-decoration: none; cursor: pointer;
+                    }
+                    button:disabled { opacity: 0.45; cursor: default; }
+                    .dl-btn { background: #FBC02D; color: #123d15; border-color: #FBC02D; }
+                    .page-info { font-size: 13px; font-weight: 700; color: #FBC02D; padding: 0 4px; }
+                    .viewer { padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+                    .page-img {
+                        width: 100%; max-width: 960px; background: #ffffff;
+                        border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+                    }
+                    .loading { padding: 30px; color: #a6b8a8; font-size: 14px; }
+                </style>
+            </head>
+            <body>
+                <div class="toolbar">
+                    <div class="title">📕 $title</div>
+                    <div class="controls">
+                        <button id="prevBtn" onclick="goPage(-1)">◀ Trước</button>
+                        <span class="page-info" id="pageInfo">1 / $pageCount</span>
+                        <button id="nextBtn" onclick="goPage(1)">Sau ▶</button>
+                        <button onclick="zoom(1.15)">＋</button>
+                        <button onclick="zoom(0.87)">－</button>
+                        <a class="dl-btn" href="$rawUrl" download>⬇ Tải PDF</a>
+                    </div>
+                </div>
+                <div class="viewer">
+                    <img id="pdfImg" class="page-img" alt="Trang PDF" />
+                </div>
+                <script>
+                    var total = $pageCount;
+                    var curr = 0;
+                    var scalePct = 100;
+                    var img = document.getElementById('pdfImg');
+                    var info = document.getElementById('pageInfo');
+                    var prevBtn = document.getElementById('prevBtn');
+                    var nextBtn = document.getElementById('nextBtn');
+
+                    function loadPage() {
+                        if (total <= 0) return;
+                        img.src = '/__pdf_page?path=$encodedRel&page=' + curr;
+                        info.textContent = (curr + 1) + ' / ' + total;
+                        prevBtn.disabled = (curr <= 0);
+                        nextBtn.disabled = (curr >= total - 1);
+                        window.scrollTo(0, 0);
+                    }
+                    function goPage(delta) {
+                        var next = curr + delta;
+                        if (next >= 0 && next < total) {
+                            curr = next;
+                            loadPage();
+                        }
+                    }
+                    function zoom(factor) {
+                        scalePct = Math.max(60, Math.min(240, Math.round(scalePct * factor)));
+                        img.style.maxWidth = Math.round(960 * scalePct / 100) + 'px';
+                    }
+                    loadPage();
+                </script>
+            </body>
+            </html>
+        """.trimIndent()
+
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+    }
+
+    private fun servePdfPageImage(session: IHTTPSession): Response {
+        val rawPath = session.parameters["path"]?.firstOrNull() ?: return notFoundResponse("pdf")
+        val pageIndex = session.parameters["page"]?.firstOrNull()?.toIntOrNull() ?: 0
+        val decodedPath = try {
+            URLDecoder.decode(rawPath, StandardCharsets.UTF_8.name())
+        } catch (_: Exception) {
+            rawPath
+        }.trimStart('/')
+
+        val pdfFile = File(rootDir, decodedPath)
+        val canonical = try {
+            pdfFile.canonicalPath
+        } catch (_: IOException) {
+            return forbiddenResponse()
+        }
+        if (canonical != rootCanonicalPath && !canonical.startsWith("$rootCanonicalPath${File.separator}")) {
+            return forbiddenResponse()
+        }
+        if (!pdfFile.exists() || !pdfFile.isFile) {
+            return notFoundResponse(decodedPath)
+        }
+
+        return try {
+            val bytes = synchronized(pdfLock) {
+                ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer ->
+                        val safePage = pageIndex.coerceIn(0, (renderer.pageCount - 1).coerceAtLeast(0))
+                        renderer.openPage(safePage).use { page ->
+                            val targetWidth = 1400
+                            val targetHeight = ((page.height.toFloat() / page.width.toFloat()) * targetWidth).toInt()
+                                .coerceAtLeast(100)
+                            val bmp = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+                            Canvas(bmp).drawColor(Color.WHITE)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val out = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
+                            bmp.recycle()
+                            out.toByteArray()
+                        }
+                    }
+                }
+            }
+            newFixedLengthResponse(
+                Response.Status.OK,
+                "image/jpeg",
+                ByteArrayInputStream(bytes),
+                bytes.size.toLong()
+            )
+        } catch (e: Exception) {
+            newFixedLengthResponse(
+                Response.Status.INTERNAL_ERROR,
+                MIME_PLAINTEXT,
+                "Lỗi hiển thị trang PDF: ${e.message}"
+            )
+        }
+    }
+
+    private fun serveDocxViewerHtml(docxFile: File, relativePath: String): Response {
+        val paragraphs = mutableListOf<String>()
+        try {
+            ZipFile(docxFile).use { zip ->
+                val entry = zip.getEntry("word/document.xml")
+                if (entry != null) {
+                    zip.getInputStream(entry).use { stream ->
+                        val factory = XmlPullParserFactory.newInstance()
+                        val parser = factory.newPullParser()
+                        parser.setInput(stream, "UTF-8")
+                        var event = parser.eventType
+                        val currentPara = StringBuilder()
+                        while (event != XmlPullParser.END_DOCUMENT) {
+                            when (event) {
+                                XmlPullParser.START_TAG -> {
+                                    if (parser.name == "w:t" || parser.name == "t") {
+                                        currentPara.append(parser.nextText())
+                                    } else if (parser.name == "w:br" || parser.name == "br") {
+                                        currentPara.append("\n")
+                                    }
+                                }
+                                XmlPullParser.END_TAG -> {
+                                    if (parser.name == "w:p" || parser.name == "p") {
+                                        val text = currentPara.toString().trim()
+                                        if (text.isNotEmpty()) {
+                                            paragraphs.add(text)
+                                        }
+                                        currentPara.clear()
+                                    }
+                                }
+                            }
+                            event = parser.next()
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            val rawUrl = NetworkUtils.buildFileUrl("", relativePath, false) + "?raw=1"
+            return buildTextDocumentHtml(
+                docxFile.name,
+                rawUrl,
+                "<p>Không thể đọc trực tiếp tệp Word này (${escapeHtml(e.message ?: "")}). Vui lòng bấm nút <strong>Tải tệp gốc</strong> ở góc trên.</p>",
+                isPreformatted = false
+            )
+        }
+
+        val rawUrl = NetworkUtils.buildFileUrl("", relativePath, false) + "?raw=1"
+        val bodyHtml = if (paragraphs.isEmpty()) {
+            "<p>Không có nội dung văn bản hiển thị. Vui lòng bấm nút Tải tệp gốc ở trên.</p>"
+        } else {
+            paragraphs.joinToString("\n") { p ->
+                "<p>${escapeHtml(p).replace("\n", "<br/>")}</p>"
+            }
+        }
+        return buildTextDocumentHtml(docxFile.name, rawUrl, bodyHtml, isPreformatted = false)
+    }
+
+    private fun servePlainTextViewerHtml(textFile: File, relativePath: String): Response {
+        val rawUrl = NetworkUtils.buildFileUrl("", relativePath, false) + "?raw=1"
+        val maxReadBytes = 1024 * 1024
+        val content = try {
+            FileInputStream(textFile).use { fis ->
+                val buf = ByteArray(minOf(textFile.length(), maxReadBytes.toLong()).toInt())
+                val read = fis.read(buf)
+                if (read > 0) String(buf, 0, read, StandardCharsets.UTF_8) else ""
+            }
+        } catch (e: Exception) {
+            "Không thể đọc tệp: ${e.message}"
+        }
+        return buildTextDocumentHtml(
+            textFile.name,
+            rawUrl,
+            "<pre>${escapeHtml(content)}</pre>",
+            isPreformatted = true
+        )
+    }
+
+    private fun buildTextDocumentHtml(
+        fileName: String,
+        rawUrl: String,
+        bodyContent: String,
+        isPreformatted: Boolean
+    ): Response {
+        val title = escapeHtml(fileName)
+        val html = """
+            <!DOCTYPE html>
+            <html lang="vi">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>$title - Học Liệu Số BĐBP</title>
+                <style>
+                    :root { --bg: #f4f6f4; --card: #ffffff; --text: #141d15; --border: #d5dfd6; }
+                    @media (prefers-color-scheme: dark) {
+                        :root { --bg: #0f1610; --card: #18221a; --text: #eef4ee; --border: #2c3d2f; }
+                    }
+                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+                    .toolbar {
+                        position: sticky; top: 0; z-index: 10;
+                        background: #124116; color: #fff; border-bottom: 3px solid #FBC02D;
+                        padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                    }
+                    .title { font-size: 14px; font-weight: 700; word-break: break-word; }
+                    .dl-btn {
+                        background: #FBC02D; color: #123d15; border-radius: 8px;
+                        padding: 8px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+                    }
+                    .doc {
+                        max-width: 860px; margin: 16px auto; background: var(--card);
+                        border: 1px solid var(--border); border-radius: 12px;
+                        padding: 20px; line-height: 1.65; font-size: ${if (isPreformatted) "14px" else "16px"};
+                    }
+                    .doc p { margin-bottom: 12px; }
+                    .doc pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace; }
+                </style>
+            </head>
+            <body>
+                <div class="toolbar">
+                    <div class="title">📄 $title</div>
+                    <a class="dl-btn" href="$rawUrl" download>⬇ Tải tệp gốc</a>
+                </div>
+                <article class="doc">$bodyContent</article>
+            </body>
+            </html>
+        """.trimIndent()
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+    }
+
+    private fun notFoundResponse(path: String): Response {
+        return newFixedLengthResponse(
+            Response.Status.NOT_FOUND,
+            "text/html; charset=utf-8",
+            "<h3>Không tìm thấy học liệu</h3><p>Đường dẫn: ${escapeHtml(path)}</p>"
+        )
+    }
+
+    private fun escapeHtml(text: String): String {
+        return text
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;")
+    }
+
+    private fun getEmojiIcon(file: File): String {
+        if (file.isDirectory) return "📁"
+        val ext = file.extension.lowercase(Locale.getDefault())
+        return when (ext) {
+            "mp4", "webm", "mkv", "avi", "mov" -> "🎬"
+            "pdf" -> "📕"
+            "jpg", "jpeg", "png", "gif", "webp" -> "🖼️"
+            "html", "htm" -> "🌐"
+            "mp3", "wav", "ogg", "m4a" -> "🎵"
+            else -> "📄"
+        }
+    }
+
+    private fun formatFileSize(bytes: Long): String {
+        if (bytes < 1024) return "$bytes B"
+        val kb = bytes / 1024.0
+        if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
+        val mb = kb / 1024.0
+        if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb)
+        val gb = mb / 1024.0
+        return String.format(Locale.US, "%.2f GB", gb)
+    }
+
+    private fun serveMediaPlayerHtml(
+        mediaFile: File,
+        relativePath: String,
+        isVideo: Boolean
+    ): Response {
+        val mediaSrc = NetworkUtils.buildFileUrl("", relativePath, false) + "?raw=1"
+        val title = escapeHtml(mediaFile.name)
+        val icon = if (isVideo) "🎬" else "🎵"
+        val playerTag = if (isVideo) {
+            """<video controls autoplay playsinline preload="metadata" src="$mediaSrc"></video>"""
+        } else {
+            """<audio controls autoplay preload="metadata" src="$mediaSrc"></audio>"""
+        }
+
+        val html = """
+            <!DOCTYPE html>
+            <html lang="vi">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>$title - Học Liệu Số BĐBP</title>
+                <style>
+                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    body {
+                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                        background: #0f1610; color: #f1f5f1; min-height: 100vh;
+                        display: flex; flex-direction: column;
+                    }
+                    .toolbar {
+                        background: #124116; border-bottom: 3px solid #FBC02D;
+                        padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                    }
+                    .title { font-size: 14px; font-weight: 700; word-break: break-word; }
+                    .dl-btn {
+                        background: #FBC02D; color: #123d15; border-radius: 8px;
+                        padding: 8px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+                    }
+                    .stage {
+                        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                        padding: 16px; gap: 16px;
+                    }
+                    video {
+                        width: 100%; max-width: 960px; max-height: 78vh;
+                        border-radius: 12px; background: #000; box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+                    }
+                    .audio-card {
+                        width: 100%; max-width: 520px; background: #18221a;
+                        border: 2px solid #2E7D32; border-radius: 16px; padding: 24px 20px;
+                        text-align: center; display: flex; flex-direction: column; gap: 16px;
+                    }
+                    .audio-icon { font-size: 56px; }
+                    audio { width: 100%; }
+                </style>
+            </head>
+            <body>
+                <div class="toolbar">
+                    <div class="title">$icon $title</div>
+                    <a class="dl-btn" href="$mediaSrc" download>⬇ Tải về</a>
+                </div>
+                <div class="stage">
+                    ${if (isVideo) playerTag else """<div class="audio-card"><div class="audio-icon">🎵</div><div style="font-weight:700">$title</div>$playerTag</div>"""}
+                </div>
+            </body>
+            </html>
+        """.trimIndent()
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+    }
+
+    private fun getMimeTypeForFileName(fileName: String): String {
+        val ext = fileName.substringAfterLast('.', "").lowercase(Locale.getDefault())
+        return when (ext) {
+            "mp4" -> "video/mp4"
+            "webm" -> "video/webm"
+            "mkv" -> "video/x-matroska"
+            "mov" -> "video/quicktime"
+            "pdf" -> "application/pdf"
+            "doc" -> "application/msword"
+            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "html", "htm" -> "text/html; charset=utf-8"
+            "css" -> "text/css; charset=utf-8"
+            "js" -> "application/javascript; charset=utf-8"
+            "json" -> "application/json; charset=utf-8"
+            "mp3" -> "audio/mpeg"
+            "m4a" -> "audio/mp4"
+            "wav" -> "audio/wav"
+            "ogg" -> "audio/ogg"
+            "aac" -> "audio/aac"
+            "txt" -> "text/plain; charset=utf-8"
+            else -> "application/octet-stream"
+        }
+    }
+
+    private class BoundedInputStream(
+        input: InputStream,
+        private var remaining: Long
+    ) : FilterInputStream(input) {
+
+        override fun read(): Int {
+            if (remaining <= 0) return -1
+            val result = super.read()
+            if (result != -1) remaining--
+            return result
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (remaining <= 0) return -1
+            val toRead = minOf(len.toLong(), remaining).toInt()
+            val count = super.read(b, off, toRead)
+            if (count > 0) remaining -= count
+            return count
+        }
+    }
+}
+

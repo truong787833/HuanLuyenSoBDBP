@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Phòng Học Vũ Khí 3D - BĐBP</title>
+  <style>
+    :root {
+      --bg: #f2f6f2;
+      --card: #ffffff;
+      --text: #101911;
+      --muted: #4b5e4d;
+      --primary: #1B5E20;
+      --primary-dark: #0E3B14;
+      --gold: #FBC02D;
+      --border: #d0ded1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c140e;
+        --card: #162218;
+        --text: #f1f5f1;
+        --muted: #a9bda9;
+        --primary: #2e7d32;
+        --primary-dark: #0e3b14;
+        --border: #2c3e2f;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 12px 14px;
+      border-bottom: 4px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand { font-size: 16px; font-weight: 800; }
+    .sub { font-size: 12px; color: var(--gold); margin-top: 2px; }
+    .btn-back {
+      background: var(--gold);
+      color: #123d15;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 12px; }
+    .search-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 10px;
+    }
+    .wcard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .wcard:active { transform: scale(0.98); }
+    .wbadge {
+      display: inline-block;
+      align-self: flex-start;
+      background: #fff3c4;
+      color: #261e00;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    .wname { font-size: 15px; font-weight: 700; }
+    .wsub { font-size: 12.5px; color: var(--primary); font-weight: 600; }
+    .wmeta { font-size: 11.5px; color: var(--muted); }
+
+    /* Viewer Screen */
+    #viewer-page { display: none; flex-direction: column; }
+    #canvas-container {
+      width: 100%;
+      height: 54vh;
+      min-height: 320px;
+      background: #121814;
+      position: relative;
+      touch-action: none;
+      overflow: hidden;
+    }
+    #pins-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(27, 94, 32, 0.92);
+      border: 2px solid #FBC02D;
+      color: #FBC02D;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .pin.active { background: #FBC02D; color: #123d15; transform: translate(-50%, -50%) scale(1.22); }
+    .controls-panel {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slider-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ctrl-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ctrl-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ctrl-btn.gold { background: var(--gold); color: #123d15; border-color: var(--gold); }
+    .info-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .info-title { font-size: 14px; font-weight: 800; color: var(--primary); text-transform: uppercase; }
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    .part-card {
+      background: #fffde7;
+      color: #141d15;
+      border: 1.5px solid #FBC02D;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 10px 12px 0;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand" id="hdr-title">★ PHÒNG HỌC VŨ KHÍ 3D - BĐBP</div>
+      <div class="sub" id="hdr-sub">Mô hình 3D 360° trực tiếp trên trình duyệt</div>
+    </div>
+    <a class="btn-back" id="hdr-back" href="/">⬅ Tài liệu</a>
+  </header>
+
+  <!-- Danh sách vũ khí -->
+  <div class="container" id="list-page">
+    <input id="searchBox" class="search-input" type="search" placeholder="🔍 Tìm kiếm vũ khí, xe tăng, máy bay..." autocomplete="off" />
+    <div class="chips" id="catChips"></div>
+    <div class="grid" id="weaponGrid"></div>
+  </div>
+
+  <!-- Màn hình 3D chi tiết -->
+  <div id="viewer-page">
+    <div id="canvas-container">
+      <div id="pins-layer"></div>
+    </div>
+
+    <div class="part-card" id="partCard">
+      <div style="font-weight:800;color:#1B5E20;margin-bottom:4px" id="partName"></div>
+      <div style="font-size:13px;margin-bottom:4px" id="partFunc"></div>
+      <div style="font-size:12.5px;color:#4e342e" id="partNote"></div>
+    </div>
+
+    <div class="controls-panel">
+      <div class="slider-row">
+        <span>Tách rời chi tiết (Exploded View)</span>
+        <span id="explodeVal">0%</span>
+      </div>
+      <input type="range" id="explodeSlider" min="0" max="100" value="0" />
+      <div class="btn-row">
+        <button class="ctrl-btn" onclick="reset3D()">↺ Đặt lại</button>
+        <button class="ctrl-btn" id="btnRotate" onclick="toggleRotate()">⟳ Tự xoay</button>
+        <button class="ctrl-btn" id="btnWire" onclick="toggleWire()">▦ Khung dây</button>
+        <button class="ctrl-btn gold" id="btnRealGlb" style="display:none" onclick="toggleRealGlb()">🎯 Xem mô hình thật (.glb)</button>
+      </div>
+    </div>
+
+    <div class="info-box" id="specsBox"></div>
+    <div class="info-box" id="stepsBox"></div>
+  </div>
+
+  <script src="/__3d_assets/js/three.min.js"></script>
+  <script src="/__3d_assets/js/OrbitControls.js"></script>
+  <script src="/__3d_assets/js/GLTFLoader.js"></script>
+  <script src="/__3d_assets/js/weapon_engine.js"></script>
+  <script>
+    var ALL_WEAPONS = [];
+    var ACTIVE_CAT = "Tất cả";
+    var CURR_WEAPON = null;
+    var USING_REAL_GLB = false;
+    var AUTO_ROT = false;
+    var WIRE = false;
+
+    function normVi(s) {
+      return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    window.AndroidBridge = {
+      onPartSelected: function (partId, partName) {
+        if (!CURR_WEAPON) return;
+        var part = (CURR_WEAPON.parts || []).find(function (p) { return p.id === partId; });
+        var card = document.getElementById("partCard");
+        document.getElementById("partName").textContent = part ? part.name : partName;
+        document.getElementById("partFunc").textContent = part ? ("Tác dụng: " + part.functionDesc) : "";
+        document.getElementById("partNote").textContent = part ? ("Bảo quản: " + part.maintenanceNote) : "";
+        card.style.display = "block";
+      }
+    };
+
+    function renderList() {
+      var q = normVi(document.getElementById("searchBox").value.trim());
+      var grid = document.getElementById("weaponGrid");
+      var list = ALL_WEAPONS.filter(function (w) {
+        var mc = (ACTIVE_CAT === "Tất cả" || w.category === ACTIVE_CAT);
+        var mq = (!q || normVi(w.name).includes(q) || normVi(w.subtitle).includes(q) || normVi(w.category).includes(q));
+        return mc && mq;
+      });
+      grid.innerHTML = list.map(function (w) {
+        var realTag = w.hasLinkedGlb ? " • Có .glb thật" : "";
+        return '<div class="wcard" onclick="openWeapon(\'' + w.id + '\')">' +
+          '<span class="wbadge">360° 3D' + realTag + '</span>' +
+          '<div class="wname">' + esc(w.name) + '</div>' +
+          '<div class="wsub">' + esc(w.subtitle) + '</div>' +
+          '<div class="wmeta">' + esc(w.category) + '</div>' +
+          '</div>';
+      }).join("");
+    }
+
+    function renderChips() {
+      var cats = ["Tất cả"];
+      ALL_WEAPONS.forEach(function (w) {
+        if (!cats.includes(w.category)) cats.push(w.category);
+      });
+      var box = document.getElementById("catChips");
+      box.innerHTML = cats.map(function (c) {
+        var cls = (c === ACTIVE_CAT) ? "chip active" : "chip";
+        return '<button class="' + cls + '" onclick="setCat(\'' + c.replace(/'/g, "\\'") + '\')">' + esc(c) + '</button>';
+      }).join("");
+    }
+
+    window.setCat = function (c) {
+      ACTIVE_CAT = c;
+      renderChips();
+      renderList();
+    };
+
+    window.openWeapon = function (id) {
+      CURR_WEAPON = ALL_WEAPONS.find(function (w) { return w.id === id; });
+      if (!CURR_WEAPON) return;
+
+      document.getElementById("list-page").style.display = "none";
+      document.getElementById("viewer-page").style.display = "flex";
+      document.getElementById("hdr-title").textContent = CURR_WEAPON.name;
+      document.getElementById("hdr-sub").textContent = CURR_WEAPON.subtitle;
+
+      var backBtn = document.getElementById("hdr-back");
+      backBtn.textContent = "⬅ Danh sách";
+      backBtn.href = "javascript:void(0)";
+      backBtn.onclick = closeWeapon;
+
+      USING_REAL_GLB = Boolean(CURR_WEAPON.isCustomModel);
+      AUTO_ROT = false;
+      WIRE = false;
+      document.getElementById("explodeSlider").value = 0;
+      document.getElementById("explodeVal").textContent = "0%";
+      document.getElementById("partCard").style.display = "none";
+      document.getElementById("btnRotate").classList.remove("active");
+      document.getElementById("btnWire").classList.remove("active");
+
+      var realBtn = document.getElementById("btnRealGlb");
+      if (CURR_WEAPON.hasLinkedGlb && !CURR_WEAPON.isCustomModel) {
+        realBtn.style.display = "inline-block";
+        realBtn.textContent = "🎯 Xem mô hình thật (.glb)";
+        realBtn.classList.remove("active");
+      } else {
+        realBtn.style.display = "none";
+      }
+
+      var specsHtml = '<div class="info-title">Tính năng kỹ chiến thuật</div>' +
+        (CURR_WEAPON.specs || []).map(function (s) {
+          return '<div class="spec-row"><span>' + esc(s.label) + '</span><strong>' + esc(s.value) + '</strong></div>';
+        }).join("");
+      document.getElementById("specsBox").innerHTML = specsHtml;
+
+      var stepsHtml = '<div class="info-title">Thứ tự tháo lắp & Lưu ý</div>' +
+        (CURR_WEAPON.disassemblySteps || []).map(function (st) {
+          return '<div style="font-size:13.5px;line-height:1.5">' + esc(st) + '</div>';
+        }).join("") +
+        '<div style="font-size:13.5px;margin-top:6px;color:#c62828;font-weight:600">' +
+        (CURR_WEAPON.safetyNotes || []).map(function (n) { return "• " + esc(n); }).join("<br/>") +
+        '</div>';
+      document.getElementById("stepsBox").innerHTML = stepsHtml;
+
+      setTimeout(function () {
+        window.dispatchEvent(new Event("resize"));
+        var initUrl = CURR_WEAPON.isCustomModel ? CURR_WEAPON.customGlbUrl : "";
+        window.WeaponEngine.loadWeapon(CURR_WEAPON.id, initUrl);
+      }, 60);
+    };
+
+    window.closeWeapon = function () {
+      document.getElementById("viewer-page").style.display = "none";
+      document.getElementById("list-page").style.display = "block";
+      document.getElementById("hdr-title").textContent = "★ PHÒNG HỌC VŨ KHÍ 3D - BĐBP";
+      document.getElementById("hdr-sub").textContent = "Mô hình 3D 360° trực tiếp trên trình duyệt";
+      var backBtn = document.getElementById("hdr-back");
+      backBtn.textContent = "⬅ Tài liệu";
+      backBtn.href = "/";
+      backBtn.onclick = null;
+    };
+
+    document.getElementById("explodeSlider").addEventListener("input", function (e) {
+      var val = e.target.value;
+      document.getElementById("explodeVal").textContent = val + "%";
+      window.WeaponEngine.setExplode(val);
+    });
+
+    window.reset3D = function () {
+      document.getElementById("explodeSlider").value = 0;
+      document.getElementById("explodeVal").textContent = "0%";
+      AUTO_ROT = false;
+      WIRE = false;
+      document.getElementById("btnRotate").classList.remove("active");
+      document.getElementById("btnWire").classList.remove("active");
+      window.WeaponEngine.setExplode(0);
+      window.WeaponEngine.setAutoRotate(false);
+      window.WeaponEngine.setWireframe(false);
+      window.WeaponEngine.resetView();
+    };
+
+    window.toggleRotate = function () {
+      AUTO_ROT = !AUTO_ROT;
+      document.getElementById("btnRotate").classList.toggle("active", AUTO_ROT);
+      window.WeaponEngine.setAutoRotate(AUTO_ROT);
+    };
+
+    window.toggleWire = function () {
+      WIRE = !WIRE;
+      document.getElementById("btnWire").classList.toggle("active", WIRE);
+      window.WeaponEngine.setWireframe(WIRE);
+    };
+
+    window.toggleRealGlb = function () {
+      if (!CURR_WEAPON || !CURR_WEAPON.linkedGlbUrl) return;
+      USING_REAL_GLB = !USING_REAL_GLB;
+      var btn = document.getElementById("btnRealGlb");
+      document.getElementById("explodeSlider").value = 0;
+      document.getElementById("explodeVal").textContent = "0%";
+      if (USING_REAL_GLB) {
+        btn.textContent = "⏳ Đang tải .glb thật...";
+        btn.classList.add("active");
+        window.WeaponEngine.loadWeapon(CURR_WEAPON.id, CURR_WEAPON.linkedGlbUrl);
+        setTimeout(function () { btn.textContent = "🔄 Quay lại mô hình tách lớp"; }, 800);
+      } else {
+        btn.textContent = "🎯 Xem mô hình thật (.glb)";
+        btn.classList.remove("active");
+        window.WeaponEngine.loadWeapon(CURR_WEAPON.id, "");
+      }
+    };
+
+    document.getElementById("searchBox").addEventListener("input", renderList);
+
+    fetch("/__3d_data.json")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        ALL_WEAPONS = data || [];
+        renderChips();
+        renderList();
+      });
+  </script>
+</body>
+</html>

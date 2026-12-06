@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trình chiếu 3D - Học Cụ Vũ Khí BĐBP</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #121814;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    #pins-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(27, 94, 32, 0.92);
+      border: 2px solid #FBC02D;
+      color: #FBC02D;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .pin.active {
+      background: #FBC02D;
+      color: #123d15;
+      transform: translate(-50%, -50%) scale(1.22);
+    }
+    #status-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      max-width: calc(100% - 180px);
+      background: rgba(14, 59, 20, 0.85);
+      border: 1px solid rgba(251, 192, 45, 0.5);
+      color: #e8f5e9;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <div id="pins-layer"></div>
+    <div id="status-pill">Vuốt xoay 360° • Chạm số xem chú thích</div>
+  </div>
+
+  <script src="https://appassets.androidplatform.net/assets/js/three.min.js"></script>
+  <script src="https://appassets.androidplatform.net/assets/js/OrbitControls.js"></script>
+  <script src="https://appassets.androidplatform.net/assets/js/GLTFLoader.js"></script>
+  <script src="https://appassets.androidplatform.net/assets/js/weapon_engine.js"></script>
+</body>
+</html>

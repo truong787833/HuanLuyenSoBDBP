@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.HuanLuyenSoBDBP" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#0E3B14</item>
+    </style>
+</resources>
