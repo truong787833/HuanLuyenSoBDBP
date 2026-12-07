@@ -26,10 +26,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,10 +68,14 @@ import vn.bdbp.huanluyenso.ui.MainUiState
 @Composable
 fun WifiQrScreen(
     uiState: MainUiState,
+    activeDisplayUrl: String = "",
+    isServerRunning: Boolean = false,
     onSsidChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onSecurityChange: (WifiSecurityType) -> Unit,
-    onSaveWifiQr: () -> Unit
+    onSaveWifiQr: () -> Unit,
+    onCopyUrl: (String) -> Unit = {},
+    onShowSubUrlQr: (title: String, path: String, prefix: String) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     var passwordVisible by remember { mutableStateOf(false) }
@@ -271,6 +280,88 @@ fun WifiQrScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Lưu ảnh QR Wi-Fi vào thư viện")
+                }
+            }
+        }
+
+        // Chia sẻ liên kết nội bộ cho từng phân hệ
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "CHIA SẺ LIÊN KẾT NỘI BỘ CÁC PHÂN HỆ",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                if (!isServerRunning) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Máy chủ chưa chạy — vào tab Điều khiển bấm Khởi động Máy chủ để Chiến sĩ truy cập được các liên kết dưới đây.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
+
+                val base = activeDisplayUrl.trimEnd('/')
+                val endpoints = listOf(
+                    Triple("Kho Học liệu Ngoại tuyến", "", "TrangChu_HocLieu_BDBP"),
+                    Triple("Phòng học Vũ khí 3D", "/__3d", "PhongHoc3D_BDBP"),
+                    Triple("Sa bàn Chiến thuật Số", "/__saban", "SaBan_BDBP"),
+                    Triple("Bảng điểm Chấm bia", "/__chambia", "BangDiem_ChamBia_BDBP")
+                )
+
+                endpoints.forEachIndexed { idx, (label, path, prefix) ->
+                    val fullUrl = if (path.isEmpty()) activeDisplayUrl else "$base$path"
+                    if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = fullUrl.ifBlank { "Chưa có IP nội bộ" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(
+                            onClick = { if (fullUrl.isNotBlank()) onCopyUrl(fullUrl) },
+                            enabled = fullUrl.isNotBlank()
+                        ) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép link")
+                        }
+                        IconButton(
+                            onClick = { if (fullUrl.isNotBlank()) onShowSubUrlQr("QR $label", path, prefix) },
+                            enabled = fullUrl.isNotBlank()
+                        ) {
+                            Icon(Icons.Default.QrCode2, contentDescription = "Mã QR")
+                        }
+                    }
                 }
             }
         }

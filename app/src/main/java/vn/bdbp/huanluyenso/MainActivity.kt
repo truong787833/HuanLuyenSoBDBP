@@ -418,10 +418,16 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
 
                         3 -> WifiQrScreen(
                             uiState = uiState,
+                            activeDisplayUrl = activeDisplayUrl,
+                            isServerRunning = serverState.isRunning,
                             onSsidChange = { viewModel.updateWifiSsid(it) },
                             onPasswordChange = { viewModel.updateWifiPassword(it) },
                             onSecurityChange = { viewModel.updateWifiSecurity(it) },
-                            onSaveWifiQr = { viewModel.saveWifiQrToGallery() }
+                            onSaveWifiQr = { viewModel.saveWifiQrToGallery() },
+                            onCopyUrl = { viewModel.copyUrlToClipboard(it) },
+                            onShowSubUrlQr = { title, path, prefix ->
+                                viewModel.showSubUrlQr(title, path, prefix)
+                            }
                         )
 
                         4 -> SaBanScreen(

@@ -331,6 +331,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun showSubUrlQr(title: String, path: String, fileNamePrefix: String) {
+        val base = activeDisplayUrl.value.trimEnd('/')
+        val fullUrl = if (path.isEmpty()) activeDisplayUrl.value else "$base$path"
+        _uiState.update {
+            it.copy(
+                qrDialogData = QrDialogData(
+                    title = title,
+                    subtitle = fullUrl,
+                    qrContent = fullUrl,
+                    fileNamePrefix = fileNamePrefix
+                )
+            )
+        }
+    }
+
     fun showWeb3DQr() {
         val url = "${activeDisplayUrl.value.trimEnd('/')}/__3d"
         _uiState.update {

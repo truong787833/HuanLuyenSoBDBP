@@ -22,3 +22,5 @@
 - **2026-12-07 (v1.2.1 - Build 6):** Sửa `WeaponDetailScreen.kt` không hủy `WebView`/`Weapon3DTab` khi bật Toàn màn hình 3D (chỉ ẩn `NavigationBar` khi `isFullscreen == true`), giữ nguyên chế độ `.glb` thật hoặc mô hình ghép và mức tách mảnh đang xem; bổ sung thanh kéo `Tách rời chi tiết` + nút `Đặt lại` ngay trong chế độ Toàn màn hình.
 
 - **2026-12-07 (v1.2.2 - Build 7):** Sửa `web_saban.html` (trình xem sa bàn phía người xem `/__saban`): bổ sung theo dõi đa điểm `activePointers` (Map theo `pointerId`) để thu phóng 2 ngón (Pinch-Zoom) neo đúng tâm ngón tay siêu mượt, thêm `clampPan()` khóa bản đồ không dịch chuyển ở mức 100% và giới hạn vùng vuốt trong khung bản đồ khi phóng to, giữ nguyên nút `−` / `100%` / `+`.
+
+- **2026-12-07 (v1.2.3 - Build 8):** Bổ sung khối **Chia sẻ liên kết nội bộ các phân hệ** (nút Sao chép & Mã QR riêng cho `/`, `/__3d`, `/__saban`, `/__chambia`) vào `WifiQrScreen.kt` (`Tab Wi-Fi`) cùng `showSubUrlQr` trong `MainViewModel.kt`.
