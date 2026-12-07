@@ -84,6 +84,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import vn.bdbp.huanluyenso.data.WeaponInfo
@@ -101,36 +102,29 @@ fun WeaponDetailScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    if (isFullscreen) {
-        Weapon3DTab(
-            weapon = weapon,
-            isFullscreen = true,
-            onToggleFullscreen = onToggleFullscreen
-        )
-        return
-    }
-
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.ViewInAr, contentDescription = null) },
-                    label = { Text("Mô hình 3D") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Tune, contentDescription = null) },
-                    label = { Text("Thông số & Tháo lắp") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.Quiz, contentDescription = null) },
-                    label = { Text("Tự kiểm tra") }
-                )
+            if (!isFullscreen) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Default.ViewInAr, contentDescription = null) },
+                        label = { Text("Mô hình 3D") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Default.Tune, contentDescription = null) },
+                        label = { Text("Thông số & Tháo lắp") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Default.Quiz, contentDescription = null) },
+                        label = { Text("Tự kiểm tra") }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -138,7 +132,7 @@ fun WeaponDetailScreen(
             when (selectedTab) {
                 0 -> Weapon3DTab(
                     weapon = weapon,
-                    isFullscreen = false,
+                    isFullscreen = isFullscreen,
                     onToggleFullscreen = onToggleFullscreen
                 )
 
@@ -609,6 +603,93 @@ private fun Weapon3DTab(
                             label = { Text("Khung dây") }
                         )
                     }
+                }
+            }
+        } else {
+            // Thanh kéo tách rời chi tiết ngay trong chế độ Toàn màn hình
+            Surface(
+                color = Color(0xE6121814),
+                tonalElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Tách rời chi tiết",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            if (useRealGlbMode) {
+                                Surface(
+                                    color = StarYellow.copy(alpha = 0.2f),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = ".glb thật",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = StarYellow,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "${explodePercent.toInt()}%",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = StarYellow
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    explodePercent = 0f
+                                    webViewRef?.evaluateJavascript(
+                                        "window.WeaponEngine && (window.WeaponEngine.setExplode(0), window.WeaponEngine.resetView());",
+                                        null
+                                    )
+                                },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                modifier = Modifier.height(28.dp)
+                            ) {
+                                Text("Đặt lại", fontSize = 11.sp, color = Color.White)
+                            }
+                        }
+                    }
+
+                    Slider(
+                        value = explodePercent,
+                        onValueChange = { value ->
+                            explodePercent = value
+                            webViewRef?.evaluateJavascript(
+                                "window.WeaponEngine && window.WeaponEngine.setExplode($value);",
+                                null
+                            )
+                        },
+                        valueRange = 0f..100f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = StarYellow,
+                            activeTrackColor = StarYellow,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                        )
+                    )
                 }
             }
         }
