@@ -20,3 +20,5 @@
 - **2026-12-06 (v1.2.0 - Build 5):** Tích hợp trọn vẹn phân hệ **Chấm Điểm Bia Bắn & Chẩn Đoán Lỗi Xạ Thủ** (`chambia/*` + tab thứ 6 **Chấm bia**: 7 mẫu bia thật AK & K54, khóa mặt bia chỉ zoom, sửa/xóa chiến sĩ, chẩn đoán riêng cho K54 vs AK/CKC/RPK, biểu đồ tiến bộ, xuất CSV/PNG) VÀ bổ sung bảng điểm trực tuyến `/__chambia` (`web_chambia.html` + `/__chambia_data.json` + `/__chambia_img/`) qua Wi-Fi nội bộ.
 
 - **2026-12-07 (v1.2.1 - Build 6):** Sửa `WeaponDetailScreen.kt` không hủy `WebView`/`Weapon3DTab` khi bật Toàn màn hình 3D (chỉ ẩn `NavigationBar` khi `isFullscreen == true`), giữ nguyên chế độ `.glb` thật hoặc mô hình ghép và mức tách mảnh đang xem; bổ sung thanh kéo `Tách rời chi tiết` + nút `Đặt lại` ngay trong chế độ Toàn màn hình.
+
+- **2026-12-07 (v1.2.2 - Build 7):** Sửa `web_saban.html` (trình xem sa bàn phía người xem `/__saban`): bổ sung theo dõi đa điểm `activePointers` (Map theo `pointerId`) để thu phóng 2 ngón (Pinch-Zoom) neo đúng tâm ngón tay siêu mượt, thêm `clampPan()` khóa bản đồ không dịch chuyển ở mức 100% và giới hạn vùng vuốt trong khung bản đồ khi phóng to, giữ nguyên nút `−` / `100%` / `+`.

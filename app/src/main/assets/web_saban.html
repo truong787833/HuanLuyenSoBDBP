@@ -38,7 +38,7 @@
   .scn-meta { font-size: 12px; color: #4c5d4e; margin-top: 4px; }
   #playerView { flex: 1; display: none; flex-direction: column; overflow: hidden; }
   .canvas-wrap { position: relative; flex: 1; background: #102016; overflow: hidden; touch-action: none; }
-  canvas { width: 100%; height: 100%; display: block; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
   .zoom-pill {
     position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.68); color: #fff;
     border-radius: 18px; padding: 3px 8px; display: flex; align-items: center; gap: 6px; font-size: 12px;
@@ -120,7 +120,8 @@ let zoom = 1, panX = 0, panY = 0;
 let canvas = document.getElementById('sbCanvas');
 let ctx = canvas.getContext('2d');
 let draggingSym = null, isMoved = false, downPos = null, lastPos = null;
-let pinchStartDist = 0, pinchStartZoom = 1;
+const activePointers = new Map();
+let pinchStartDist = 0, pinchStartZoom = 1, lastPinchMid = null;
 
 async function init() {
   try {
@@ -217,10 +218,40 @@ function cycleSpeed() {
   document.getElementById('btnSpeed').innerText = playbackSpeed + 'x';
 }
 
-function changeZoom(factor) {
-  zoom = Math.max(0.5, Math.min(10, zoom * factor));
+function clampPan() {
+  if (zoom <= 1.01) {
+    panX = 0; panY = 0;
+    return;
+  }
+  const w = canvas.width, h = canvas.height;
+  const baseScale = Math.min(w / WORLD_W, h / WORLD_H);
+  const tScale = baseScale * zoom;
+  const maxPanX = Math.max(0, (WORLD_W * tScale - w) / 2);
+  const maxPanY = Math.max(0, (WORLD_H * tScale - h) / 2);
+  panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+  panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+}
+
+function zoomAt(targetZoom, focalSx, focalSy) {
+  const newZoom = Math.max(1, Math.min(10, targetZoom));
+  const w = canvas.width, h = canvas.height;
+  if (w > 0 && h > 0 && newZoom !== zoom) {
+    const ratio = newZoom / zoom;
+    const cx = w / 2 + panX;
+    const cy = h / 2 + panY;
+    const newCx = focalSx - (focalSx - cx) * ratio;
+    const newCy = focalSy - (focalSy - cy) * ratio;
+    panX = newCx - w / 2;
+    panY = newCy - h / 2;
+  }
+  zoom = newZoom;
+  clampPan();
   updateZoomLabel();
   draw();
+}
+
+function changeZoom(factor) {
+  zoomAt(zoom * factor, canvas.width / 2, canvas.height / 2);
 }
 
 function resetView() {
@@ -329,48 +360,105 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-// Touch & Mouse pan/zoom + practice drag
-canvas.addEventListener('pointerdown', e => {
+// Touch & Mouse pan/zoom + practice drag (hỗ trợ 2 ngón thu phóng mượt, không dịch chuyển bản đồ ở 100%)
+function toCanvasCoords(e) {
   const rect = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  const sx = (e.clientX - rect.left) * dpr, sy = (e.clientY - rect.top) * dpr;
-  downPos = { x: sx, y: sy }; lastPos = { x: sx, y: sy }; isMoved = false;
-  draggingSym = null;
-  if (practiceMode && !isPlaying && currentScn) {
-    const wp = screenToWorld(sx, sy);
-    const ph = currentScn.phases[currentPhaseIdx];
-    const hitR = 50 / Math.max(0.7, zoom);
-    let best = null, bestD = hitR;
-    (ph.symbols || []).forEach(s => {
-      const d = Math.hypot(s.x - wp.x, s.y - wp.y);
-      if (d < bestD) { bestD = d; best = s; }
-    });
-    draggingSym = best;
+  return { x: (e.clientX - rect.left) * dpr, y: (e.clientY - rect.top) * dpr };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  const pt = toCanvasCoords(e);
+  activePointers.set(e.pointerId, pt);
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+  if (activePointers.size === 2) {
+    draggingSym = null;
+    lastPos = null;
+    const pts = Array.from(activePointers.values());
+    pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    pinchStartZoom = zoom;
+    lastPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    return;
+  }
+
+  if (activePointers.size === 1) {
+    downPos = pt; lastPos = pt; isMoved = false;
+    draggingSym = null;
+    if (practiceMode && !isPlaying && currentScn) {
+      const wp = screenToWorld(pt.x, pt.y);
+      const ph = currentScn.phases[currentPhaseIdx];
+      const hitR = 50 / Math.max(0.7, zoom);
+      let best = null, bestD = hitR;
+      (ph.symbols || []).forEach(s => {
+        const d = Math.hypot(s.x - wp.x, s.y - wp.y);
+        if (d < bestD) { bestD = d; best = s; }
+      });
+      draggingSym = best;
+    }
   }
 });
 
 canvas.addEventListener('pointermove', e => {
-  if (!lastPos || e.buttons === 0 && e.pointerType === 'mouse') return;
-  const rect = canvas.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  const sx = (e.clientX - rect.left) * dpr, sy = (e.clientY - rect.top) * dpr;
-  if (Math.hypot(sx - downPos.x, sy - downPos.y) > 8) isMoved = true;
-  if (draggingSym && practiceMode) {
-    const wp = screenToWorld(sx, sy);
-    draggingSym.x = Math.max(20, Math.min(WORLD_W - 20, wp.x));
-    draggingSym.y = Math.max(20, Math.min(WORLD_H - 20, wp.y));
-    draw();
-  } else {
-    panX += (sx - lastPos.x);
-    panY += (sy - lastPos.y);
-    draw();
+  if (!activePointers.has(e.pointerId)) return;
+  if (e.buttons === 0 && e.pointerType === 'mouse') return;
+  const pt = toCanvasCoords(e);
+  activePointers.set(e.pointerId, pt);
+
+  if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    if (lastPinchMid && zoom > 1.01) {
+      panX += (mid.x - lastPinchMid.x);
+      panY += (mid.y - lastPinchMid.y);
+    }
+    if (pinchStartDist > 10) {
+      zoomAt(pinchStartZoom * (dist / pinchStartDist), mid.x, mid.y);
+    }
+    lastPinchMid = mid;
+    return;
   }
-  lastPos = { x: sx, y: sy };
+
+  if (activePointers.size === 1 && lastPos) {
+    if (Math.hypot(pt.x - downPos.x, pt.y - downPos.y) > 8) isMoved = true;
+    if (draggingSym && practiceMode) {
+      const wp = screenToWorld(pt.x, pt.y);
+      draggingSym.x = Math.max(20, Math.min(WORLD_W - 20, wp.x));
+      draggingSym.y = Math.max(20, Math.min(WORLD_H - 20, wp.y));
+      draw();
+    } else if (zoom > 1.01) {
+      panX += (pt.x - lastPos.x);
+      panY += (pt.y - lastPos.y);
+      clampPan();
+      draw();
+    }
+    lastPos = pt;
+  }
 });
-canvas.addEventListener('pointerup', () => { lastPos = null; draggingSym = null; });
+
+function handlePointerEnd(e) {
+  activePointers.delete(e.pointerId);
+  try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  pinchStartDist = 0;
+  lastPinchMid = null;
+  if (activePointers.size === 1) {
+    const remaining = Array.from(activePointers.values())[0];
+    lastPos = remaining;
+    downPos = remaining;
+    draggingSym = null;
+  } else if (activePointers.size === 0) {
+    lastPos = null;
+    draggingSym = null;
+  }
+}
+canvas.addEventListener('pointerup', handlePointerEnd);
+canvas.addEventListener('pointercancel', handlePointerEnd);
+
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  changeZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+  const pt = toCanvasCoords(e);
+  zoomAt(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), pt.x, pt.y);
 }, { passive: false });
 
 function draw() {

@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
-  "buildNumber": 6,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.1/HuanLuyenSoBDBP-v1.2.1.apk",
-  "releaseNotes": "Sửa lỗi v1.2.1: Khi phóng to toàn màn hình 3D sẽ giữ nguyên đúng mô hình .glb thật hoặc mô hình ghép đang xem và giữ nguyên trạng thái tách mảnh; bổ sung thêm thanh kéo Tách rời chi tiết (Exploded View) và nút Đặt lại ngay trong chế độ Toàn màn hình."
+  "version": "1.2.2",
+  "buildNumber": 7,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.2/HuanLuyenSoBDBP-v1.2.2.apk",
+  "releaseNotes": "Sửa lỗi v1.2.2: Nâng cấp thao tác thu phóng 2 ngón (Pinch-Zoom) và vuốt xem trên trình xem Sa bàn phía người xem (/__saban) mượt mà, khóa tâm bản đồ ở mức 100% và giới hạn vùng vuốt để bản đồ không bao giờ bị trôi/dịch chuyển ngoài ý muốn; hỗ trợ cả nút +/- và thu phóng bằng tay."
 }
