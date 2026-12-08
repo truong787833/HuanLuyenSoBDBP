@@ -79,6 +79,7 @@ import vn.bdbp.huanluyenso.data.ServerState
 import vn.bdbp.huanluyenso.network.MdnsAdvertiser
 import vn.bdbp.huanluyenso.network.OnlineSyncConfig
 import vn.bdbp.huanluyenso.network.OnlineSyncManager
+import vn.bdbp.huanluyenso.network.UnitSession
 import vn.bdbp.huanluyenso.ui.MainUiState
 import vn.bdbp.huanluyenso.ui.theme.RunningGreen
 import vn.bdbp.huanluyenso.ui.theme.StopRed
@@ -103,7 +104,9 @@ fun DashboardScreen(
     onOpenOtaDialog: () -> Unit,
     onUpdateOnlineConfig: (OnlineSyncConfig) -> Unit = {},
     onSyncOnline: () -> Unit = {},
-    onShowOnlineQr: () -> Unit = {}
+    onShowOnlineQr: () -> Unit = {},
+    unitSession: UnitSession? = null,
+    onUnitLoggedOut: () -> Unit = {}
 ) {
     val haptic = LocalHapticFeedback.current
     var interfaceDropdownExpanded by remember { mutableStateOf(false) }
@@ -557,6 +560,13 @@ fun DashboardScreen(
             }
         }
 
+        if (!AppConfig.IS_MASTER_ADMIN && unitSession != null) {
+            UnitAccountCard(
+                session = unitSession,
+                onLoggedOut = onUnitLoggedOut
+            )
+        }
+
         // Khu vực 2B: Đồng bộ Web Online (4G - không cần Wi-Fi)
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -566,7 +576,7 @@ fun DashboardScreen(
         ) {
             var showOnlineSetup by remember { mutableStateOf(uiState.onlineSyncConfig.supabaseUrl.isBlank()) }
             val cfg = uiState.onlineSyncConfig
-            val onlineUrl = OnlineSyncManager.buildShareUrl(cfg)
+            val onlineUrl = OnlineSyncManager.buildShareUrl(cfg, unitSession?.unitId)
 
             Column(
                 modifier = Modifier
@@ -693,6 +703,10 @@ fun DashboardScreen(
                     }
                 }
             }
+        }
+
+        if (AppConfig.IS_MASTER_ADMIN) {
+            MasterUnitManagementCard()
         }
 
         // Khu vực 3: Tối ưu hệ thống & Cập nhật OTA

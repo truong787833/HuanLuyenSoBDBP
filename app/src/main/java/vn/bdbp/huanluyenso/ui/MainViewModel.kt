@@ -26,6 +26,7 @@ import vn.bdbp.huanluyenso.data.WifiSecurityType
 import vn.bdbp.huanluyenso.network.NetworkUtils
 import vn.bdbp.huanluyenso.network.OnlineSyncConfig
 import vn.bdbp.huanluyenso.network.OnlineSyncManager
+import vn.bdbp.huanluyenso.network.UnitAuthManager
 import vn.bdbp.huanluyenso.ota.OtaUpdater
 import vn.bdbp.huanluyenso.qr.QrUtils
 import vn.bdbp.huanluyenso.server.HuanLuyenServerService
@@ -569,7 +570,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun showOnlineWebQr() {
-        val url = OnlineSyncManager.buildShareUrl(_uiState.value.onlineSyncConfig)
+        val unitId = if (AppConfig.IS_MASTER_ADMIN) null else UnitAuthManager.getSession(getApplication())?.unitId
+        val url = OnlineSyncManager.buildShareUrl(_uiState.value.onlineSyncConfig, unitId)
         showCustomUrlQr(
             title = "Web Online BĐBP (4G)",
             url = url,

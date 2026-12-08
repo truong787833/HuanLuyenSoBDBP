@@ -1,6 +1,6 @@
 {
-  "version": "1.4.3",
-  "buildNumber": 25,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.4.3/HuanLuyenSoBDBP-v1.4.3.apk",
-  "releaseNotes": "Cập nhật v1.4.3: Khi đã cấu hình Hugging Face, tự động đẩy 100% toàn bộ file (.glb, video, PDF, ảnh, tài liệu mọi dung lượng) sang Hugging Face và mã hóa URL chuẩn cho tên file tiếng Việt; Supabase chỉ lưu metadata web siêu nhẹ."
+  "version": "1.5.0",
+  "buildNumber": 26,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.0/HuanLuyenSoBDBP-v1.5.0.apk",
+  "releaseNotes": "Cập nhật v1.5.0 (App Chủ): Thêm mục Quản lý Đơn vị (cấp tài khoản, khóa/mở khóa, đặt lại mật khẩu cho các đơn vị) và hỗ trợ phát hành song song bản App Đơn Vị."
 }

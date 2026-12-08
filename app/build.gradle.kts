@@ -12,11 +12,26 @@ android {
         applicationId = "vn.bdbp.huanluyenso"
         minSdk = 26
         targetSdk = 34
-        versionCode = 25
-        versionName = "1.4.3"
+        versionCode = 26
+        versionName = "1.5.0"
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    flavorDimensions += "role"
+    productFlavors {
+        create("admin") {
+            dimension = "role"
+            buildConfigField("boolean", "IS_MASTER_ADMIN", "true")
+            manifestPlaceholders["appLabel"] = "Huấn Luyện Số BĐBP"
+        }
+        create("unit") {
+            dimension = "role"
+            applicationIdSuffix = ".unit"
+            buildConfigField("boolean", "IS_MASTER_ADMIN", "false")
+            manifestPlaceholders["appLabel"] = "Huấn Luyện Số - Đơn Vị"
         }
     }
 
@@ -41,6 +56,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

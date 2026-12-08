@@ -1,8 +1,15 @@
 package vn.bdbp.huanluyenso.data
 
+import vn.bdbp.huanluyenso.BuildConfig
+
 object AppConfig {
-    const val VERSION_NAME = "1.4.3"
-    const val VERSION_CODE = 25
-    const val DEFAULT_OTA_VERSION_URL =
-        "https://raw.githubusercontent.com/truong787833/HuanLuyenSoBDBP/main/version.json"
+    const val VERSION_NAME = "1.5.0"
+    const val VERSION_CODE = 26
+    val IS_MASTER_ADMIN: Boolean get() = BuildConfig.IS_MASTER_ADMIN
+    val DEFAULT_OTA_VERSION_URL: String
+        get() = if (BuildConfig.IS_MASTER_ADMIN) {
+            "https://raw.githubusercontent.com/truong787833/HuanLuyenSoBDBP/main/version.json"
+        } else {
+            "https://raw.githubusercontent.com/truong787833/HuanLuyenSoBDBP/main/version_unit.json"
+        }
 }

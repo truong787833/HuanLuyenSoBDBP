@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import vn.bdbp.huanluyenso.chambia.data.ShootingRepository
 import vn.bdbp.huanluyenso.chambia.engine.ShootingAnalyzer
+import vn.bdbp.huanluyenso.data.AppConfig
 import vn.bdbp.huanluyenso.data.WeaponRepository
 import vn.bdbp.huanluyenso.saban.data.ScenarioRepository
 import java.io.File
@@ -64,13 +65,19 @@ object OnlineSyncManager {
             .apply()
     }
 
-    fun buildShareUrl(cfg: OnlineSyncConfig): String {
+    fun buildShareUrl(cfg: OnlineSyncConfig, unitId: String? = null): String {
         val u = cfg.supabaseUrl.trim().trimEnd('/')
         val k = cfg.supabaseKey.trim()
         if (u.isBlank() || k.isBlank()) return ONLINE_WEB_BASE
         val eu = URLEncoder.encode(u, StandardCharsets.UTF_8.name())
         val ek = URLEncoder.encode(k, StandardCharsets.UTF_8.name())
-        return "${ONLINE_WEB_BASE}?u=$eu&k=$ek"
+        val cleanUnit = unitId?.trim().orEmpty()
+        return if (cleanUnit.isNotEmpty()) {
+            val eUnit = URLEncoder.encode(cleanUnit, StandardCharsets.UTF_8.name())
+            "${ONLINE_WEB_BASE}?u=$eu&k=$ek&unit=$eUnit"
+        } else {
+            "${ONLINE_WEB_BASE}?u=$eu&k=$ek"
+        }
     }
 
     private fun sha256Hex(input: String): String {
@@ -92,25 +99,40 @@ object OnlineSyncManager {
                 return@withContext Result.failure(IllegalArgumentException("Vui lòng nhập Supabase URL và Anon Key."))
             }
 
+            val rowId: String
+            val assetPrefix: String
+            if (!AppConfig.IS_MASTER_ADMIN) {
+                val session = UnitAuthManager.getSession(context)
+                    ?: return@withContext Result.failure(IllegalStateException("Vui lòng đăng nhập tài khoản đơn vị trước khi đồng bộ."))
+                if (!UnitAuthManager.isUnitActive(baseUrl, apiKey, session.unitId)) {
+                    return@withContext Result.failure(IllegalStateException("Tài khoản đơn vị '${session.unitId}' đã bị khóa hoặc không tồn tại."))
+                }
+                rowId = "unit_${session.unitId}"
+                assetPrefix = "units/${session.unitId}/"
+            } else {
+                rowId = "default"
+                assetPrefix = ""
+            }
+
             onProgress("Đang chuẩn bị dữ liệu Sa bàn...")
-            val sabanJson = buildSaBanJsonAndUploadMaps(context, baseUrl, apiKey)
+            val sabanJson = buildSaBanJsonAndUploadMaps(context, baseUrl, apiKey, assetPrefix)
 
             onProgress("Đang chuẩn bị dữ liệu Chấm bia...")
             val chambiaJson = buildChamBiaJson(context)
 
             onProgress("Đang chuẩn bị dữ liệu Vũ khí 3D...")
-            val weaponsJson = buildWeapons3DJson(context, baseUrl, apiKey, cfg, onProgress)
+            val weaponsJson = buildWeapons3DJson(context, baseUrl, apiKey, cfg, assetPrefix, onProgress)
 
             val libJson = if (cfg.includeLibraryDocs && rootFolderPath.isNotBlank()) {
                 onProgress("Đang đồng bộ tài liệu & video...")
-                buildLibraryJson(File(rootFolderPath), baseUrl, apiKey, cfg, onProgress)
+                buildLibraryJson(File(rootFolderPath), baseUrl, apiKey, cfg, assetPrefix, onProgress)
             } else {
                 JSONArray()
             }
 
             onProgress("Đang cập nhật lên máy chủ Online...")
             val payload = JSONObject().apply {
-                put("id", "default")
+                put("id", rowId)
                 put("access_code_hash", sha256Hex(cfg.passcode.trim()))
                 put("saban_json", sabanJson)
                 put("chambia_json", chambiaJson)
@@ -296,7 +318,8 @@ object OnlineSyncManager {
     private fun buildSaBanJsonAndUploadMaps(
         context: Context,
         baseUrl: String,
-        apiKey: String
+        apiKey: String,
+        assetPrefix: String
     ): JSONObject {
         val scenarios = ScenarioRepository.listScenarios(context)
         val arr = JSONArray()
@@ -309,7 +332,7 @@ object OnlineSyncManager {
                 if (mapFile.exists() && mapFile.length() <= 15 * 1024 * 1024) {
                     val safeName = URLEncoder.encode(mapFile.name, "UTF-8").replace("+", "%20")
                     val mime = if (mapFile.extension.lowercase() == "png") "image/png" else "image/jpeg"
-                    customMapUrl = uploadBytesToBucket(baseUrl, apiKey, "saban_maps/$safeName", mime, mapFile.readBytes())
+                    customMapUrl = uploadBytesToBucket(baseUrl, apiKey, "${assetPrefix}saban_maps/$safeName", mime, mapFile.readBytes())
                         .orEmpty()
                 }
             }
@@ -494,6 +517,7 @@ object OnlineSyncManager {
         baseUrl: String,
         apiKey: String,
         cfg: OnlineSyncConfig,
+        assetPrefix: String,
         onProgress: (String) -> Unit
     ): JSONArray {
         val weapons = WeaponRepository.getBuiltInWeapons() + WeaponRepository.getCustomWeapons(context)
@@ -508,12 +532,12 @@ object OnlineSyncManager {
                         val size = context.contentResolver.openAssetFileDescriptor(linkedUri, "r")?.use { it.length } ?: -1L
                         if (hasHf && size in 1..HF_MAX_BYTES) {
                             onProgress("Đang đẩy .glb lên Hugging Face: ${w.name}...")
-                            glbUrl = uploadToHuggingFaceLfs(cfg.hfRepoId, cfg.hfToken, "glb/${w.id}.glb", size) {
+                            glbUrl = uploadToHuggingFaceLfs(cfg.hfRepoId, cfg.hfToken, "${assetPrefix}glb/${w.id}.glb", size) {
                                 context.contentResolver.openInputStream(linkedUri)
                             }.orEmpty()
                         } else if (size in 1..SUPABASE_MAX_BYTES) {
                             onProgress("Đang đẩy .glb lên Supabase: ${w.name}...")
-                            glbUrl = uploadStreamToBucket(baseUrl, apiKey, "glb/${w.id}.glb", "model/gltf-binary", size) {
+                            glbUrl = uploadStreamToBucket(baseUrl, apiKey, "${assetPrefix}glb/${w.id}.glb", "model/gltf-binary", size) {
                                 context.contentResolver.openInputStream(linkedUri)
                             }.orEmpty()
                         }
@@ -554,6 +578,7 @@ object OnlineSyncManager {
         baseUrl: String,
         apiKey: String,
         cfg: OnlineSyncConfig,
+        assetPrefix: String,
         onProgress: (String) -> Unit
     ): JSONArray {
         val arr = JSONArray()
@@ -578,9 +603,9 @@ object OnlineSyncManager {
                 else -> "application/octet-stream"
             }
             val url = if (hasHf) {
-                uploadToHuggingFaceLfs(cfg.hfRepoId, cfg.hfToken, "library/${f.name}", f.length()) { f.inputStream() }
+                uploadToHuggingFaceLfs(cfg.hfRepoId, cfg.hfToken, "${assetPrefix}library/${f.name}", f.length()) { f.inputStream() }
             } else {
-                uploadStreamToBucket(baseUrl, apiKey, "library/$safeName", mime, f.length()) { f.inputStream() }
+                uploadStreamToBucket(baseUrl, apiKey, "${assetPrefix}library/$safeName", mime, f.length()) { f.inputStream() }
             }
             if (url != null) {
                 arr.put(JSONObject().apply {

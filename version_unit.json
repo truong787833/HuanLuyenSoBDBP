@@ -1,0 +1,6 @@
+{
+  "version": "1.5.0",
+  "buildNumber": 26,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.0/HuanLuyenSoBDBP-DonVi-v1.5.0.apk",
+  "releaseNotes": "Phiên bản App Đơn Vị v1.5.0: Đăng nhập theo Mã đơn vị, tự đổi mật khẩu bảo mật (Admin không xem/đăng nhập được), đồng bộ Sa bàn, Chấm bia, Tài liệu/Video và Vũ khí 3D lên ngăn Web Online riêng của đơn vị."
+}

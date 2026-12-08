@@ -9,11 +9,25 @@
     var params = new URLSearchParams(window.location.search);
     var u = params.get("u");
     var k = params.get("k");
+    var rawUnit = params.get("unit");
     if (u && k) {
       try {
         localStorage.setItem("bdbp_sb_url", u);
         localStorage.setItem("bdbp_sb_key", k);
       } catch (_e) {}
+    }
+    var unitId = "";
+    if (rawUnit !== null) {
+      unitId = rawUnit.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+      try {
+        if (unitId) sessionStorage.setItem("bdbp_unit_id", unitId);
+        else sessionStorage.removeItem("bdbp_unit_id");
+      } catch (_e) {}
+    } else if (u && k) {
+      // Link App Chủ không có ?unit= -> reset về phòng mặc định
+      try { sessionStorage.removeItem("bdbp_unit_id"); } catch (_e) {}
+    } else {
+      try { unitId = sessionStorage.getItem("bdbp_unit_id") || ""; } catch (_e) {}
     }
     var url = "";
     var key = "";
@@ -24,7 +38,13 @@
       url = u || DEFAULT_SB_URL;
       key = k || DEFAULT_SB_KEY;
     }
-    return { url: (url || "").replace(/\/+$/, ""), key: (key || "").trim() };
+    var rowId = unitId ? ("unit_" + unitId) : "default";
+    return {
+      url: (url || "").replace(/\/+$/, ""),
+      key: (key || "").trim(),
+      unitId: unitId,
+      rowId: rowId
+    };
   }
 
   function sha256Hex(str) {
@@ -50,7 +70,7 @@
     if (!cfg.url || !cfg.key) {
       return Promise.reject(new Error("CHUA_CAU_HINH"));
     }
-    var endpoint = cfg.url + "/rest/v1/huanluyen_sync_state?id=eq.default&select=*";
+    var endpoint = cfg.url + "/rest/v1/huanluyen_sync_state?id=eq." + encodeURIComponent(cfg.rowId) + "&select=*";
     return fetch(endpoint, {
       headers: {
         "apikey": cfg.key,
@@ -76,13 +96,15 @@
   }
 
   function ensureUnlocked(state, onUnlocked) {
+    var cfg = getConfig();
+    var unlockKey = "bdbp_online_unlocked_" + cfg.rowId;
     var reqHash = (state && state.access_code_hash) ? String(state.access_code_hash).trim() : "";
     if (!reqHash) {
       onUnlocked(state);
       return;
     }
     try {
-      if (sessionStorage.getItem("bdbp_online_unlocked") === reqHash) {
+      if (sessionStorage.getItem(unlockKey) === reqHash) {
         onUnlocked(state);
         return;
       }
@@ -114,7 +136,7 @@
       }
       sha256Hex(val).then(function (h) {
         if (h === reqHash) {
-          try { sessionStorage.setItem("bdbp_online_unlocked", reqHash); } catch (_e) {}
+          try { sessionStorage.setItem(unlockKey, reqHash); } catch (_e) {}
           overlay.remove();
           onUnlocked(state);
         } else {

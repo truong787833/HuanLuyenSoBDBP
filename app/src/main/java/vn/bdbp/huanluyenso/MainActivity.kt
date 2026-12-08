@@ -78,6 +78,7 @@ import vn.bdbp.huanluyenso.data.AppConfig
 import vn.bdbp.huanluyenso.data.WeaponInfo
 import vn.bdbp.huanluyenso.data.WeaponRepository
 import vn.bdbp.huanluyenso.chambia.ui.ChamBiaScreen
+import vn.bdbp.huanluyenso.network.UnitAuthManager
 import vn.bdbp.huanluyenso.ota.OtaUpdater
 import vn.bdbp.huanluyenso.saban.ui.SaBanScreen
 import vn.bdbp.huanluyenso.ui.MainViewModel
@@ -87,6 +88,7 @@ import vn.bdbp.huanluyenso.ui.components.QrPreviewDialog
 import vn.bdbp.huanluyenso.ui.screens.DashboardScreen
 import vn.bdbp.huanluyenso.ui.screens.FileBrowserScreen
 import vn.bdbp.huanluyenso.ui.screens.HomeScreen
+import vn.bdbp.huanluyenso.ui.screens.UnitLoginScreen
 import vn.bdbp.huanluyenso.ui.screens.WeaponDetailScreen
 import vn.bdbp.huanluyenso.ui.screens.WifiQrScreen
 import vn.bdbp.huanluyenso.ui.theme.HocLieuSoTheme
@@ -119,6 +121,14 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
     var isSaBanFullscreen by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    var unitSession by remember {
+        mutableStateOf(if (AppConfig.IS_MASTER_ADMIN) null else UnitAuthManager.getSession(context))
+    }
+    if (!AppConfig.IS_MASTER_ADMIN && unitSession == null) {
+        UnitLoginScreen(onLoggedIn = { unitSession = it })
+        return
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -405,7 +415,9 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                             onOpenOtaDialog = { viewModel.openOtaDialog() },
                             onUpdateOnlineConfig = { viewModel.updateOnlineSyncConfig(it) },
                             onSyncOnline = { viewModel.syncOnlineNow() },
-                            onShowOnlineQr = { viewModel.showOnlineWebQr() }
+                            onShowOnlineQr = { viewModel.showOnlineWebQr() },
+                            unitSession = unitSession,
+                            onUnitLoggedOut = { unitSession = null }
                         )
 
                         1 -> FileBrowserScreen(
