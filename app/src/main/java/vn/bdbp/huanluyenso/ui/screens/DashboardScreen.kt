@@ -618,6 +618,22 @@ fun DashboardScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        OutlinedTextField(
+                            value = cfg.hfRepoId,
+                            onValueChange = { onUpdateOnlineConfig(cfg.copy(hfRepoId = it)) },
+                            label = { Text("Hugging Face Dataset Repo (file > 48MB, tùy chọn)") },
+                            placeholder = { Text("vd: username/huanluyen-bdbp") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = cfg.hfToken,
+                            onValueChange = { onUpdateOnlineConfig(cfg.copy(hfToken = it)) },
+                            label = { Text("Hugging Face Write Token (tùy chọn)") },
+                            placeholder = { Text("hf_...") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -630,7 +646,7 @@ fun DashboardScreen(
                             androidx.compose.material3.FilterChip(
                                 selected = cfg.includeLibraryDocs,
                                 onClick = { onUpdateOnlineConfig(cfg.copy(includeLibraryDocs = !cfg.includeLibraryDocs)) },
-                                label = { Text("Kèm tài liệu (<20MB)") }
+                                label = { Text("Kèm Video/Tài liệu") }
                             )
                         }
                     }

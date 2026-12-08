@@ -77,3 +77,4 @@
   3. `OnlineSyncManager.kt` + `MainViewModel.kt` + `DashboardScreen.kt` + `MainActivity.kt`: cấu hình Supabase URL/Key/Mã lớp học, nút **Đồng bộ dữ liệu lên Web Online**, nút **Copy Link 4G** & **Mã QR 4G**.
 
 - **2026-12-08 (v1.4.1 - Build 23):** Tạo xong project Supabase `HuanLuyenSoBDBP` (`sxwehlskiviuafkptaea`), chạy `supabase_setup.sql`, và gắn sẵn `DEFAULT_SB_URL` + `DEFAULT_SB_KEY` vào cả `docs/js/supabase_client.js` lẫn `OnlineSyncManager.kt` để đồng bộ 1 chạm.
+- **2026-12-08 (v1.4.2 - Build 24):** Nâng cấp đồng bộ Web Online trong `OnlineSyncManager.kt` và `DashboardScreen.kt`: hỗ trợ upload dạng stream lên Supabase tối đa 48 MB (không tràn RAM) và tích hợp Hugging Face Dataset Hub (Git-LFS + NDJSON Commit API) để tải `.glb` và video/tài liệu dung lượng lớn tới 500 MB (khi cấu hình `hfRepoId` + `hfToken`).

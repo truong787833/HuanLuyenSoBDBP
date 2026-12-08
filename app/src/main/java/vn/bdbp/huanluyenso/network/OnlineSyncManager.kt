@@ -22,7 +22,9 @@ data class OnlineSyncConfig(
     val supabaseKey: String = "",
     val passcode: String = "",
     val includeGlb: Boolean = false,
-    val includeLibraryDocs: Boolean = false
+    val includeLibraryDocs: Boolean = false,
+    val hfRepoId: String = "",
+    val hfToken: String = ""
 )
 
 object OnlineSyncManager {
@@ -32,6 +34,8 @@ object OnlineSyncManager {
     private const val DEFAULT_SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4d2VobHNraXZpdWFma3B0YWVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjA1NzgsImV4cCI6MjExMjI5NjU3OH0._BdzWpJkksLm4kVr7jlJ1Lr9n-FbBkFp6pFU_auNGZc"
     private const val PREFS = "bdbp_online_sync_prefs"
     private const val BUCKET = "huanluyen-assets"
+    private const val SUPABASE_MAX_BYTES = 48L * 1024 * 1024
+    private const val HF_MAX_BYTES = 500L * 1024 * 1024
 
     fun loadConfig(context: Context): OnlineSyncConfig {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -42,7 +46,9 @@ object OnlineSyncManager {
             supabaseKey = savedKey,
             passcode = p.getString("passcode", "").orEmpty(),
             includeGlb = p.getBoolean("inc_glb", false),
-            includeLibraryDocs = p.getBoolean("inc_lib", false)
+            includeLibraryDocs = p.getBoolean("inc_lib", false),
+            hfRepoId = p.getString("hf_repo", "").orEmpty(),
+            hfToken = p.getString("hf_token", "").orEmpty()
         )
     }
 
@@ -53,6 +59,8 @@ object OnlineSyncManager {
             .putString("passcode", cfg.passcode.trim())
             .putBoolean("inc_glb", cfg.includeGlb)
             .putBoolean("inc_lib", cfg.includeLibraryDocs)
+            .putString("hf_repo", cfg.hfRepoId.trim().trim('/'))
+            .putString("hf_token", cfg.hfToken.trim())
             .apply()
     }
 
@@ -91,11 +99,11 @@ object OnlineSyncManager {
             val chambiaJson = buildChamBiaJson(context)
 
             onProgress("Đang chuẩn bị dữ liệu Vũ khí 3D...")
-            val weaponsJson = buildWeapons3DJson(context, baseUrl, apiKey, cfg.includeGlb, onProgress)
+            val weaponsJson = buildWeapons3DJson(context, baseUrl, apiKey, cfg, onProgress)
 
             val libJson = if (cfg.includeLibraryDocs && rootFolderPath.isNotBlank()) {
-                onProgress("Đang đồng bộ tài liệu học liệu...")
-                buildLibraryJson(File(rootFolderPath), baseUrl, apiKey, onProgress)
+                onProgress("Đang đồng bộ tài liệu & video...")
+                buildLibraryJson(File(rootFolderPath), baseUrl, apiKey, cfg, onProgress)
             } else {
                 JSONArray()
             }
@@ -136,31 +144,151 @@ object OnlineSyncManager {
         }
     }
 
-    private fun uploadBytesToBucket(
+    private fun uploadStreamToBucket(
         baseUrl: String,
         apiKey: String,
         objectPath: String,
         mimeType: String,
-        bytes: ByteArray
+        size: Long,
+        openStream: () -> java.io.InputStream?
     ): String? {
         val cleanPath = objectPath.trimStart('/')
         val url = URL("$baseUrl/storage/v1/object/$BUCKET/$cleanPath")
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 20000
-            readTimeout = 60000
+            readTimeout = 120000
             doOutput = true
+            if (size > 0) setFixedLengthStreamingMode(size) else setChunkedStreamingMode(65536)
             setRequestProperty("apikey", apiKey)
             setRequestProperty("Authorization", "Bearer $apiKey")
             setRequestProperty("Content-Type", mimeType)
             setRequestProperty("x-upsert", "true")
         }
-        conn.outputStream.use { it.write(bytes) }
+        val stream = openStream() ?: run {
+            conn.disconnect()
+            return null
+        }
+        conn.outputStream.use { out ->
+            stream.use { ins -> ins.copyTo(out, 65536) }
+        }
         val code = conn.responseCode
         conn.disconnect()
         return if (code in 200..299) {
             "$baseUrl/storage/v1/object/public/$BUCKET/$cleanPath"
         } else null
+    }
+
+    private fun uploadToHuggingFaceLfs(
+        repoId: String,
+        token: String,
+        repoPath: String,
+        size: Long,
+        openStream: () -> java.io.InputStream?
+    ): String? {
+        val cleanRepo = repoId.trim().trim('/')
+        val cleanToken = token.trim()
+        if (cleanRepo.isBlank() || cleanToken.isBlank() || size <= 0) return null
+
+        // 1. Tính SHA-256 dạng stream (không nạp file vào RAM)
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(65536)
+        val s1 = openStream() ?: return null
+        s1.use { ins ->
+            var r: Int
+            while (ins.read(buf).also { r = it } != -1) {
+                digest.update(buf, 0, r)
+            }
+        }
+        val oid = digest.digest().joinToString("") { "%02x".format(it) }
+
+        // 2. Xin URL upload từ Git LFS batch API
+        val batchUrl = URL("https://huggingface.co/datasets/$cleanRepo.git/info/lfs/objects/batch")
+        val batchReq = JSONObject().apply {
+            put("operation", "upload")
+            put("transfers", JSONArray().put("basic"))
+            put("hash_algo", "sha256")
+            put("objects", JSONArray().put(JSONObject().put("oid", oid).put("size", size)))
+        }
+        val batchConn = (batchUrl.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 30000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $cleanToken")
+            setRequestProperty("Accept", "application/vnd.git-lfs+json")
+            setRequestProperty("Content-Type", "application/vnd.git-lfs+json")
+        }
+        batchConn.outputStream.use { it.write(batchReq.toString().toByteArray(StandardCharsets.UTF_8)) }
+        if (batchConn.responseCode !in 200..299) {
+            batchConn.disconnect()
+            return null
+        }
+        val batchResp = JSONObject(batchConn.inputStream.bufferedReader().use { it.readText() })
+        batchConn.disconnect()
+
+        val obj = batchResp.optJSONArray("objects")?.optJSONObject(0) ?: return null
+        val uploadAction = obj.optJSONObject("actions")?.optJSONObject("upload")
+        if (uploadAction != null) {
+            val href = uploadAction.optString("href")
+            val headers = uploadAction.optJSONObject("header")
+            val putConn = (URL(href).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                connectTimeout = 25000
+                readTimeout = 300000
+                doOutput = true
+                setFixedLengthStreamingMode(size)
+                if (headers != null) {
+                    headers.keys().forEach { k -> setRequestProperty(k, headers.optString(k)) }
+                }
+            }
+            val s2 = openStream() ?: run { putConn.disconnect(); return null }
+            putConn.outputStream.use { out -> s2.use { ins -> ins.copyTo(out, 65536) } }
+            val putCode = putConn.responseCode
+            putConn.disconnect()
+            if (putCode !in 200..299) return null
+        }
+
+        // 3. Commit con trỏ LFS vào nhánh main
+        val headerLine = JSONObject()
+            .put("key", "header")
+            .put("value", JSONObject().put("summary", "Sync $repoPath from HuanLuyenSoBDBP"))
+            .toString()
+        val fileLine = JSONObject()
+            .put("key", "lfsFile")
+            .put("value", JSONObject()
+                .put("path", repoPath)
+                .put("algo", "sha256")
+                .put("oid", oid)
+                .put("size", size))
+            .toString()
+        val ndjson = "$headerLine\n$fileLine\n"
+
+        val commitUrl = URL("https://huggingface.co/api/datasets/$cleanRepo/commit/main")
+        val commitConn = (commitUrl.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 30000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $cleanToken")
+            setRequestProperty("Content-Type", "application/x-ndjson")
+        }
+        commitConn.outputStream.use { it.write(ndjson.toByteArray(StandardCharsets.UTF_8)) }
+        val commitCode = commitConn.responseCode
+        commitConn.disconnect()
+        if (commitCode !in 200..299) return null
+
+        return "https://huggingface.co/datasets/$cleanRepo/resolve/main/$repoPath"
+    }
+
+    private fun uploadBytesToBucket(
+        baseUrl: String,
+        apiKey: String,
+        objectPath: String,
+        mimeType: String,
+        bytes: ByteArray
+    ): String? = uploadStreamToBucket(baseUrl, apiKey, objectPath, mimeType, bytes.size.toLong()) {
+        bytes.inputStream()
     }
 
     private fun buildSaBanJsonAndUploadMaps(
@@ -363,29 +491,29 @@ object OnlineSyncManager {
         context: Context,
         baseUrl: String,
         apiKey: String,
-        includeGlb: Boolean,
+        cfg: OnlineSyncConfig,
         onProgress: (String) -> Unit
     ): JSONArray {
         val weapons = WeaponRepository.getBuiltInWeapons() + WeaponRepository.getCustomWeapons(context)
+        val hasHf = cfg.hfRepoId.isNotBlank() && cfg.hfToken.isNotBlank()
         val arr = JSONArray()
         weapons.forEach { w ->
             var glbUrl = ""
-            if (includeGlb) {
+            if (cfg.includeGlb) {
                 val linkedUri = WeaponRepository.getLinkedGlbUri(context, w.id)
                 if (linkedUri != null) {
                     runCatching {
-                        context.contentResolver.openInputStream(linkedUri)?.use { ins ->
-                            val bytes = ins.readBytes()
-                            if (bytes.size <= 25 * 1024 * 1024) {
-                                onProgress("Đang tải mô hình .glb: ${w.name}...")
-                                glbUrl = uploadBytesToBucket(
-                                    baseUrl,
-                                    apiKey,
-                                    "glb/${w.id}.glb",
-                                    "model/gltf-binary",
-                                    bytes
-                                ).orEmpty()
-                            }
+                        val size = context.contentResolver.openAssetFileDescriptor(linkedUri, "r")?.use { it.length } ?: -1L
+                        if (hasHf && size in 1..HF_MAX_BYTES) {
+                            onProgress("Đang đẩy .glb lên Hugging Face: ${w.name}...")
+                            glbUrl = uploadToHuggingFaceLfs(cfg.hfRepoId, cfg.hfToken, "glb/${w.id}.glb", size) {
+                                context.contentResolver.openInputStream(linkedUri)
+                            }.orEmpty()
+                        } else if (size in 1..SUPABASE_MAX_BYTES) {
+                            onProgress("Đang đẩy .glb lên Supabase: ${w.name}...")
+                            glbUrl = uploadStreamToBucket(baseUrl, apiKey, "glb/${w.id}.glb", "model/gltf-binary", size) {
+                                context.contentResolver.openInputStream(linkedUri)
+                            }.orEmpty()
                         }
                     }
                 }
@@ -423,17 +551,20 @@ object OnlineSyncManager {
         rootDir: File,
         baseUrl: String,
         apiKey: String,
+        cfg: OnlineSyncConfig,
         onProgress: (String) -> Unit
     ): JSONArray {
         val arr = JSONArray()
         if (!rootDir.exists() || !rootDir.isDirectory) return arr
+        val hasHf = cfg.hfRepoId.isNotBlank() && cfg.hfToken.isNotBlank()
+        val maxLimit = if (hasHf) HF_MAX_BYTES else SUPABASE_MAX_BYTES
         val files = rootDir.listFiles()
-            ?.filter { it.isFile && !it.name.startsWith(".") && it.length() in 1..(20L * 1024 * 1024) }
+            ?.filter { it.isFile && !it.name.startsWith(".") && it.length() in 1..maxLimit }
             ?.sortedBy { it.name.lowercase(Locale.getDefault()) }
             ?: emptyList()
 
-        files.take(25).forEach { f ->
-            onProgress("Đang tải tài liệu: ${f.name}...")
+        files.take(35).forEach { f ->
+            onProgress("Đang tải (${"%.1f".format(Locale.US, f.length() / (1024.0 * 1024.0))}MB): ${f.name}...")
             val ext = f.extension.lowercase(Locale.getDefault())
             val safeName = URLEncoder.encode(f.name, "UTF-8").replace("+", "%20")
             val mime = when (ext) {
@@ -444,7 +575,11 @@ object OnlineSyncManager {
                 "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 else -> "application/octet-stream"
             }
-            val url = uploadBytesToBucket(baseUrl, apiKey, "library/$safeName", mime, f.readBytes())
+            val url = if (hasHf && f.length() > SUPABASE_MAX_BYTES) {
+                uploadToHuggingFaceLfs(cfg.hfRepoId, cfg.hfToken, "library/${f.name}", f.length()) { f.inputStream() }
+            } else {
+                uploadStreamToBucket(baseUrl, apiKey, "library/$safeName", mime, f.length()) { f.inputStream() }
+            }
             if (url != null) {
                 arr.put(JSONObject().apply {
                     put("name", f.name)

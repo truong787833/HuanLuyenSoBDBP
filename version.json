@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
-  "buildNumber": 23,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.4.1/HuanLuyenSoBDBP-v1.4.1.apk",
-  "releaseNotes": "Cập nhật v1.4.1: Gắn sẵn cấu hình Supabase Project (HuanLuyenSoBDBP) vào cả App Admin lẫn Web Online — sau khi cập nhật OTA chỉ cần bấm thẳng ĐỒNG BỘ DỮ LIỆU LÊN WEB ONLINE (không cần nhập tay URL/Key)."
+  "version": "1.4.2",
+  "buildNumber": 24,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.4.2/HuanLuyenSoBDBP-v1.4.2.apk",
+  "releaseNotes": "Cập nhật v1.4.2: Hỗ trợ upload dạng stream lên Supabase tối đa 48 MB (không tràn RAM) và tích hợp Hugging Face Dataset Hub (LFS) cho phép đồng bộ file .glb & video dung lượng lớn tới 500 MB lên Web Online."
 }
