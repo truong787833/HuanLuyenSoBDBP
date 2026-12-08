@@ -31,9 +31,11 @@ import vn.bdbp.huanluyenso.chambia.engine.ShootingAnalyzer
 import vn.bdbp.huanluyenso.chambia.model.BulletHole
 import vn.bdbp.huanluyenso.chambia.model.DiagnosisResult
 import vn.bdbp.huanluyenso.chambia.model.OtaCheckState
+import vn.bdbp.huanluyenso.chambia.model.ScoringMode
 import vn.bdbp.huanluyenso.chambia.model.ShootingGrade
 import vn.bdbp.huanluyenso.chambia.model.ShootingSession
 import vn.bdbp.huanluyenso.chambia.model.SoldierProfile
+import vn.bdbp.huanluyenso.chambia.model.TargetRoundRecord
 import vn.bdbp.huanluyenso.chambia.model.TargetType
 import vn.bdbp.huanluyenso.chambia.model.WeaponType
 import vn.bdbp.huanluyenso.ota.OtaUpdater
@@ -48,6 +50,9 @@ data class ChamBiaUiState(
     val soldiers: List<SoldierProfile> = emptyList(),
     val sessions: List<ShootingSession> = emptyList(),
     val selectedSoldierId: String? = null,
+    val targetEntries: List<TargetRoundRecord> = listOf(TargetRoundRecord(TargetType.BIA_6, 3, emptyList())),
+    val activeTargetIndex: Int = 0,
+    val scoringMode: ScoringMode = ScoringMode.TOTAL_SCORE,
     val targetType: TargetType = TargetType.BIA_6,
     val weaponType: WeaponType = WeaponType.AK_STV,
     val plannedShots: Int = 3,
@@ -55,6 +60,9 @@ data class ChamBiaUiState(
     val diagnosis: DiagnosisResult? = null,
     val totalScore: Int = 0,
     val maxScore: Int = 30,
+    val totalHitCount: Int = 0,
+    val totalPlannedShots: Int = 3,
+    val manualGradeOverride: ShootingGrade? = null,
     val grade: ShootingGrade = ShootingGrade.KHONG_DAT,
     val showAddSoldierDialog: Boolean = false,
     val showOtaDialog: Boolean = false,
@@ -157,12 +165,62 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun selectTargetTab(index: Int) {
+        _uiState.update { state ->
+            if (index !in state.targetEntries.indices) return@update state
+            recomputeState(state.copy(activeTargetIndex = index))
+        }
+    }
+
+    fun addTargetToSession(type: TargetType) {
+        _uiState.update { state ->
+            val defaultShots = state.targetEntries.lastOrNull()?.plannedShots ?: 3
+            val newEntries = state.targetEntries + TargetRoundRecord(
+                targetType = type,
+                plannedShots = defaultShots,
+                shots = emptyList()
+            )
+            recomputeState(
+                state.copy(
+                    targetEntries = newEntries,
+                    activeTargetIndex = newEntries.lastIndex
+                )
+            )
+        }
+    }
+
+    fun removeTargetFromSession(index: Int) {
+        _uiState.update { state ->
+            if (state.targetEntries.size <= 1 || index !in state.targetEntries.indices) return@update state
+            val newEntries = state.targetEntries.toMutableList().apply { removeAt(index) }
+            val nextIdx = state.activeTargetIndex.coerceIn(0, newEntries.lastIndex)
+            recomputeState(state.copy(targetEntries = newEntries, activeTargetIndex = nextIdx))
+        }
+    }
+
+    fun setScoringMode(mode: ScoringMode) {
+        _uiState.update { state ->
+            recomputeState(state.copy(scoringMode = mode))
+        }
+    }
+
+    fun setManualGrade(grade: ShootingGrade?) {
+        _uiState.update { state ->
+            recomputeState(state.copy(manualGradeOverride = grade))
+        }
+    }
+
     fun setTargetType(type: TargetType) {
         _uiState.update { state ->
-            val rescored = state.currentShots.map { h ->
+            val idx = state.activeTargetIndex.coerceIn(0, state.targetEntries.lastIndex)
+            val active = state.targetEntries[idx]
+            val rescored = active.shots.map { h ->
                 h.copy(score = ShootingAnalyzer.scoreShot(type, h.x, h.y))
             }
-            recomputeState(state.copy(targetType = type, currentShots = rescored))
+            val updatedEntries = state.targetEntries.toMutableList().apply {
+                this[idx] = active.copy(targetType = type, shots = rescored)
+            }
+            recomputeState(state.copy(targetEntries = updatedEntries))
         }
     }
 
@@ -174,43 +232,64 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
 
     fun setPlannedShots(count: Int) {
         _uiState.update { state ->
-            recomputeState(state.copy(plannedShots = count.coerceIn(1, 30)))
+            val idx = state.activeTargetIndex.coerceIn(0, state.targetEntries.lastIndex)
+            val active = state.targetEntries[idx]
+            val updatedEntries = state.targetEntries.toMutableList().apply {
+                this[idx] = active.copy(plannedShots = count.coerceIn(1, 30))
+            }
+            recomputeState(state.copy(targetEntries = updatedEntries))
         }
     }
 
     fun addShot(worldX: Float, worldY: Float) {
         _uiState.update { state ->
+            val idx = state.activeTargetIndex.coerceIn(0, state.targetEntries.lastIndex)
+            val active = state.targetEntries[idx]
             val x = worldX.coerceIn(10f, ChamBiaConfig.CANVAS_SIZE - 10f)
             val y = worldY.coerceIn(10f, ChamBiaConfig.CANVAS_SIZE - 10f)
-            val score = ShootingAnalyzer.scoreShot(state.targetType, x, y)
+            val score = ShootingAnalyzer.scoreShot(active.targetType, x, y)
             val hole = BulletHole(
-                id = "b_${System.currentTimeMillis()}_${state.currentShots.size}",
+                id = "b_${System.currentTimeMillis()}_${active.shots.size}",
                 x = x,
                 y = y,
                 score = score
             )
-            val nextShots = state.currentShots + hole
-            val adjustedPlan = if (nextShots.size > state.plannedShots) nextShots.size else state.plannedShots
-            recomputeState(state.copy(currentShots = nextShots, plannedShots = adjustedPlan))
+            val nextShots = active.shots + hole
+            val adjustedPlan = if (nextShots.size > active.plannedShots) nextShots.size else active.plannedShots
+            val updatedEntries = state.targetEntries.toMutableList().apply {
+                this[idx] = active.copy(shots = nextShots, plannedShots = adjustedPlan)
+            }
+            recomputeState(state.copy(targetEntries = updatedEntries))
         }
     }
 
     fun undoLastShot() {
         _uiState.update { state ->
-            if (state.currentShots.isEmpty()) return@update state
-            recomputeState(state.copy(currentShots = state.currentShots.dropLast(1)))
+            val idx = state.activeTargetIndex.coerceIn(0, state.targetEntries.lastIndex)
+            val active = state.targetEntries[idx]
+            if (active.shots.isEmpty()) return@update state
+            val updatedEntries = state.targetEntries.toMutableList().apply {
+                this[idx] = active.copy(shots = active.shots.dropLast(1))
+            }
+            recomputeState(state.copy(targetEntries = updatedEntries))
         }
     }
 
     fun clearShots() {
         _uiState.update { state ->
-            recomputeState(state.copy(currentShots = emptyList()))
+            val idx = state.activeTargetIndex.coerceIn(0, state.targetEntries.lastIndex)
+            val active = state.targetEntries[idx]
+            val updatedEntries = state.targetEntries.toMutableList().apply {
+                this[idx] = active.copy(shots = emptyList())
+            }
+            recomputeState(state.copy(targetEntries = updatedEntries))
         }
     }
 
     fun saveCurrentSession() {
         val state = _uiState.value
-        if (state.currentShots.isEmpty()) {
+        val allShots = state.targetEntries.flatMap { it.shots }
+        if (allShots.isEmpty()) {
             showBanner("Hãy chạm đánh dấu ít nhất 1 phát đạn trên bia trước khi lưu.")
             return
         }
@@ -221,42 +300,52 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
+        val activeIdx = state.activeTargetIndex.coerceIn(0, state.targetEntries.lastIndex)
+        val activeRec = state.targetEntries[activeIdx]
         val session = ShootingSession(
             id = "ses_${System.currentTimeMillis()}",
             soldierId = soldier.id,
             soldierName = soldier.fullName,
             unitName = soldier.unitName,
-            targetType = state.targetType,
+            targetType = activeRec.targetType,
             weaponType = state.weaponType,
-            plannedShots = state.plannedShots,
-            shots = state.currentShots,
+            plannedShots = state.totalPlannedShots,
+            shots = activeRec.shots,
             totalScore = state.totalScore,
             maxScore = state.maxScore,
             grade = state.grade,
             diagnosisTitle = state.diagnosis?.title ?: "Chưa đủ dữ liệu",
             clusterDiameterCm = state.diagnosis?.clusterDiameterCm ?: 0f,
-            timestampMillis = System.currentTimeMillis()
+            timestampMillis = System.currentTimeMillis(),
+            targetRecords = state.targetEntries,
+            scoringMode = state.scoringMode
         )
         val updatedSessions = listOf(session) + state.sessions
         ShootingRepository.saveData(getApplication(), state.soldiers, updatedSessions)
+        val extraInfo = if (state.scoringMode == ScoringMode.HIT_COUNT) {
+            "${state.totalHitCount}/${state.totalPlannedShots} trúng"
+        } else {
+            "${state.totalScore}/${state.maxScore}đ"
+        }
         _uiState.update {
             it.copy(
                 sessions = updatedSessions,
-                bannerMessage = "Đã lưu: ${soldier.fullName} — ${state.totalScore}/${state.maxScore}đ (${state.grade.label})"
+                bannerMessage = "Đã lưu (${state.targetEntries.size} bia): ${soldier.fullName} — $extraInfo (${state.grade.label})"
             )
         }
     }
 
     fun loadSessionForReview(session: ShootingSession) {
         _uiState.update { state ->
+            val entries = session.effectiveTargets
             recomputeState(
                 state.copy(
                     selectedSoldierId = session.soldierId,
-                    targetType = session.targetType,
+                    targetEntries = entries,
+                    activeTargetIndex = 0,
+                    scoringMode = session.scoringMode,
                     weaponType = session.weaponType,
-                    plannedShots = session.plannedShots,
-                    currentShots = session.shots,
-                    bannerMessage = "Đang xem lại lượt bắn của ${session.soldierName} (${session.totalScore}/${session.maxScore}đ)"
+                    bannerMessage = "Đang xem lại lượt bắn (${entries.size} bia) của ${session.soldierName} (${session.totalScore}/${session.maxScore}đ)"
                 )
             )
         }
@@ -345,7 +434,7 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
             state.sessions.forEach { s ->
                 val dateStr = sdf.format(Date(s.timestampMillis))
                 val diag = s.diagnosisTitle.replace("\"", "\"\"")
-                sb.appendLine("\"$dateStr\",\"${s.soldierName}\",\"${s.unitName}\",\"${s.weaponType.label}\",\"${s.targetType.shortName}\",${s.shots.size},${s.totalScore},${s.maxScore},\"${s.grade.label}\",${"%.1f".format(s.clusterDiameterCm)},\"$diag\"")
+                sb.appendLine("\"$dateStr\",\"${s.soldierName}\",\"${s.unitName}\",\"${s.weaponType.label}\",\"${s.targetSummary}\",${s.totalPlannedShotsCount},${s.totalScore},${s.maxScore},\"${s.grade.label}\",${"%.1f".format(s.clusterDiameterCm)},\"$diag\"")
             }
             ctx.contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(sb.toString().toByteArray(Charsets.UTF_8))
@@ -357,13 +446,28 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun recomputeState(state: ChamBiaUiState): ChamBiaUiState {
-        val total = state.currentShots.sumOf { it.score }
-        val max = state.plannedShots.coerceAtLeast(1) * 10
-        val grade = ShootingAnalyzer.evaluateGrade(total, state.plannedShots)
-        val diag = ShootingAnalyzer.analyzeClusterAndDiagnose(state.targetType, state.weaponType, state.currentShots)
+        val entries = state.targetEntries.ifEmpty {
+            listOf(TargetRoundRecord(TargetType.BIA_6, 3, emptyList()))
+        }
+        val idx = state.activeTargetIndex.coerceIn(0, entries.lastIndex)
+        val active = entries[idx]
+        val total = entries.sumOf { it.totalScore }
+        val max = entries.sumOf { it.maxScore }
+        val totalHits = entries.sumOf { it.hitCount }
+        val totalPlanned = entries.sumOf { it.plannedShots.coerceAtLeast(1) }
+        val autoGrade = ShootingAnalyzer.evaluateSessionGrade(entries, state.scoringMode)
+        val grade = state.manualGradeOverride ?: autoGrade
+        val diag = ShootingAnalyzer.analyzeClusterAndDiagnose(active.targetType, state.weaponType, active.shots)
         return state.copy(
+            targetEntries = entries,
+            activeTargetIndex = idx,
+            targetType = active.targetType,
+            plannedShots = active.plannedShots,
+            currentShots = active.shots,
             totalScore = total,
             maxScore = max,
+            totalHitCount = totalHits,
+            totalPlannedShots = totalPlanned,
             grade = grade,
             diagnosis = diag
         )

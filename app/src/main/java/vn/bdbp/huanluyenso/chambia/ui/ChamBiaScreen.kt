@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
@@ -105,6 +106,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import vn.bdbp.huanluyenso.chambia.data.ChamBiaConfig
+import vn.bdbp.huanluyenso.chambia.model.ScoringMode
 import vn.bdbp.huanluyenso.chambia.model.ShootingGrade
 import vn.bdbp.huanluyenso.chambia.model.SoldierProfile
 import vn.bdbp.huanluyenso.chambia.model.TargetType
@@ -512,6 +514,98 @@ private fun ScoringScreen(
                         }
                     }
                 }
+
+                // Row 3: Scoring Mode (Theo tổng điểm / Theo điểm chạm)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Xếp loại:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF546E5A)
+                    )
+                    ScoringMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = uiState.scoringMode == mode,
+                            onClick = { vm.setScoringMode(mode) },
+                            label = { Text(mode.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // MULTI-TARGET SESSION STRIP (Chuyển qua lại các bia trong cùng 1 bài bắn)
+        var showAddTargetMenu by remember { mutableStateOf(false) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            uiState.targetEntries.forEachIndexed { idx, rec ->
+                val isSelected = idx == uiState.activeTargetIndex
+                val statText = if (uiState.scoringMode == ScoringMode.HIT_COUNT) {
+                    "${rec.hitCount}/${rec.plannedShots}"
+                } else {
+                    "${rec.totalScore}đ"
+                }
+                Surface(
+                    color = if (isSelected) MilitaryGreenDark else Color.White,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .border(
+                            width = 1.dp,
+                            color = if (isSelected) MilitaryGreenDark else Color(0xFFC8DEC9),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        .clickable { vm.selectTargetTab(idx) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = "${idx + 1}. ${rec.targetType.shortName} ($statText)",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) Color.White else MilitaryGreenDark
+                        )
+                        if (uiState.targetEntries.size > 1) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Xóa bia",
+                                tint = if (isSelected) StarYellow else Color(0xFF8D9E90),
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clickable { vm.removeTargetFromSession(idx) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Box {
+                AssistChip(
+                    onClick = { showAddTargetMenu = true },
+                    label = { Text("+ Thêm bia", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = MilitaryGreenDark) }
+                )
+                DropdownMenu(expanded = showAddTargetMenu, onDismissRequest = { showAddTargetMenu = false }) {
+                    TargetType.entries.forEach { t ->
+                        DropdownMenuItem(
+                            text = { Text(t.label, fontSize = 13.sp) },
+                            onClick = {
+                                showAddTargetMenu = false
+                                vm.addTargetToSession(t)
+                            }
+                        )
+                    }
+                }
             }
         }
 
@@ -695,7 +789,7 @@ private fun ScoringScreen(
             }
             Button(
                 onClick = { vm.saveCurrentSession() },
-                enabled = uiState.currentShots.isNotEmpty(),
+                enabled = uiState.targetEntries.any { it.shots.isNotEmpty() },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MilitaryGreenDark),
                 modifier = Modifier.weight(1.35f).height(44.dp),
@@ -744,21 +838,50 @@ private fun ScoringScreen(
                             color = MilitaryGreenDark
                         )
                     }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(gradeColor.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                            .padding(vertical = 8.dp, horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("XẾP LOẠI", fontSize = 10.sp, color = gradeColor, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = uiState.grade.label,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = gradeColor,
-                            maxLines = 1
-                        )
+                    var showGradeMenu by remember { mutableStateOf(false) }
+                    Box(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(gradeColor.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                                .border(1.dp, gradeColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .clickable { showGradeMenu = true }
+                                .padding(vertical = 8.dp, horizontal = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = if (uiState.manualGradeOverride != null) "XẾP LOẠI (TỰ CHỌN) ▾" else "XẾP LOẠI (CHẠM SỬA) ▾",
+                                fontSize = 9.5.sp,
+                                color = gradeColor,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = uiState.grade.label,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = gradeColor,
+                                maxLines = 1
+                            )
+                        }
+                        DropdownMenu(expanded = showGradeMenu, onDismissRequest = { showGradeMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Tự động theo bài bắn", fontSize = 13.sp, fontWeight = FontWeight.Bold) },
+                                onClick = {
+                                    showGradeMenu = false
+                                    vm.setManualGrade(null)
+                                }
+                            )
+                            ShootingGrade.entries.forEach { g ->
+                                DropdownMenuItem(
+                                    text = { Text("Chọn: ${g.label}", fontSize = 13.sp) },
+                                    onClick = {
+                                        showGradeMenu = false
+                                        vm.setManualGrade(g)
+                                    }
+                                )
+                            }
+                        }
                     }
                     Column(
                         modifier = Modifier
@@ -777,9 +900,21 @@ private fun ScoringScreen(
                     }
                 }
 
+                if (uiState.targetEntries.size > 1) {
+                    Text(
+                        text = "Bài bắn ${uiState.targetEntries.size} bia (${uiState.totalHitCount}/${uiState.totalPlannedShots} trúng): " +
+                            uiState.targetEntries.mapIndexed { idx, rec ->
+                                "${idx + 1}.${rec.targetType.shortName}:${rec.totalScore}đ"
+                            }.joinToString(" • "),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MilitaryGreenDark
+                    )
+                }
                 if (uiState.currentShots.isNotEmpty()) {
                     Text(
-                        text = "Từng phát: " + uiState.currentShots.mapIndexed { i, b -> "V${i + 1}:${b.score}đ" }.joinToString("  •  "),
+                        text = "Bia đang xem (${uiState.targetType.shortName}): " +
+                            uiState.currentShots.mapIndexed { i, b -> "V${i + 1}:${b.score}đ" }.joinToString("  •  "),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF37474F)
@@ -982,12 +1117,12 @@ private fun ProgressHistoryScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${ses.targetType.shortName} • ${ses.weaponType.label}",
+                            text = "${ses.targetSummary} • ${ses.weaponType.label}",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
                         Text(
-                            text = "${ses.totalScore}/${ses.maxScore}đ (${ses.grade.label}) • Tản mát ${"%.1f".format(ses.clusterDiameterCm)}cm",
+                            text = "${ses.totalScore}/${ses.maxScore}đ • Trúng ${ses.totalHitCount}/${ses.totalPlannedShotsCount} (${ses.grade.label})",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = gColor

@@ -1419,7 +1419,10 @@ class HuanLuyenHttpServer(
                 put("soldierName", ses.soldierName)
                 put("unitName", ses.unitName)
                 put("targetType", ses.targetType.name)
-                put("targetShort", ses.targetType.shortName)
+                put("targetShort", ses.targetSummary)
+                put("scoringModeLabel", ses.scoringMode.label)
+                put("hitCount", ses.totalHitCount)
+                put("plannedShots", ses.totalPlannedShotsCount)
                 put("weaponLabel", ses.weaponType.label)
                 put("totalScore", ses.totalScore)
                 put("maxScore", ses.maxScore)
@@ -1428,6 +1431,46 @@ class HuanLuyenHttpServer(
                 put("diagnosisTitle", ses.diagnosisTitle)
                 put("clusterDiameterCm", ses.clusterDiameterCm.toDouble())
                 put("timestampMillis", ses.timestampMillis)
+                put("targets", JSONArray().apply {
+                    ses.effectiveTargets.forEach { rec ->
+                        val tRect = ShootingAnalyzer.getTargetImageRect(rec.targetType)
+                        val tDiag = ShootingAnalyzer.analyzeClusterAndDiagnose(rec.targetType, ses.weaponType, rec.shots)
+                        put(JSONObject().apply {
+                            put("targetType", rec.targetType.name)
+                            put("targetShort", rec.targetType.shortName)
+                            put("plannedShots", rec.plannedShots)
+                            put("totalScore", rec.totalScore)
+                            put("maxScore", rec.maxScore)
+                            put("hitCount", rec.hitCount)
+                            put("targetRect", JSONObject().apply {
+                                put("left", tRect.left.toDouble())
+                                put("top", tRect.top.toDouble())
+                                put("width", tRect.width.toDouble())
+                                put("height", tRect.height.toDouble())
+                            })
+                            put("shots", JSONArray().apply {
+                                rec.shots.forEach { h ->
+                                    put(JSONObject().apply {
+                                        put("x", h.x.toDouble())
+                                        put("y", h.y.toDouble())
+                                        put("score", h.score)
+                                    })
+                                }
+                            })
+                            if (tDiag != null) {
+                                put("diagnosis", JSONObject().apply {
+                                    put("title", tDiag.title)
+                                    put("directionLabel", tDiag.directionLabel)
+                                    put("mpiX", tDiag.mpiX.toDouble())
+                                    put("mpiY", tDiag.mpiY.toDouble())
+                                    put("clusterRadiusWorld", tDiag.clusterRadiusWorld.toDouble())
+                                    put("causes", JSONArray(tDiag.causes))
+                                    put("fixes", JSONArray(tDiag.fixes))
+                                })
+                            }
+                        })
+                    }
+                })
                 put("targetRect", JSONObject().apply {
                     put("left", rect.left.toDouble())
                     put("top", rect.top.toDouble())

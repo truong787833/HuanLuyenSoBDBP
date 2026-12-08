@@ -181,6 +181,7 @@
   </div>
 
   <div id="detailView">
+    <div id="targetTabs" style="display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;"></div>
     <div class="card">
       <canvas id="targetCanvas" width="1000" height="1000"></canvas>
     </div>
@@ -271,9 +272,12 @@ function renderSessions() {
   }).join('');
 }
 
+let currentTargetIdx = 0;
+
 function openSession(id) {
   currentSes = (allData.sessions || []).find(s => s.id === id);
   if (!currentSes) return;
+  currentTargetIdx = 0;
   document.getElementById('listView').style.display = 'none';
   document.getElementById('detailView').style.display = 'block';
   document.getElementById('hdrTitle').innerText = currentSes.soldierName;
@@ -283,9 +287,34 @@ function openSession(id) {
   document.getElementById('dScore').innerText = `${currentSes.totalScore}/${currentSes.maxScore}`;
   document.getElementById('dGrade').innerText = currentSes.gradeLabel;
   document.getElementById('dCluster').innerText = (currentSes.clusterDiameterCm || 0).toFixed(1) + ' cm';
-  document.getElementById('dShots').innerText = 'Từng phát: ' + (currentSes.shots || []).map((b, i) => `V${i+1}:${b.score}đ`).join('  •  ');
+  renderActiveTarget();
+}
 
-  const d = currentSes.diagnosis;
+function selectTargetTab(idx) {
+  currentTargetIdx = idx;
+  renderActiveTarget();
+}
+
+function renderActiveTarget() {
+  if (!currentSes) return;
+  const targets = (currentSes.targets && currentSes.targets.length) ? currentSes.targets : [currentSes];
+  const tabsEl = document.getElementById('targetTabs');
+  if (targets.length > 1) {
+    tabsEl.style.display = 'flex';
+    tabsEl.innerHTML = targets.map((t, i) => {
+      const active = i === currentTargetIdx;
+      const st = active ? 'background:var(--primary);color:#052014;border-color:var(--primary);' : 'background:var(--surface-1);color:var(--text);border-color:var(--border-hi);';
+      return `<button onclick="selectTargetTab(${i})" style="padding:7px 12px;border-radius:10px;border:1px solid;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;${st}">${i + 1}. ${esc(t.targetShort)} (${t.totalScore}đ)</button>`;
+    }).join('');
+  } else {
+    tabsEl.style.display = 'none';
+    tabsEl.innerHTML = '';
+  }
+
+  const activeT = targets[currentTargetIdx] || currentSes;
+  document.getElementById('dShots').innerText = `${activeT.targetShort} • Từng phát: ` + (activeT.shots || []).map((b, i) => `V${i+1}:${b.score}đ`).join('  •  ');
+
+  const d = activeT.diagnosis;
   if (d) {
     document.getElementById('diagBox').innerHTML = `
       <div style="font-size:11px;font-weight:800;color:var(--yellow)">CHẨN ĐOÁN KỸ THUẬT • ${esc(currentSes.weaponLabel).toUpperCase()}</div>
@@ -300,7 +329,7 @@ function openSession(id) {
     document.getElementById('diagBox').innerHTML = '';
   }
 
-  drawTarget(currentSes);
+  drawTarget(activeT);
 }
 
 function handleBack(e) {

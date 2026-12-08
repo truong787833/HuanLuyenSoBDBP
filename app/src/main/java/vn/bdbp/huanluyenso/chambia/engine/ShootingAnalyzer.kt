@@ -3,7 +3,9 @@ package vn.bdbp.huanluyenso.chambia.engine
 import vn.bdbp.huanluyenso.chambia.data.ChamBiaConfig
 import vn.bdbp.huanluyenso.chambia.model.BulletHole
 import vn.bdbp.huanluyenso.chambia.model.DiagnosisResult
+import vn.bdbp.huanluyenso.chambia.model.ScoringMode
 import vn.bdbp.huanluyenso.chambia.model.ShootingGrade
+import vn.bdbp.huanluyenso.chambia.model.TargetRoundRecord
 import vn.bdbp.huanluyenso.chambia.model.TargetType
 import vn.bdbp.huanluyenso.chambia.model.WeaponType
 import kotlin.math.atan2
@@ -89,6 +91,43 @@ object ShootingAnalyzer {
             ratio >= 0.66f -> ShootingGrade.KHA
             ratio >= 0.50f -> ShootingGrade.DAT
             else -> ShootingGrade.KHONG_DAT
+        }
+    }
+
+    fun evaluateSessionGrade(
+        targets: List<TargetRoundRecord>,
+        scoringMode: ScoringMode
+    ): ShootingGrade {
+        if (targets.isEmpty()) return ShootingGrade.KHONG_DAT
+        return when (scoringMode) {
+            ScoringMode.TOTAL_SCORE -> {
+                val totalScore = targets.sumOf { it.totalScore }
+                val totalPlanned = targets.sumOf { it.plannedShots.coerceAtLeast(1) }
+                evaluateGrade(totalScore, totalPlanned)
+            }
+            ScoringMode.HIT_COUNT -> {
+                // Đếm số bia có ít nhất 1 viên trúng (chạm bia)
+                val hitTargets = targets.count { rec -> rec.shots.any { it.score > 0 } }
+                val hasBia8c = targets.any { it.targetType == TargetType.BIA_8C }
+                val hitBia8c = targets.any { it.targetType == TargetType.BIA_8C && it.shots.any { s -> s.score > 0 } }
+                if (hasBia8c && targets.size >= 3) {
+                    // Chuẩn bài bắn AK Bài 2 (có bia 8c vận động)
+                    when {
+                        hitTargets >= 4 && hitBia8c -> ShootingGrade.GIOI
+                        hitTargets >= 3 && hitBia8c -> ShootingGrade.KHA
+                        (hitTargets >= 2 && hitBia8c) || hitTargets >= 3 -> ShootingGrade.DAT
+                        else -> ShootingGrade.KHONG_DAT
+                    }
+                } else {
+                    val ratio = hitTargets.toFloat() / targets.size.coerceAtLeast(1)
+                    when {
+                        ratio >= 0.83f -> ShootingGrade.GIOI
+                        ratio >= 0.66f -> ShootingGrade.KHA
+                        ratio >= 0.50f -> ShootingGrade.DAT
+                        else -> ShootingGrade.KHONG_DAT
+                    }
+                }
+            }
         }
     }
 

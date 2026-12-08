@@ -57,3 +57,9 @@
 - **2026-12-08 (v1.3.2 - Build 17):** Bổ sung `WeaponEngine.renderThumbnail()` trong `weapon_engine.js` và khung ảnh 3D `.wthumb-box` (16:9, badge góc trên, chữ tách biệt rõ bên dưới, lưu cache `localStorage`) vào `web_3d.html` để mỗi ô vũ khí hiển thị đúng hình mô hình 3D thật (kể cả `.glb` đã gắn).
 
 - **2026-12-08 (v1.3.3 - Build 18):** Bổ sung `WeaponThumbGenerator.kt` (`rememberWeaponThumbnails`) và cập nhật `HomeScreen.kt` (`WeaponGridCard`) để tab **Vũ khí 3D** ngay trên ứng dụng Android cũng hiển thị ảnh xem trước 3D thật (kể cả `.glb` đã gắn) và lưu cache đĩa tại `cacheDir/weapon_thumbs/`, đồng bộ đẹp như giao diện Web.
+
+- **2026-12-08 (v1.3.4 - Build 19):** Nâng cấp phân hệ **Chấm bia** (`TargetModels.kt`, `ShootingAnalyzer.kt`, `ShootingRepository.kt`, `ShootingViewModel.kt`, `ChamBiaScreen.kt`, `TargetRenderer.kt`, `HuanLuyenHttpServer.kt`, `web_chambia.html`):
+  1. Hỗ trợ **bài bắn nhiều bia** (`targetEntries: List<TargetRoundRecord>`): thêm nhiều bia (`+ Thêm bia`: Bia số 6, 7b, 8c...) và chuyển qua lại từng bia trong cùng 1 lượt lưu.
+  2. Hỗ trợ 2 chế độ xếp loại (`ScoringMode`): **Theo tổng điểm** và **Theo điểm chạm (trúng bia)** tính chung toàn bài bắn.
+  3. Xóa sạch vòng tròn tâm màu vàng và chấm vàng trên tất cả các bia trong `TargetRenderer.kt`.
+  4. Đồng bộ tab chuyển từng bia lên trang web `/__chambia`.

@@ -4,9 +4,11 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import vn.bdbp.huanluyenso.chambia.model.BulletHole
+import vn.bdbp.huanluyenso.chambia.model.ScoringMode
 import vn.bdbp.huanluyenso.chambia.model.ShootingGrade
 import vn.bdbp.huanluyenso.chambia.model.ShootingSession
 import vn.bdbp.huanluyenso.chambia.model.SoldierProfile
+import vn.bdbp.huanluyenso.chambia.model.TargetRoundRecord
 import vn.bdbp.huanluyenso.chambia.model.TargetType
 import vn.bdbp.huanluyenso.chambia.model.WeaponType
 
@@ -66,6 +68,33 @@ object ShootingRepository {
                         )
                     )
                 }
+                val targetRecords = mutableListOf<TargetRoundRecord>()
+                val tArr = o.optJSONArray("targetRecords")
+                if (tArr != null) {
+                    for (tIdx in 0 until tArr.length()) {
+                        val to = tArr.getJSONObject(tIdx)
+                        val tShots = mutableListOf<BulletHole>()
+                        val tsArr = to.optJSONArray("shots") ?: JSONArray()
+                        for (k in 0 until tsArr.length()) {
+                            val h = tsArr.getJSONObject(k)
+                            tShots.add(
+                                BulletHole(
+                                    id = h.optString("id"),
+                                    x = h.optDouble("x", 500.0).toFloat(),
+                                    y = h.optDouble("y", 500.0).toFloat(),
+                                    score = h.optInt("score", 0)
+                                )
+                            )
+                        }
+                        targetRecords.add(
+                            TargetRoundRecord(
+                                targetType = runCatching { TargetType.valueOf(to.optString("targetType")) }.getOrDefault(TargetType.BIA_6),
+                                plannedShots = to.optInt("plannedShots", 3),
+                                shots = tShots
+                            )
+                        )
+                    }
+                }
                 sessions.add(
                     ShootingSession(
                         id = o.optString("id"),
@@ -81,7 +110,9 @@ object ShootingRepository {
                         grade = runCatching { ShootingGrade.valueOf(o.optString("grade")) }.getOrDefault(ShootingGrade.DAT),
                         diagnosisTitle = o.optString("diagnosisTitle"),
                         clusterDiameterCm = o.optDouble("clusterDiameterCm", 0.0).toFloat(),
-                        timestampMillis = o.optLong("timestampMillis", System.currentTimeMillis())
+                        timestampMillis = o.optLong("timestampMillis", System.currentTimeMillis()),
+                        targetRecords = targetRecords,
+                        scoringMode = runCatching { ScoringMode.valueOf(o.optString("scoringMode")) }.getOrDefault(ScoringMode.TOTAL_SCORE)
                     )
                 )
             }
@@ -122,6 +153,25 @@ object ShootingRepository {
                         put("diagnosisTitle", ses.diagnosisTitle)
                         put("clusterDiameterCm", ses.clusterDiameterCm.toDouble())
                         put("timestampMillis", ses.timestampMillis)
+                        put("scoringMode", ses.scoringMode.name)
+                        put("targetRecords", JSONArray().apply {
+                            ses.effectiveTargets.forEach { rec ->
+                                put(JSONObject().apply {
+                                    put("targetType", rec.targetType.name)
+                                    put("plannedShots", rec.plannedShots)
+                                    put("shots", JSONArray().apply {
+                                        rec.shots.forEach { h ->
+                                            put(JSONObject().apply {
+                                                put("id", h.id)
+                                                put("x", h.x.toDouble())
+                                                put("y", h.y.toDouble())
+                                                put("score", h.score)
+                                            })
+                                        }
+                                    })
+                                })
+                            }
+                        })
                         put("shots", JSONArray().apply {
                             ses.shots.forEach { h ->
                                 put(JSONObject().apply {

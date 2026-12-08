@@ -127,20 +127,6 @@ object TargetRenderer {
             size = Size(rect.width, rect.height),
             style = Stroke(width = 3f)
         )
-
-        // Subtle bullseye guide rings (5cm, 10cm, 15cm)
-        val pxPerCm = 1f / ShootingAnalyzer.cmPerWorldUnit(targetType)
-        val center = Offset(targetType.bullseyeX, targetType.bullseyeY)
-        val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-        listOf(5f, 10f, 15f).forEach { cm ->
-            drawCircle(
-                color = Color(0xFFFBC02D).copy(alpha = 0.55f),
-                radius = cm * pxPerCm,
-                center = center,
-                style = Stroke(width = 2f, pathEffect = dash)
-            )
-        }
-        drawCircle(color = Color(0xFFFBC02D), radius = 6f, center = center)
     }
 
     private fun drawBia4(scope: DrawScope, t: TargetType) = with(scope) {

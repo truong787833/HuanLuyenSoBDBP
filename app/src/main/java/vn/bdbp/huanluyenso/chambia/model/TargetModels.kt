@@ -88,12 +88,27 @@ enum class ShootingGrade(val label: String) {
     KHONG_DAT("KHÔNG ĐẠT")
 }
 
+enum class ScoringMode(val label: String) {
+    TOTAL_SCORE("Theo tổng điểm"),
+    HIT_COUNT("Theo điểm chạm")
+}
+
 data class BulletHole(
     val id: String,
     val x: Float,
     val y: Float,
     val score: Int
 )
+
+data class TargetRoundRecord(
+    val targetType: TargetType,
+    val plannedShots: Int,
+    val shots: List<BulletHole>
+) {
+    val totalScore: Int get() = shots.sumOf { it.score }
+    val maxScore: Int get() = plannedShots.coerceAtLeast(1) * 10
+    val hitCount: Int get() = shots.count { it.score > 0 }
+}
 
 data class DiagnosisResult(
     val title: String,
@@ -126,8 +141,33 @@ data class ShootingSession(
     val grade: ShootingGrade,
     val diagnosisTitle: String,
     val clusterDiameterCm: Float,
-    val timestampMillis: Long
-)
+    val timestampMillis: Long,
+    val targetRecords: List<TargetRoundRecord> = emptyList(),
+    val scoringMode: ScoringMode = ScoringMode.TOTAL_SCORE
+) {
+    val effectiveTargets: List<TargetRoundRecord>
+        get() = if (targetRecords.isNotEmpty()) {
+            targetRecords
+        } else {
+            listOf(TargetRoundRecord(targetType = targetType, plannedShots = plannedShots, shots = shots))
+        }
+
+    val targetSummary: String
+        get() {
+            val list = effectiveTargets
+            return if (list.size <= 1) {
+                targetType.shortName
+            } else {
+                list.joinToString(" + ") { it.targetType.shortName }
+            }
+        }
+
+    val totalHitCount: Int
+        get() = effectiveTargets.sumOf { it.hitCount }
+
+    val totalPlannedShotsCount: Int
+        get() = effectiveTargets.sumOf { it.plannedShots }
+}
 
 data class OtaReleaseInfo(
     val version: String,
