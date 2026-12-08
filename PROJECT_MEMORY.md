@@ -43,3 +43,9 @@
   3. `DashboardScreen.kt`, `WifiQrScreen.kt`, `MainViewModel.kt`, `MainActivity.kt`, `QrPreviewDialog.kt`: giữ nguyên IP gốc, hiển thị thêm tên miền cố định `huanluyenso.local` (nút Sao chép, tạo QR, chuyển nhanh `IP gốc` / `huanluyenso.local` cho từng phân hệ `/`, `/__3d`, `/__saban`, `/__chambia`), và bổ sung nút **Phóng to** toàn màn hình trong `QrPreviewDialog`.
 
 - **2026-12-08 (v1.2.9 - Build 14):** Vá `MdnsAdvertiser.kt`: ép gửi mDNS qua đúng từng cổng mạng cục bộ (`ap0`, `swlan0`, `wlan0`, bỏ qua 4G `rmnet`), bổ sung quảng bá định kỳ 5 giây/lần, gửi cả unicast + multicast khi trả lời và có fallback cổng tạm nếu cổng 5353 bị hệ thống chiếm giữ.
+
+- **2026-12-08 (v1.3.0 - Build 15):** Nâng cấp toàn diện giao diện trang chủ Web `/` (`HuanLuyenHttpServer.kt`):
+  - **Tactical Dark (`#090E0C` / `#111916`) & Light (`#F4F6F5` / `#FFFFFF`)** với lưới chấm kỹ thuật siêu mờ, thay 100% emoji bằng inline SVG nét mảnh đồng bộ (chuẩn offline).
+  - **Mobile (`< 768px`):** Header kính mờ 56px 1 hàng kèm chấm xanh + nút Sáng/Tối icon, 3 thẻ phân hệ lướt ngang `scroll-snap` (82% width), thanh Tìm kiếm & Lọc sticky dưới header (1 hàng), Bottom Navigation Bar 4 mục (`Học liệu`, `Vũ khí 3D`, `Sa bàn`, `Chấm bia`) hỗ trợ `safe-area-inset-bottom`, tactile touch (`scale(0.97)`).
+  - **Desktop (`>= 768px`):** Khung rộng `1200px`, 3 thẻ phân hệ 3 cột đều có watermark SVG mờ + hover nổi `translateY(-4px)` + dòng `Truy cập →`, nút chuyển chế độ xem **Danh sách / Lưới**.
+  - **Kho học liệu:** Sắp xếp tự nhiên (`naturalCompare` 1, 2, 3... 10), tách phần đuôi mở rộng thành badge màu cạnh dung lượng, tiêu đề sạch gọn, và thanh đường dẫn **Breadcrumb** bấm quay lại từng cấp.

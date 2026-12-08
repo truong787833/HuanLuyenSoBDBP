@@ -1,6 +1,6 @@
 {
-  "version": "1.2.9",
-  "buildNumber": 14,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.9/HuanLuyenSoBDBP-v1.2.9.apk",
-  "releaseNotes": "Sửa lỗi v1.2.9: Cải thiện bộ phát tên miền nội bộ huanluyenso.local (MdnsAdvertiser) ép gửi đúng qua từng cổng Wi-Fi/Hotspot (tránh đẩy nhầm ra 4G), gửi quảng bá định kỳ 5s/lần và thêm dự phòng khi cổng 5353 bị hệ thống giữ."
+  "version": "1.3.0",
+  "buildNumber": 15,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.3.0/HuanLuyenSoBDBP-v1.3.0.apk",
+  "releaseNotes": "Nâng cấp giao diện Web v1.3.0: (1) Tactical Dark/Light Mode chuẩn 100% offline với icon SVG nét mảnh; (2) Tối ưu Mobile (3 thẻ phân hệ lướt ngang, Bottom Navigation Bar 4 mục, tìm kiếm & lọc bám đỉnh); (3) Tối ưu Desktop 1200px (3 cột watermark, chuyển đổi chế độ Lưới/Danh sách); (4) Sắp xếp tự nhiên 1, 2, 3... 10, tách badge đuôi tệp và thanh Breadcrumb."
 }

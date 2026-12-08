@@ -268,26 +268,34 @@ class HuanLuyenHttpServer(
     private fun serveDirectoryHtml(dir: File, relativePath: String): Response {
         val children = dir.listFiles()
             ?.filter { !it.name.startsWith(".") }
-            ?.sortedWith(
-                compareBy<File> { !it.isDirectory }
-                    .thenBy { it.name.lowercase(Locale.getDefault()) }
-            )
+            ?.sortedWith { a, b ->
+                when {
+                    a.isDirectory != b.isDirectory -> if (a.isDirectory) -1 else 1
+                    else -> naturalCompare(a.name, b.name)
+                }
+            }
             ?: emptyList()
 
         val cleanRel = relativePath.trim('/')
         val currentTitle = if (cleanRel.isEmpty()) "Thư mục gốc học liệu" else "/$cleanRel"
         val parentRel = if (cleanRel.contains('/')) cleanRel.substringBeforeLast('/') else ""
+        val breadcrumbHtml = buildBreadcrumbHtml(cleanRel)
 
         val itemsHtml = buildString {
             if (cleanRel.isNotEmpty()) {
                 val backHref = if (parentRel.isEmpty()) "/" else NetworkUtils.buildFileUrl("", parentRel, true)
                 append(
                     """
-                    <a class="item back-item" href="$backHref">
-                        <span class="icon">⬅️</span>
+                    <a class="item back-item" href="$backHref" data-type="back">
+                        <span class="icon icon-back">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        </span>
                         <span class="info">
                             <span class="name">Quay lại thư mục trước</span>
                             <span class="meta">Thư mục cấp trên</span>
+                        </span>
+                        <span class="arrow">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                         </span>
                     </a>
                     """.trimIndent()
@@ -300,23 +308,47 @@ class HuanLuyenHttpServer(
                 for (child in children) {
                     val childRel = if (cleanRel.isEmpty()) child.name else "$cleanRel/${child.name}"
                     val href = NetworkUtils.buildFileUrl("", childRel, child.isDirectory)
-                    val icon = getEmojiIcon(child)
-                    val meta = if (child.isDirectory) {
-                        val count = child.listFiles()?.count { !it.name.startsWith(".") } ?: 0
-                        "Thư mục • $count mục"
-                    } else {
-                        formatFileSize(child.length())
+                    val ext = child.extension.lowercase(Locale.getDefault())
+                    val itemType = when {
+                        child.isDirectory -> "folder"
+                        ext in setOf("mp4", "mkv", "webm", "mov", "avi") -> "video"
+                        else -> "doc"
                     }
-                    val escapedName = escapeHtml(child.name)
+                    val iconSvg = getSvgIcon(child, ext)
+                    val iconClass = when (itemType) {
+                        "folder" -> "icon-folder"
+                        "video" -> "icon-video"
+                        else -> if (ext == "pdf") "icon-pdf" else "icon-doc"
+                    }
+
+                    val displayName = if (child.isDirectory || !child.name.contains('.')) {
+                        child.name
+                    } else {
+                        child.name.substringBeforeLast('.')
+                    }
+                    val escapedName = escapeHtml(displayName)
+                    val escapedFullName = escapeHtml(child.name)
+
+                    val metaHtml = if (child.isDirectory) {
+                        val count = child.listFiles()?.count { !it.name.startsWith(".") } ?: 0
+                        """<span class="ext-badge ext-dir">THƯ MỤC</span><span class="meta-dot">•</span><span class="meta-size">$count mục</span>"""
+                    } else {
+                        val extLabel = if (ext.isNotEmpty()) ext.uppercase(Locale.US) else "FILE"
+                        val badgeCls = getExtBadgeClass(ext)
+                        """<span class="ext-badge $badgeCls">${escapeHtml(extLabel)}</span><span class="meta-dot">•</span><span class="meta-size">${formatFileSize(child.length())}</span>"""
+                    }
+
                     append(
                         """
-                        <a class="item" href="$href">
-                            <span class="icon">$icon</span>
+                        <a class="item" href="$href" data-type="$itemType" data-fullname="$escapedFullName">
+                            <span class="icon $iconClass">$iconSvg</span>
                             <span class="info">
                                 <span class="name">$escapedName</span>
-                                <span class="meta">$meta</span>
+                                <span class="meta">$metaHtml</span>
                             </span>
-                            <span class="arrow">›</span>
+                            <span class="arrow">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            </span>
                         </a>
                         """.trimIndent()
                     )
@@ -329,9 +361,10 @@ class HuanLuyenHttpServer(
             <html lang="vi">
             <head>
                 <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
                 <meta name="color-scheme" content="dark light">
-                <meta name="theme-color" content="#070B09">
+                <meta name="theme-color" content="#090E0C">
+                <meta name="mobile-web-app-capable" content="yes">
                 <meta name="apple-mobile-web-app-capable" content="yes">
                 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
                 <meta name="apple-mobile-web-app-title" content="Huấn Luyện BĐBP">
@@ -341,70 +374,86 @@ class HuanLuyenHttpServer(
                 <title>Huấn Luyện Số BĐBP - ${escapeHtml(currentTitle)}</title>
                 <style>
                     :root {
-                        --bg: #070B09;
-                        --surface-1: #101915;
-                        --surface-2: #17241E;
-                        --glass: rgba(11, 18, 14, 0.88);
-                        --text: #F4F7F5;
-                        --muted: #98A99F;
+                        --bg: #090E0C;
+                        --surface-1: #111916;
+                        --surface-2: #17231E;
+                        --glass: rgba(9, 14, 12, 0.84);
+                        --text: #F2F7F4;
+                        --muted: #8FA398;
                         --primary: #10B981;
-                        --primary-glow: rgba(16, 185, 129, 0.18);
+                        --primary-glow: rgba(16, 185, 129, 0.16);
                         --gold: #FBC02D;
                         --red: #EF4444;
-                        --border: rgba(255, 255, 255, 0.10);
-                        --border-hi: rgba(255, 255, 255, 0.20);
-                        --border-active: rgba(16, 185, 129, 0.55);
-                        --hover: #1D2D25;
+                        --border: rgba(255, 255, 255, 0.08);
+                        --border-hi: rgba(255, 255, 255, 0.14);
+                        --border-active: rgba(16, 185, 129, 0.50);
+                        --hover: #192620;
+                        --grid-dot: rgba(16, 185, 129, 0.045);
+                        --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
                     }
                     html[data-theme="light"] {
-                        --bg: #F2F6F3;
+                        --bg: #F4F6F5;
                         --surface-1: #FFFFFF;
-                        --surface-2: #E8F0EB;
-                        --glass: rgba(255, 255, 255, 0.92);
-                        --text: #0F1712;
-                        --muted: #495B50;
+                        --surface-2: #EBF0ED;
+                        --glass: rgba(244, 246, 245, 0.88);
+                        --text: #0F1714;
+                        --muted: #4C6055;
                         --primary: #059669;
                         --primary-glow: rgba(5, 150, 105, 0.12);
-                        --gold: #B8860B;
-                        --red: #C62828;
-                        --border: #D5E0D9;
-                        --border-hi: #B8C9BF;
+                        --gold: #B45309;
+                        --red: #DC2626;
+                        --border: rgba(15, 23, 20, 0.09);
+                        --border-hi: rgba(15, 23, 20, 0.15);
                         --border-active: #059669;
-                        --hover: #E3EDE7;
+                        --hover: #E5EDE9;
+                        --grid-dot: rgba(15, 23, 20, 0.04);
                     }
-                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    * {
+                        box-sizing: border-box;
+                        margin: 0;
+                        padding: 0;
+                        -webkit-tap-highlight-color: transparent;
+                    }
+                    html {
+                        scroll-behavior: smooth;
+                    }
                     body {
-                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                        background: var(--bg);
+                        font-family: var(--font-sans);
+                        background-color: var(--bg);
+                        background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+                        background-size: 22px 22px;
                         color: var(--text);
                         line-height: 1.45;
-                        padding-bottom: 40px;
                         min-height: 100vh;
+                        padding-bottom: 48px;
                         position: relative;
                     }
                     .ambient-glow {
                         position: fixed;
-                        top: -120px;
-                        left: -80px;
-                        width: 440px;
-                        height: 440px;
-                        background: radial-gradient(circle, rgba(16, 185, 129, 0.20) 0%, transparent 70%);
+                        top: -140px;
+                        left: -100px;
+                        width: 460px;
+                        height: 460px;
+                        background: radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, transparent 70%);
                         pointer-events: none;
                         z-index: 0;
                     }
                     header {
-                        background: var(--glass);
-                        backdrop-filter: blur(18px);
-                        -webkit-backdrop-filter: blur(18px);
-                        border-bottom: 1px solid var(--border-hi);
                         position: sticky;
                         top: 0;
-                        z-index: 20;
+                        z-index: 30;
+                        height: 56px;
+                        background: var(--glass);
+                        backdrop-filter: blur(12px);
+                        -webkit-backdrop-filter: blur(12px);
+                        border-bottom: 1px solid var(--border);
                     }
                     .header-inner {
-                        max-width: 860px;
+                        max-width: 1200px;
+                        height: 100%;
                         margin: 0 auto;
-                        padding: 12px 16px;
+                        padding: 0 16px;
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
@@ -413,183 +462,332 @@ class HuanLuyenHttpServer(
                     .brand-row {
                         display: flex;
                         align-items: center;
-                        gap: 11px;
+                        gap: 10px;
                         min-width: 0;
+                        text-decoration: none;
+                        color: inherit;
                     }
                     .logo-img {
-                        width: 40px;
-                        height: 40px;
+                        width: 34px;
+                        height: 34px;
                         border-radius: 50%;
                         object-fit: cover;
-                        border: 2px solid var(--gold);
-                        box-shadow: 0 0 12px rgba(251, 192, 45, 0.28);
+                        border: 1.5px solid var(--gold);
+                        box-shadow: 0 0 10px rgba(251, 192, 45, 0.22);
                         flex-shrink: 0;
                         background: #0E3B14;
                     }
                     .brand {
-                        font-size: 15.5px;
+                        font-size: 15px;
                         font-weight: 800;
-                        letter-spacing: 0.3px;
+                        letter-spacing: 0.35px;
                         color: var(--text);
-                    }
-                    .sub {
-                        font-size: 11.5px;
-                        color: var(--gold);
-                        font-weight: 600;
-                        margin-top: 1px;
                         white-space: nowrap;
                         overflow: hidden;
                         text-overflow: ellipsis;
                     }
-                    .theme-btn {
-                        background: var(--surface-2);
-                        color: var(--text);
-                        border: 1px solid var(--border-hi);
-                        border-radius: 999px;
-                        padding: 7px 12px;
-                        font-size: 12px;
-                        font-weight: 700;
-                        cursor: pointer;
+                    .header-actions {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
                         flex-shrink: 0;
                     }
+                    .status-dot {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 50%;
+                        background: var(--primary);
+                        box-shadow: 0 0 0 3px var(--primary-glow);
+                        flex-shrink: 0;
+                    }
+                    .theme-btn {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 10px;
+                        background: var(--surface-1);
+                        color: var(--text);
+                        border: 1px solid var(--border-hi);
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        cursor: pointer;
+                        transition: transform 120ms ease, border-color 120ms ease;
+                    }
+                    .theme-btn:active { transform: scale(0.95); }
+                    .theme-btn:hover { border-color: var(--primary); }
+
                     .container {
                         position: relative;
                         z-index: 1;
-                        max-width: 860px;
+                        max-width: 1200px;
                         margin: 16px auto 0;
                         padding: 0 16px;
                     }
                     .section-label {
                         font-size: 11px;
                         font-weight: 800;
-                        letter-spacing: 0.7px;
+                        letter-spacing: 0.75px;
                         color: var(--primary);
                         text-transform: uppercase;
                         margin-bottom: 10px;
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
+                        gap: 10px;
                     }
+                    .section-right {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                    }
+                    .item-count {
+                        font-family: var(--font-mono);
+                        font-size: 11px;
+                        color: var(--muted);
+                        font-variant-numeric: tabular-nums;
+                    }
+                    .view-toggle {
+                        display: inline-flex;
+                        background: var(--surface-1);
+                        border: 1px solid var(--border);
+                        border-radius: 9px;
+                        padding: 2px;
+                        gap: 2px;
+                    }
+                    .vbtn {
+                        width: 28px;
+                        height: 26px;
+                        border: none;
+                        border-radius: 7px;
+                        background: transparent;
+                        color: var(--muted);
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        cursor: pointer;
+                        transition: background 120ms ease, color 120ms ease;
+                    }
+                    .vbtn.active {
+                        background: var(--primary-glow);
+                        color: var(--primary);
+                    }
+
+                    /* Bento Grid Desktop (>= 768px) */
                     .bento-grid {
                         display: grid;
                         grid-template-columns: repeat(3, 1fr);
-                        gap: 11px;
-                        margin-bottom: 20px;
-                    }
-                    @media (max-width: 600px) {
-                        .bento-grid {
-                            grid-template-columns: repeat(2, 1fr);
-                        }
-                        .bento-card.bento-wide {
-                            grid-column: span 2;
-                        }
+                        gap: 14px;
+                        margin-bottom: 22px;
                     }
                     .bento-card {
+                        position: relative;
+                        overflow: hidden;
                         display: flex;
                         flex-direction: column;
                         justify-content: space-between;
-                        gap: 10px;
+                        gap: 14px;
+                        min-height: 158px;
                         background: var(--surface-1);
-                        border: 1px solid var(--border-hi);
-                        border-radius: 20px;
-                        padding: 15px;
+                        border: 1px solid var(--border);
+                        border-radius: 18px;
+                        padding: 16px;
                         text-decoration: none;
                         color: inherit;
-                        transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+                        transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
                     }
                     .bento-3d {
-                        background: linear-gradient(145deg, rgba(16, 185, 129, 0.16) 0%, var(--surface-1) 68%);
-                        border-color: rgba(16, 185, 129, 0.35);
+                        background: linear-gradient(145deg, rgba(16, 185, 129, 0.13) 0%, var(--surface-1) 62%);
+                        border-color: rgba(16, 185, 129, 0.25);
                     }
                     .bento-saban {
-                        background: linear-gradient(145deg, rgba(251, 192, 45, 0.14) 0%, var(--surface-1) 68%);
-                        border-color: rgba(251, 192, 45, 0.35);
+                        background: linear-gradient(145deg, rgba(251, 192, 45, 0.11) 0%, var(--surface-1) 62%);
+                        border-color: rgba(251, 192, 45, 0.25);
                     }
                     .bento-chambia {
-                        background: linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(251, 192, 45, 0.06) 50%, var(--surface-1) 85%);
-                        border-color: rgba(239, 68, 68, 0.35);
+                        background: linear-gradient(145deg, rgba(239, 68, 68, 0.12) 0%, var(--surface-1) 62%);
+                        border-color: rgba(239, 68, 68, 0.25);
                     }
-                    .bento-card:hover, .bento-card:active {
-                        transform: scale(0.975);
-                        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+                    @media (hover: hover) {
+                        .bento-card:hover {
+                            transform: translateY(-4px);
+                            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+                        }
+                        .bento-3d:hover { border-color: rgba(16, 185, 129, 0.65); }
+                        .bento-saban:hover { border-color: rgba(251, 192, 45, 0.65); }
+                        .bento-chambia:hover { border-color: rgba(239, 68, 68, 0.65); }
+                    }
+                    .bento-card:active {
+                        transform: scale(0.97);
+                        transition: transform 120ms ease;
                     }
                     .bento-top {
+                        position: relative;
+                        z-index: 1;
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
+                        gap: 8px;
                     }
                     .bento-icon {
                         width: 38px;
                         height: 38px;
-                        border-radius: 12px;
+                        border-radius: 11px;
                         display: flex;
                         align-items: center;
                         justify-content: center;
+                        flex-shrink: 0;
                     }
                     .bento-tag {
-                        font-size: 10px;
-                        font-weight: 800;
+                        font-family: var(--font-mono);
+                        font-size: 10.5px;
+                        font-weight: 700;
                         padding: 3px 9px;
                         border-radius: 999px;
+                        white-space: nowrap;
+                    }
+                    .bento-body {
+                        position: relative;
+                        z-index: 1;
                     }
                     .bento-title {
-                        font-size: 14.5px;
+                        font-size: 15.5px;
                         font-weight: 800;
                         color: var(--text);
                     }
                     .bento-desc {
-                        font-size: 11.5px;
+                        font-size: 12.5px;
                         color: var(--muted);
-                        line-height: 1.38;
+                        line-height: 1.4;
+                        margin-top: 3px;
+                    }
+                    .bento-cta {
+                        position: relative;
+                        z-index: 1;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 5px;
+                        font-size: 12px;
+                        font-weight: 700;
                         margin-top: 2px;
+                    }
+                    .bento-watermark {
+                        position: absolute;
+                        right: -10px;
+                        bottom: -12px;
+                        width: 108px;
+                        height: 108px;
+                        opacity: 0.06;
+                        pointer-events: none;
+                        z-index: 0;
+                    }
+
+                    /* Breadcrumb */
+                    .breadcrumb {
+                        display: flex;
+                        align-items: center;
+                        flex-wrap: wrap;
+                        gap: 6px;
+                        margin-bottom: 12px;
+                        padding: 8px 12px;
+                        background: var(--surface-1);
+                        border: 1px solid var(--border);
+                        border-radius: 12px;
+                        font-size: 12.5px;
+                    }
+                    .bc-link {
+                        color: var(--primary);
+                        text-decoration: none;
+                        font-weight: 700;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                    }
+                    .bc-link:hover { text-decoration: underline; }
+                    .bc-sep { color: var(--muted); font-size: 12px; }
+                    .bc-curr { color: var(--text); font-weight: 700; }
+
+                    /* Sticky Search & Filter */
+                    .sticky-controls {
+                        position: sticky;
+                        top: 56px;
+                        z-index: 20;
+                        background: var(--glass);
+                        backdrop-filter: blur(12px);
+                        -webkit-backdrop-filter: blur(12px);
+                        margin: 0 -16px 12px;
+                        padding: 10px 16px 8px;
+                        border-bottom: 1px solid var(--border);
                     }
                     .search-box-wrap {
                         position: relative;
-                        margin-bottom: 10px;
+                        margin-bottom: 9px;
+                    }
+                    .search-icon {
+                        position: absolute;
+                        left: 14px;
+                        top: 50%;
+                        transform: translateY(-50%);
+                        color: var(--muted);
+                        pointer-events: none;
+                        display: flex;
                     }
                     #searchBox {
                         width: 100%;
-                        padding: 13px 16px;
-                        font-size: 14.5px;
+                        padding: 11px 14px 11px 40px;
+                        font-family: var(--font-sans);
+                        font-size: 14px;
                         border: 1px solid var(--border-hi);
-                        border-radius: 14px;
-                        background: var(--surface-2);
+                        border-radius: 12px;
+                        background: var(--surface-1);
                         color: var(--text);
                         outline: none;
-                        transition: border-color 0.15s ease;
+                        transition: border-color 140ms ease;
                     }
                     #searchBox::placeholder { color: var(--muted); }
-                    #searchBox:focus {
-                        border-color: var(--primary);
-                    }
+                    #searchBox:focus { border-color: var(--primary); }
                     .filter-row {
                         display: flex;
+                        flex-wrap: nowrap;
                         gap: 8px;
                         overflow-x: auto;
-                        padding-bottom: 12px;
+                        padding-bottom: 2px;
                         scrollbar-width: none;
                     }
                     .filter-row::-webkit-scrollbar { display: none; }
                     .fchip {
-                        background: var(--surface-2);
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        background: var(--surface-1);
                         color: var(--muted);
                         border: 1px solid var(--border);
                         border-radius: 999px;
                         padding: 6px 13px;
-                        font-size: 12px;
+                        font-family: var(--font-sans);
+                        font-size: 12.5px;
                         font-weight: 700;
                         cursor: pointer;
                         white-space: nowrap;
+                        flex-shrink: 0;
+                        transition: transform 120ms ease, border-color 120ms ease, color 120ms ease;
                     }
+                    .fchip:active { transform: scale(0.97); }
                     .fchip.active {
                         background: var(--primary-glow);
                         color: var(--primary);
                         border-color: var(--border-active);
                     }
+
+                    /* File List & Grid View */
                     main {
                         display: flex;
                         flex-direction: column;
                         gap: 10px;
+                    }
+                    main.grid-mode {
+                        display: grid;
+                        grid-template-columns: repeat(3, 1fr);
+                        gap: 12px;
                     }
                     .item {
                         display: flex;
@@ -597,57 +795,108 @@ class HuanLuyenHttpServer(
                         gap: 12px;
                         background: var(--surface-1);
                         border: 1px solid var(--border);
-                        border-radius: 16px;
+                        border-radius: 15px;
                         padding: 12px 14px;
                         text-decoration: none;
                         color: inherit;
-                        min-height: 62px;
-                        transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+                        min-height: 64px;
+                        transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
                     }
-                    .item:active, .item:hover {
+                    .item:hover {
                         background: var(--hover);
                         border-color: var(--border-active);
-                        transform: scale(0.99);
+                    }
+                    .item:active {
+                        transform: scale(0.97);
+                        transition: transform 120ms ease;
+                    }
+                    main.grid-mode .item {
+                        flex-direction: column;
+                        align-items: flex-start;
+                        justify-content: space-between;
+                        min-height: 112px;
+                        padding: 14px;
+                    }
+                    main.grid-mode .item .arrow {
+                        display: none;
+                    }
+                    main.grid-mode .back-item {
+                        grid-column: 1 / -1;
+                        flex-direction: row;
+                        align-items: center;
+                        min-height: 64px;
                     }
                     .back-item {
                         background: var(--surface-2);
                         border-color: var(--border-hi);
                     }
                     .icon {
-                        width: 42px;
-                        height: 42px;
-                        border-radius: 12px;
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 11px;
                         background: var(--surface-2);
-                        border: 1px solid var(--border-hi);
+                        border: 1px solid var(--border);
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        font-size: 20px;
                         flex-shrink: 0;
+                        color: var(--primary);
                     }
+                    .icon-folder { color: var(--gold); background: rgba(251, 192, 45, 0.10); border-color: rgba(251, 192, 45, 0.24); }
+                    .icon-video { color: #38BDF8; background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.24); }
+                    .icon-pdf { color: #F87171; background: rgba(239, 68, 68, 0.10); border-color: rgba(239, 68, 68, 0.24); }
+                    .icon-doc { color: var(--primary); background: var(--primary-glow); border-color: rgba(16, 185, 129, 0.24); }
+                    .icon-back { color: var(--text); }
                     .info {
                         display: flex;
                         flex-direction: column;
                         flex: 1;
                         min-width: 0;
+                        width: 100%;
                     }
                     .name {
                         font-size: 14.5px;
                         font-weight: 700;
                         word-break: break-word;
+                        color: var(--text);
                     }
                     .meta {
+                        display: flex;
+                        align-items: center;
+                        flex-wrap: wrap;
+                        gap: 6px;
                         font-size: 12px;
                         color: var(--muted);
-                        margin-top: 2px;
+                        margin-top: 4px;
                     }
-                    .arrow {
-                        font-size: 20px;
-                        color: var(--primary);
+                    .meta-size {
+                        font-family: var(--font-mono);
+                        font-size: 11.5px;
+                    }
+                    .ext-badge {
+                        font-family: var(--font-mono);
+                        font-size: 10px;
                         font-weight: 800;
-                        padding-left: 4px;
+                        padding: 1.5px 6px;
+                        border-radius: 5px;
+                        letter-spacing: 0.3px;
+                    }
+                    .ext-dir { background: rgba(251, 192, 45, 0.16); color: var(--gold); }
+                    .ext-mp4 { background: rgba(56, 189, 248, 0.16); color: #38BDF8; }
+                    .ext-pdf { background: rgba(239, 68, 68, 0.16); color: #F87171; }
+                    .ext-doc { background: rgba(96, 165, 250, 0.16); color: #60A5FA; }
+                    .ext-ppt { background: rgba(251, 146, 60, 0.16); color: #FB923C; }
+                    .ext-img { background: rgba(167, 139, 250, 0.16); color: #A78BFA; }
+                    .ext-aud { background: rgba(52, 211, 153, 0.16); color: #34D399; }
+                    .ext-other { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+                    .arrow {
+                        color: var(--muted);
+                        display: flex;
+                        align-items: center;
+                        flex-shrink: 0;
                     }
                     .empty {
+                        grid-column: 1 / -1;
                         text-align: center;
                         padding: 32px 16px;
                         background: var(--surface-1);
@@ -656,20 +905,84 @@ class HuanLuyenHttpServer(
                         color: var(--muted);
                         font-size: 13.5px;
                     }
+
+                    /* Bottom Nav (Mobile Only) */
+                    .bottom-nav {
+                        display: none;
+                    }
+
+                    @media (max-width: 767px) {
+                        body {
+                            padding-bottom: calc(82px + env(safe-area-inset-bottom));
+                        }
+                        .bento-grid {
+                            display: flex;
+                            overflow-x: auto;
+                            scroll-snap-type: x mandatory;
+                            gap: 12px;
+                            margin: 0 -16px 18px;
+                            padding: 0 16px 4px;
+                            scrollbar-width: none;
+                        }
+                        .bento-grid::-webkit-scrollbar { display: none; }
+                        .bento-card {
+                            flex: 0 0 82%;
+                            scroll-snap-align: start;
+                            min-height: 136px;
+                        }
+                        main.grid-mode {
+                            grid-template-columns: repeat(2, 1fr);
+                            gap: 10px;
+                        }
+                        .bottom-nav {
+                            position: fixed;
+                            left: 0;
+                            right: 0;
+                            bottom: 0;
+                            z-index: 40;
+                            display: grid;
+                            grid-template-columns: repeat(4, 1fr);
+                            background: var(--glass);
+                            backdrop-filter: blur(14px);
+                            -webkit-backdrop-filter: blur(14px);
+                            border-top: 1px solid var(--border-hi);
+                            padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+                        }
+                        .bnav-item {
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 3px;
+                            text-decoration: none;
+                            color: var(--muted);
+                            font-size: 10.5px;
+                            font-weight: 700;
+                            padding: 5px 4px;
+                            border-radius: 10px;
+                            transition: transform 120ms ease, color 120ms ease;
+                        }
+                        .bnav-item.active {
+                            color: var(--primary);
+                        }
+                        .bnav-item:active {
+                            transform: scale(0.95);
+                        }
+                    }
                 </style>
             </head>
             <body>
                 <div class="ambient-glow"></div>
                 <header>
                     <div class="header-inner">
-                        <div class="brand-row">
+                        <a class="brand-row" href="/">
                             <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
-                            <div style="min-width:0">
-                                <div class="brand">HUẤN LUYỆN SỐ BĐBP</div>
-                                <div class="sub">Đang xem: ${escapeHtml(currentTitle)}</div>
-                            </div>
+                            <div class="brand">HUẤN LUYỆN SỐ BĐBP</div>
+                        </a>
+                        <div class="header-actions">
+                            <span class="status-dot" title="Máy chủ nội bộ sẵn sàng"></span>
+                            <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Chuyển giao diện Sáng/Tối" title="Chuyển giao diện Sáng/Tối"></button>
                         </div>
-                        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">☀ Sáng</button>
                     </div>
                 </header>
 
@@ -680,56 +993,98 @@ class HuanLuyenHttpServer(
                     <div class="bento-grid">
                         <a class="bento-card bento-3d" href="/__3d">
                             <div class="bento-top">
-                                <div class="bento-icon" style="background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.45);color:#10B981;">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                                <div class="bento-icon" style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#10B981;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                                 </div>
-                                <span class="bento-tag" style="background:rgba(16,185,129,0.20);color:#10B981;">15 loại • .glb</span>
+                                <span class="bento-tag" style="background:rgba(16,185,129,0.18);color:#10B981;">15 loại • .glb</span>
                             </div>
-                            <div>
+                            <div class="bento-body">
                                 <div class="bento-title">Vũ khí 3D</div>
-                                <div class="bento-desc">Xoay 360°, tách lớp &amp; xem .glb thật</div>
+                                <div class="bento-desc">Xoay 360°, tách lớp &amp; xem mô hình .glb thật</div>
                             </div>
+                            <div class="bento-cta" style="color:#10B981;">
+                                <span>Truy cập</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            </div>
+                            <svg class="bento-watermark" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="1.25"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                         </a>
 
                         <a class="bento-card bento-saban" href="/__saban">
                             <div class="bento-top">
-                                <div class="bento-icon" style="background:rgba(251,192,45,0.18);border:1px solid rgba(251,192,45,0.45);color:#FBC02D;">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                                <div class="bento-icon" style="background:rgba(251,192,45,0.16);border:1px solid rgba(251,192,45,0.4);color:#FBC02D;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
                                 </div>
-                                <span class="bento-tag" style="background:rgba(251,192,45,0.20);color:#FBC02D;">Mô phỏng</span>
+                                <span class="bento-tag" style="background:rgba(251,192,45,0.18);color:#FBC02D;">Mô phỏng</span>
                             </div>
-                            <div>
+                            <div class="bento-body">
                                 <div class="bento-title">Sa bàn số</div>
-                                <div class="bento-desc">Diễn biến, thuyết minh &amp; kéo thả</div>
+                                <div class="bento-desc">Diễn biến, thuyết minh &amp; thực hành kéo thả</div>
                             </div>
+                            <div class="bento-cta" style="color:#FBC02D;">
+                                <span>Truy cập</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            </div>
+                            <svg class="bento-watermark" viewBox="0 0 24 24" fill="none" stroke="#FBC02D" stroke-width="1.25"><path d="M3 17c3-4 6-4 9-1s6 3 9-2"/><path d="M3 12c3-4 6-4 9-1s6 3 9-2"/><path d="M3 7c3-4 6-4 9-1s6 3 9-2"/></svg>
                         </a>
 
-                        <a class="bento-card bento-chambia bento-wide" href="/__chambia">
+                        <a class="bento-card bento-chambia" href="/__chambia">
                             <div class="bento-top">
-                                <div class="bento-icon" style="background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.45);color:#EF4444;">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                                <div class="bento-icon" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#EF4444;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
                                 </div>
-                                <span class="bento-tag" style="background:rgba(239,68,68,0.20);color:#F87171;">7 bia chuẩn • Mở ngay →</span>
+                                <span class="bento-tag" style="background:rgba(239,68,68,0.18);color:#F87171;">7 bia chuẩn</span>
                             </div>
-                            <div>
+                            <div class="bento-body">
                                 <div class="bento-title">Chấm bia &amp; Sửa lỗi xạ thủ</div>
-                                <div class="bento-desc">Xem bảng điểm trực tuyến, mặt bia vừa bắn &amp; cách khắc phục lỗi</div>
+                                <div class="bento-desc">Xem bảng điểm, mặt bia vừa bắn &amp; khắc phục lỗi</div>
                             </div>
+                            <div class="bento-cta" style="color:#F87171;">
+                                <span>Truy cập</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            </div>
+                            <svg class="bento-watermark" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="1.25"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
                         </a>
                     </div>
 
-                    <div class="section-label">
+                    <div id="kho-hoc-lieu" class="section-label">
                         <span>Kho học liệu &amp; Tài liệu</span>
-                        <span id="itemCount" style="color:var(--muted);font-variant-numeric:tabular-nums;"></span>
+                        <div class="section-right">
+                            <span id="itemCount" class="item-count"></span>
+                            <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
+                                <button class="vbtn active" id="btnListView" onclick="setViewMode('list')" title="Dạng danh sách" aria-label="Dạng danh sách">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </button>
+                                <button class="vbtn" id="btnGridView" onclick="setViewMode('grid')" title="Dạng lưới" aria-label="Dạng lưới">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="search-box-wrap">
-                        <input id="searchBox" type="search" placeholder="🔍 Tìm kiếm bài giảng, video, tài liệu..." autocomplete="off" />
-                    </div>
-                    <div class="filter-row" id="filterRow">
-                        <button class="fchip active" data-type="all" onclick="setTypeFilter('all', this)">Tất cả</button>
-                        <button class="fchip" data-type="folder" onclick="setTypeFilter('folder', this)">📁 Thư mục</button>
-                        <button class="fchip" data-type="video" onclick="setTypeFilter('video', this)">🎬 Video</button>
-                        <button class="fchip" data-type="doc" onclick="setTypeFilter('doc', this)">📄 Tài liệu</button>
+
+                    $breadcrumbHtml
+
+                    <div class="sticky-controls">
+                        <div class="search-box-wrap">
+                            <span class="search-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            </span>
+                            <input id="searchBox" type="search" placeholder="Tìm kiếm bài giảng, video, tài liệu..." autocomplete="off" />
+                        </div>
+                        <div class="filter-row" id="filterRow">
+                            <button class="fchip active" data-type="all" onclick="setTypeFilter('all', this)">Tất cả</button>
+                            <button class="fchip" data-type="folder" onclick="setTypeFilter('folder', this)">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                                <span>Thư mục</span>
+                            </button>
+                            <button class="fchip" data-type="video" onclick="setTypeFilter('video', this)">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/></svg>
+                                <span>Video</span>
+                            </button>
+                            <button class="fchip" data-type="doc" onclick="setTypeFilter('doc', this)">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                                <span>Tài liệu</span>
+                            </button>
+                        </div>
                     </div>
 
                     <main id="fileList">
@@ -737,25 +1092,73 @@ class HuanLuyenHttpServer(
                     </main>
                 </div>
 
+                <nav class="bottom-nav" aria-label="Điều hướng nhanh">
+                    <a class="bnav-item active" href="#kho-hoc-lieu">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                        <span>Học liệu</span>
+                    </a>
+                    <a class="bnav-item" href="/__3d">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                        <span>Vũ khí 3D</span>
+                    </a>
+                    <a class="bnav-item" href="/__saban">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                        <span>Sa bàn</span>
+                    </a>
+                    <a class="bnav-item" href="/__chambia">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                        <span>Chấm bia</span>
+                    </a>
+                </nav>
+
                 <script>
                     (function () {
+                        var sunSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+                        var moonSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+                        function renderThemeIcon(isLight) {
+                            var btn = document.getElementById('themeBtn');
+                            if (btn) btn.innerHTML = isLight ? moonSvg : sunSvg;
+                        }
+
                         var savedTheme = localStorage.getItem('bdbp_web_theme') || 'dark';
                         if (savedTheme === 'light') {
                             document.documentElement.setAttribute('data-theme', 'light');
-                            document.getElementById('themeBtn').textContent = '🌙 Tối';
+                            renderThemeIcon(true);
+                        } else {
+                            renderThemeIcon(false);
                         }
+
                         window.toggleTheme = function () {
                             var isLight = document.documentElement.getAttribute('data-theme') === 'light';
                             if (isLight) {
                                 document.documentElement.removeAttribute('data-theme');
                                 localStorage.setItem('bdbp_web_theme', 'dark');
-                                document.getElementById('themeBtn').textContent = '☀ Sáng';
+                                renderThemeIcon(false);
                             } else {
                                 document.documentElement.setAttribute('data-theme', 'light');
                                 localStorage.setItem('bdbp_web_theme', 'light');
-                                document.getElementById('themeBtn').textContent = '🌙 Tối';
+                                renderThemeIcon(true);
                             }
                         };
+
+                        window.setViewMode = function (mode) {
+                            var list = document.getElementById('fileList');
+                            var bList = document.getElementById('btnListView');
+                            var bGrid = document.getElementById('btnGridView');
+                            if (!list) return;
+                            if (mode === 'grid') {
+                                list.classList.add('grid-mode');
+                                if (bGrid) bGrid.classList.add('active');
+                                if (bList) bList.classList.remove('active');
+                            } else {
+                                list.classList.remove('grid-mode');
+                                if (bList) bList.classList.add('active');
+                                if (bGrid) bGrid.classList.remove('active');
+                            }
+                            localStorage.setItem('bdbp_view_mode', mode);
+                        };
+                        setViewMode(localStorage.getItem('bdbp_view_mode') || 'list');
 
                         var currentType = 'all';
                         var box = document.getElementById('searchBox');
@@ -763,9 +1166,9 @@ class HuanLuyenHttpServer(
                             return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
                         }
                         function detectType(el) {
-                            var meta = norm(el.querySelector('.meta') ? el.querySelector('.meta').textContent : '');
-                            var name = norm(el.querySelector('.name') ? el.querySelector('.name').textContent : '');
-                            if (meta.indexOf('thu muc') !== -1) return 'folder';
+                            var dt = el.getAttribute('data-type');
+                            if (dt === 'folder' || dt === 'video' || dt === 'doc') return dt;
+                            var name = norm(el.getAttribute('data-fullname') || (el.querySelector('.name') ? el.querySelector('.name').textContent : ''));
                             if (/\.(mp4|mkv|webm|mov|avi)$/.test(name)) return 'video';
                             return 'doc';
                         }
@@ -774,10 +1177,11 @@ class HuanLuyenHttpServer(
                             var items = document.querySelectorAll('#fileList .item:not(.back-item)');
                             var shown = 0;
                             items.forEach(function (el) {
+                                var full = norm(el.getAttribute('data-fullname') || '');
                                 var nameEl = el.querySelector('.name');
                                 var name = norm(nameEl ? nameEl.textContent : '');
                                 var t = detectType(el);
-                                var matchText = (!q || name.indexOf(q) !== -1);
+                                var matchText = (!q || name.indexOf(q) !== -1 || full.indexOf(q) !== -1);
                                 var matchType = (currentType === 'all' || t === currentType);
                                 var ok = matchText && matchType;
                                 el.style.display = ok ? 'flex' : 'none';
@@ -1444,16 +1848,81 @@ class HuanLuyenHttpServer(
             .replace("'", "&#39;")
     }
 
-    private fun getEmojiIcon(file: File): String {
-        if (file.isDirectory) return "📁"
-        val ext = file.extension.lowercase(Locale.getDefault())
+    private fun naturalCompare(a: String, b: String): Int {
+        val s1 = a.lowercase(Locale.getDefault())
+        val s2 = b.lowercase(Locale.getDefault())
+        var i = 0
+        var j = 0
+        while (i < s1.length && j < s2.length) {
+            val c1 = s1[i]
+            val c2 = s2[j]
+            if (c1.isDigit() && c2.isDigit()) {
+                var num1 = 0L
+                while (i < s1.length && s1[i].isDigit()) {
+                    num1 = (num1 * 10 + (s1[i] - '0')).coerceAtMost(Long.MAX_VALUE / 10)
+                    i++
+                }
+                var num2 = 0L
+                while (j < s2.length && s2[j].isDigit()) {
+                    num2 = (num2 * 10 + (s2[j] - '0')).coerceAtMost(Long.MAX_VALUE / 10)
+                    j++
+                }
+                if (num1 != num2) return num1.compareTo(num2)
+            } else {
+                if (c1 != c2) return c1.compareTo(c2)
+                i++
+                j++
+            }
+        }
+        return s1.length.compareTo(s2.length)
+    }
+
+    private fun buildBreadcrumbHtml(cleanRel: String): String {
+        if (cleanRel.isEmpty()) return ""
+        val parts = cleanRel.split('/').filter { it.isNotEmpty() }
+        val sb = StringBuilder()
+        sb.append("""<nav class="breadcrumb" aria-label="Đường dẫn thư mục">""")
+        sb.append("""<a class="bc-link" href="/">Thư mục gốc</a>""")
+        var acc = ""
+        parts.forEachIndexed { index, part ->
+            acc = if (acc.isEmpty()) part else "$acc/$part"
+            sb.append("""<span class="bc-sep">/</span>""")
+            if (index == parts.lastIndex) {
+                sb.append("""<span class="bc-curr">${escapeHtml(part)}</span>""")
+            } else {
+                val href = NetworkUtils.buildFileUrl("", acc, true)
+                sb.append("""<a class="bc-link" href="$href">${escapeHtml(part)}</a>""")
+            }
+        }
+        sb.append("</nav>")
+        return sb.toString()
+    }
+
+    private fun getExtBadgeClass(ext: String): String = when (ext) {
+        "mp4", "webm", "mkv", "avi", "mov" -> "ext-mp4"
+        "pdf" -> "ext-pdf"
+        "doc", "docx", "txt", "rtf" -> "ext-doc"
+        "ppt", "pptx" -> "ext-ppt"
+        "jpg", "jpeg", "png", "gif", "webp" -> "ext-img"
+        "mp3", "wav", "ogg", "m4a" -> "ext-aud"
+        else -> "ext-other"
+    }
+
+    private fun getSvgIcon(file: File, ext: String): String {
+        if (file.isDirectory) {
+            return """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>"""
+        }
         return when (ext) {
-            "mp4", "webm", "mkv", "avi", "mov" -> "🎬"
-            "pdf" -> "📕"
-            "jpg", "jpeg", "png", "gif", "webp" -> "🖼️"
-            "html", "htm" -> "🌐"
-            "mp3", "wav", "ogg", "m4a" -> "🎵"
-            else -> "📄"
+            "mp4", "webm", "mkv", "avi", "mov" ->
+                """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/></svg>"""
+            "jpg", "jpeg", "png", "gif", "webp" ->
+                """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>"""
+            "mp3", "wav", "ogg", "m4a" ->
+                """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>"""
+            "html", "htm" ->
+                """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>"""
+            else ->
+                """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>"""
         }
     }
 
