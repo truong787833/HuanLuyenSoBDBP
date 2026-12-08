@@ -78,3 +78,4 @@
 
 - **2026-12-08 (v1.4.1 - Build 23):** Tạo xong project Supabase `HuanLuyenSoBDBP` (`sxwehlskiviuafkptaea`), chạy `supabase_setup.sql`, và gắn sẵn `DEFAULT_SB_URL` + `DEFAULT_SB_KEY` vào cả `docs/js/supabase_client.js` lẫn `OnlineSyncManager.kt` để đồng bộ 1 chạm.
 - **2026-12-08 (v1.4.2 - Build 24):** Nâng cấp đồng bộ Web Online trong `OnlineSyncManager.kt` và `DashboardScreen.kt`: hỗ trợ upload dạng stream lên Supabase tối đa 48 MB (không tràn RAM) và tích hợp Hugging Face Dataset Hub (Git-LFS + NDJSON Commit API) để tải `.glb` và video/tài liệu dung lượng lớn tới 500 MB (khi cấu hình `hfRepoId` + `hfToken`).
+- **2026-12-08 (v1.4.3 - Build 25):** Chuyển hướng 100% toàn bộ file thư viện & `.glb` sang Hugging Face khi đã cấu hình `hfRepoId` + `hfToken` (giảm tải Storage cho Supabase để Supabase chỉ lưu metadata web), đồng thời URL-encode tên file tiếng Việt/dấu cách trong `uploadToHuggingFaceLfs`.

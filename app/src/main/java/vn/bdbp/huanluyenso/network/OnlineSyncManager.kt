@@ -278,7 +278,9 @@ object OnlineSyncManager {
         commitConn.disconnect()
         if (commitCode !in 200..299) return null
 
-        return "https://huggingface.co/datasets/$cleanRepo/resolve/main/$repoPath"
+        val encodedPath = repoPath.split('/')
+            .joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+        return "https://huggingface.co/datasets/$cleanRepo/resolve/main/$encodedPath"
     }
 
     private fun uploadBytesToBucket(
@@ -575,7 +577,7 @@ object OnlineSyncManager {
                 "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 else -> "application/octet-stream"
             }
-            val url = if (hasHf && f.length() > SUPABASE_MAX_BYTES) {
+            val url = if (hasHf) {
                 uploadToHuggingFaceLfs(cfg.hfRepoId, cfg.hfToken, "library/${f.name}", f.length()) { f.inputStream() }
             } else {
                 uploadStreamToBucket(baseUrl, apiKey, "library/$safeName", mime, f.length()) { f.inputStream() }
