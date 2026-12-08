@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import vn.bdbp.huanluyenso.data.AppConfig
 import vn.bdbp.huanluyenso.data.NetworkInterfaceInfo
 import vn.bdbp.huanluyenso.data.ServerState
+import vn.bdbp.huanluyenso.network.MdnsAdvertiser
 import vn.bdbp.huanluyenso.ui.MainUiState
 import vn.bdbp.huanluyenso.ui.theme.RunningGreen
 import vn.bdbp.huanluyenso.ui.theme.StopRed
@@ -92,6 +93,7 @@ fun DashboardScreen(
     onPortChange: (String) -> Unit,
     onCopyUrl: (String) -> Unit,
     onShowHomeQr: () -> Unit,
+    onShowFixedDomainQr: (String) -> Unit = {},
     onShowWeb3DQr: () -> Unit,
     onPickFolder: () -> Unit,
     onOpenPermissionGuide: () -> Unit,
@@ -438,6 +440,50 @@ fun DashboardScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Mã QR Phòng học Vũ khí 3D (cho Chiến sĩ)", maxLines = 1)
+                    }
+
+                    val activePort = uiState.portText.toIntOrNull()?.takeIf { it in 1024..65535 } ?: 8080
+                    val fixedDomainUrl = MdnsAdvertiser.buildFixedDomainUrl(activePort)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Tên miền nhanh (cố định):",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = fixedDomainUrl,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Dùng tốt trên iPhone, Laptop, Android mới (nếu Hotspot chặn .local thì dùng IP gốc ở trên).",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onCopyUrl(fixedDomainUrl)
+                        }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép tên miền")
+                        }
+                        IconButton(onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onShowFixedDomainQr(fixedDomainUrl)
+                        }) {
+                            Icon(Icons.Default.QrCode2, contentDescription = "QR tên miền cố định")
+                        }
                     }
                 }
             }

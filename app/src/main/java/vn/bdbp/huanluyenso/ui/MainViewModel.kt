@@ -334,12 +334,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun showSubUrlQr(title: String, path: String, fileNamePrefix: String) {
         val base = activeDisplayUrl.value.trimEnd('/')
         val fullUrl = if (path.isEmpty()) activeDisplayUrl.value else "$base$path"
+        showCustomUrlQr(title, fullUrl, fileNamePrefix)
+    }
+
+    fun showCustomUrlQr(title: String, url: String, fileNamePrefix: String) {
         _uiState.update {
             it.copy(
                 qrDialogData = QrDialogData(
                     title = title,
-                    subtitle = fullUrl,
-                    qrContent = fullUrl,
+                    subtitle = url,
+                    qrContent = url,
                     fileNamePrefix = fileNamePrefix
                 )
             )

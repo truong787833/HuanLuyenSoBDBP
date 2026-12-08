@@ -56,6 +56,7 @@ class HuanLuyenHttpServer(
         val rawUri = session.uri ?: "/"
         when {
             rawUri == "/__logo.png" -> return serveBdbpLogo()
+            rawUri == "/__manifest.json" -> return serveWebManifest()
             rawUri == "/__pdf_page" -> return servePdfPageImage(session)
             rawUri == "/__3d" -> return serveWeb3DPage()
             rawUri == "/__3d_data.json" -> return serveWeb3DDataJson()
@@ -330,6 +331,13 @@ class HuanLuyenHttpServer(
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <meta name="color-scheme" content="dark light">
+                <meta name="theme-color" content="#070B09">
+                <meta name="apple-mobile-web-app-capable" content="yes">
+                <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+                <meta name="apple-mobile-web-app-title" content="Huấn Luyện BĐBP">
+                <link rel="manifest" href="/__manifest.json">
+                <link rel="apple-touch-icon" href="/__logo.png">
+                <link rel="icon" type="image/png" href="/__logo.png">
                 <title>Huấn Luyện Số BĐBP - ${escapeHtml(currentTitle)}</title>
                 <style>
                     :root {
@@ -981,6 +989,36 @@ class HuanLuyenHttpServer(
         } catch (_: Exception) {
             notFoundResponse("logo")
         }
+    }
+
+    private fun serveWebManifest(): Response {
+        val manifest = """
+            {
+              "name": "Huấn Luyện Số BĐBP",
+              "short_name": "Huấn Luyện BĐBP",
+              "start_url": "/",
+              "display": "standalone",
+              "background_color": "#070B09",
+              "theme_color": "#070B09",
+              "icons": [
+                {
+                  "src": "/__logo.png",
+                  "sizes": "192x192",
+                  "type": "image/png"
+                },
+                {
+                  "src": "/__logo.png",
+                  "sizes": "512x512",
+                  "type": "image/png"
+                }
+              ]
+            }
+        """.trimIndent()
+        return newFixedLengthResponse(
+            Response.Status.OK,
+            "application/manifest+json; charset=utf-8",
+            manifest
+        )
     }
 
     private fun serveWebChamBiaImage(typeName: String): Response {

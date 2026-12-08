@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import vn.bdbp.huanluyenso.data.WifiSecurityType
+import vn.bdbp.huanluyenso.network.MdnsAdvertiser
 import vn.bdbp.huanluyenso.qr.QrUtils
 import vn.bdbp.huanluyenso.ui.MainUiState
 
@@ -75,10 +76,12 @@ fun WifiQrScreen(
     onSecurityChange: (WifiSecurityType) -> Unit,
     onSaveWifiQr: () -> Unit,
     onCopyUrl: (String) -> Unit = {},
-    onShowSubUrlQr: (title: String, path: String, prefix: String) -> Unit = { _, _, _ -> }
+    onShowSubUrlQr: (title: String, path: String, prefix: String) -> Unit = { _, _, _ -> },
+    onShowCustomUrlQr: (title: String, url: String, prefix: String) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     var passwordVisible by remember { mutableStateOf(false) }
+    var useFixedDomain by remember { mutableStateOf(false) }
 
     val qrPayload = remember(uiState.wifiSsid, uiState.wifiPassword, uiState.wifiSecurity) {
         QrUtils.buildWifiQrPayload(uiState.wifiSsid, uiState.wifiPassword, uiState.wifiSecurity)
@@ -319,7 +322,27 @@ fun WifiQrScreen(
                     }
                 }
 
-                val base = activeDisplayUrl.trimEnd('/')
+                val activePort = uiState.portText.toIntOrNull()?.takeIf { it in 1024..65535 } ?: 8080
+                val fixedDomainBase = MdnsAdvertiser.buildFixedDomainUrl(activePort)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = !useFixedDomain,
+                        onClick = { useFixedDomain = false },
+                        label = { Text("IP gốc") }
+                    )
+                    FilterChip(
+                        selected = useFixedDomain,
+                        onClick = { useFixedDomain = true },
+                        label = { Text("huanluyenso.local") }
+                    )
+                }
+
+                val selectedBaseUrl = if (useFixedDomain) fixedDomainBase else activeDisplayUrl
+                val base = selectedBaseUrl.trimEnd('/')
                 val endpoints = listOf(
                     Triple("Kho Học liệu Ngoại tuyến", "", "TrangChu_HocLieu_BDBP"),
                     Triple("Phòng học Vũ khí 3D", "/__3d", "PhongHoc3D_BDBP"),
@@ -328,7 +351,7 @@ fun WifiQrScreen(
                 )
 
                 endpoints.forEachIndexed { idx, (label, path, prefix) ->
-                    val fullUrl = if (path.isEmpty()) activeDisplayUrl else "$base$path"
+                    val fullUrl = if (path.isEmpty()) selectedBaseUrl else "$base$path"
                     if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -356,7 +379,15 @@ fun WifiQrScreen(
                             Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép link")
                         }
                         IconButton(
-                            onClick = { if (fullUrl.isNotBlank()) onShowSubUrlQr("QR $label", path, prefix) },
+                            onClick = {
+                                if (fullUrl.isNotBlank()) {
+                                    if (useFixedDomain) {
+                                        onShowCustomUrlQr("QR $label", fullUrl, prefix)
+                                    } else {
+                                        onShowSubUrlQr("QR $label", path, prefix)
+                                    }
+                                }
+                            },
                             enabled = fullUrl.isNotBlank()
                         ) {
                             Icon(Icons.Default.QrCode2, contentDescription = "Mã QR")

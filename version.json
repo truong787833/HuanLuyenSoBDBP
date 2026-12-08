@@ -1,6 +1,6 @@
 {
-  "version": "1.2.7",
-  "buildNumber": 12,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.7/HuanLuyenSoBDBP-v1.2.7.apk",
-  "releaseNotes": "Sửa lỗi v1.2.7: (1) Cho phép thu nhỏ bản đồ Sa bàn dưới 100% (bằng nút - hoặc lăn chuột/chụm 2 ngón) xuống tới mức toàn cảnh; (2) Sửa vẽ đường đi (waypoints) đi 1 chiều chuẩn tới đích (không vòng ngược về chỗ cũ) và chạy mượt ngay cả ở Giai đoạn 1."
+  "version": "1.2.8",
+  "buildNumber": 13,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.8/HuanLuyenSoBDBP-v1.2.8.apk",
+  "releaseNotes": "Nâng cấp v1.2.8: (1) Tích hợp tên miền nội bộ cố định http://huanluyenso.local:8080 (mDNS) chạy song song với IP gốc; (2) Hỗ trợ PWA (Thêm vào Màn hình chính) trên Android & iPhone; (3) Thêm nút Phóng to toàn màn hình cho mã QR và chuyển nhanh IP gốc / huanluyenso.local trên tab Wi-Fi."
 }

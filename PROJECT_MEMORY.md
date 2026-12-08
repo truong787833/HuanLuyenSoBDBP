@@ -36,3 +36,8 @@
   4. `PhaseNarrationSpeaker.kt` + `web_saban.html`: Lọc chuẩn giọng Tiếng Việt offline, không đọc giọng tiếng Anh nếu thiếu gói giọng Việt, bổ sung nút `Giọng đọc / Tắt đọc` trên web.
 
 - **2026-12-08 (v1.2.7 - Build 12):** Sửa `web_saban.html` cho phép thu nhỏ dưới 100% tới mức toàn cảnh (`getMinZoom()`); sửa `SandTableViewModel.setSymbolPathWaypoints` + `SaBanScreen.kt` + `web_saban.html` để vẽ đường đi 1 chiều chuẩn tới đích (GĐ 2+ tự cập nhật đích, GĐ 1 chạy mượt từ vị trí ban đầu tới cuối đường, không vòng ngược về chỗ cũ).
+
+- **2026-12-08 (v1.2.8 - Build 13):** Tích hợp truy cập song song **IP gốc** và **tên miền nội bộ cố định `huanluyenso.local:8080`**:
+  1. `MdnsAdvertiser.kt` + `CHANGE_WIFI_MULTICAST_STATE` trong `AndroidManifest.xml` + `HuanLuyenServerService.kt`: tự động quảng bá mDNS (`huanluyenso.local`) song song khi bật máy chủ HTTP, tự chọn đúng IPv4 cùng lớp mạng với máy truy cập.
+  2. `HuanLuyenHttpServer.kt`: bổ sung route `/__manifest.json` và thẻ `<link rel="manifest">`, `apple-touch-icon`, `apple-mobile-web-app-*` hỗ trợ PWA ("Thêm vào Màn hình chính") trên Android & iPhone.
+  3. `DashboardScreen.kt`, `WifiQrScreen.kt`, `MainViewModel.kt`, `MainActivity.kt`, `QrPreviewDialog.kt`: giữ nguyên IP gốc, hiển thị thêm tên miền cố định `huanluyenso.local` (nút Sao chép, tạo QR, chuyển nhanh `IP gốc` / `huanluyenso.local` cho từng phân hệ `/`, `/__3d`, `/__saban`, `/__chambia`), và bổ sung nút **Phóng to** toàn màn hình trong `QrPreviewDialog`.

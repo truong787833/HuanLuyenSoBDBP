@@ -382,6 +382,13 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                             onPortChange = { viewModel.updatePortText(it) },
                             onCopyUrl = { viewModel.copyUrlToClipboard(it) },
                             onShowHomeQr = { viewModel.showHomeQr() },
+                            onShowFixedDomainQr = { fixedUrl ->
+                                viewModel.showCustomUrlQr(
+                                    title = "Trang chủ (Tên miền cố định)",
+                                    url = fixedUrl,
+                                    fileNamePrefix = "TrangChu_TenMienCoDinh"
+                                )
+                            },
                             onShowWeb3DQr = { viewModel.showWeb3DQr() },
                             onPickFolder = { folderPickerLauncher.launch(null) },
                             onOpenPermissionGuide = { viewModel.setPermissionGuideVisible(true) },
@@ -427,6 +434,9 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                             onCopyUrl = { viewModel.copyUrlToClipboard(it) },
                             onShowSubUrlQr = { title, path, prefix ->
                                 viewModel.showSubUrlQr(title, path, prefix)
+                            },
+                            onShowCustomUrlQr = { title, url, prefix ->
+                                viewModel.showCustomUrlQr(title, url, prefix)
                             }
                         )
 

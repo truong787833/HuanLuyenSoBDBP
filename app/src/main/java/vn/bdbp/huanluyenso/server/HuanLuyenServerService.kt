@@ -18,11 +18,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import vn.bdbp.huanluyenso.MainActivity
 import vn.bdbp.huanluyenso.data.ServerState
+import vn.bdbp.huanluyenso.network.MdnsAdvertiser
 import java.io.File
 
 class HuanLuyenServerService : Service() {
 
     private var httpServer: HuanLuyenHttpServer? = null
+    private var mdnsAdvertiser: MdnsAdvertiser? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -76,6 +78,8 @@ class HuanLuyenServerService : Service() {
             server.start(5000, false)
             httpServer = server
 
+            mdnsAdvertiser = MdnsAdvertiser(applicationContext).apply { start() }
+
             acquireLocks()
 
             val notification = buildNotification(displayUrl.ifBlank { "Cổng $port" })
@@ -111,6 +115,11 @@ class HuanLuyenServerService : Service() {
     }
 
     private fun stopServerOnly() {
+        try {
+            mdnsAdvertiser?.stop()
+        } catch (_: Exception) {
+        }
+        mdnsAdvertiser = null
         try {
             httpServer?.stop()
         } catch (_: Exception) {
