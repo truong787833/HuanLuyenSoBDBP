@@ -278,10 +278,29 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setSymbolPathWaypoints(symbolId: String, waypoints: List<Pair<Float, Float>>) {
+        val state = _uiState.value
+        val hasPrevPhase = state.currentPhaseIndex > 0
         updateCurrentPhase { phase ->
             phase.copy(
                 symbols = phase.symbols.map { s ->
-                    if (s.id == symbolId) s.copy(pathWaypoints = waypoints) else s
+                    if (s.id == symbolId) {
+                        if (waypoints.isEmpty()) {
+                            s.copy(pathWaypoints = emptyList())
+                        } else if (hasPrevPhase) {
+                            // Ở GĐ 2+: điểm cuối nét vẽ chính là vị trí đích mới (không quay ngược về chỗ cũ)
+                            val dest = waypoints.last()
+                            s.copy(
+                                x = dest.first,
+                                y = dest.second,
+                                pathWaypoints = waypoints.dropLast(1)
+                            )
+                        } else {
+                            // Ở GĐ 1: giữ nguyên vị trí đầu s(x,y), lưu toàn bộ đường chạy tới cuối
+                            s.copy(pathWaypoints = waypoints)
+                        }
+                    } else {
+                        s
+                    }
                 }
             )
         }

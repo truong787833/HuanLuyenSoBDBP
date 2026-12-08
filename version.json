@@ -1,6 +1,6 @@
 {
-  "version": "1.2.6",
-  "buildNumber": 11,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.6/HuanLuyenSoBDBP-v1.2.6.apk",
-  "releaseNotes": "Nâng cấp lớn Sa bàn v1.2.6: (1) Trình xem web tự động lấp đầy khung bản đồ trên mọi thiết bị (PC & Điện thoại), hết khoảng trống đen và đồng bộ giao diện tối; (2) Bổ sung đủ 19 ký hiệu quân sự chuẩn QĐNDVN chia theo nhóm (Tiểu đội a, Trung đội b, Đại đội c, Công sự, Súng máy, Cối, B41, Tàu tuần tra, Tàu vi phạm, Địch...); (3) Cho phép Vẽ đường đi (waypoints) vòng qua đảo/địa hình để tàu thuyền & lực lượng di chuyển đúng quỹ đạo đã vẽ; (4) Chuẩn hóa chọn giọng đọc Tiếng Việt offline và nút tắt/bật giọng đọc trên trình duyệt."
+  "version": "1.2.7",
+  "buildNumber": 12,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.7/HuanLuyenSoBDBP-v1.2.7.apk",
+  "releaseNotes": "Sửa lỗi v1.2.7: (1) Cho phép thu nhỏ bản đồ Sa bàn dưới 100% (bằng nút - hoặc lăn chuột/chụm 2 ngón) xuống tới mức toàn cảnh; (2) Sửa vẽ đường đi (waypoints) đi 1 chiều chuẩn tới đích (không vòng ngược về chỗ cũ) và chạy mượt ngay cả ở Giai đoạn 1."
 }

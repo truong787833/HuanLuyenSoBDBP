@@ -253,7 +253,8 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                 }
             }
 
-            if (uiState.currentPhaseIndex > 0) {
+            val hasPhase0Paths = currentPhase?.symbols?.any { it.pathWaypoints.isNotEmpty() } == true
+            if (uiState.currentPhaseIndex > 0 || hasPhase0Paths) {
                 transitionAnim.snapTo(0f)
                 val durationMs = (2600f / uiState.playbackSpeed).toInt().coerceAtLeast(500)
                 transitionAnim.animateTo(
@@ -892,16 +893,16 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                 SymbolRenderer.drawTacticalCircle(this, circle, mapRealWidth)
                             }
 
-                            // 3. Arrows & Symbols: animate from prevPhase -> currentPhase
+                            // 3. Arrows & Symbols: animate from prevPhase -> currentPhase (hoặc theo waypoints nếu ở GĐ 1)
                             val t = transitionAnim.value
-                            if (uiState.isPlaying && prevPhase != null && t < 1f) {
-                                val prevArrowIds = prevPhase.arrows.map { it.id }.toSet()
+                            if (uiState.isPlaying && t < 1f) {
+                                val prevArrowIds = prevPhase?.arrows?.map { it.id }?.toSet() ?: emptySet()
                                 currentPhase.arrows.forEach { arrow ->
                                     val prog = if (arrow.id in prevArrowIds) 1f else t
                                     SymbolRenderer.drawTacticalArrow(this, arrow, progress = prog)
                                 }
 
-                                val prevMap = prevPhase.symbols.associateBy { it.id }
+                                val prevMap = prevPhase?.symbols?.associateBy { it.id } ?: emptyMap()
                                 currentPhase.symbols.forEach { targetSym ->
                                     val startSym = prevMap[targetSym.id]
                                     if (startSym != null) {
@@ -939,6 +940,21 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                             radarPulse = radarPulse,
                                             symbolScale = smartSymbolScale
                                         )
+                                    } else if (targetSym.pathWaypoints.isNotEmpty()) {
+                                        val poly = listOf(targetSym.x to targetSym.y) + targetSym.pathWaypoints
+                                        val (ix, iy, pathAngle) = SymbolRenderer.interpolatePolyline(poly, t)
+                                        SymbolRenderer.drawMotionPolyline(
+                                            scope = this,
+                                            points = poly,
+                                            isFriendly = targetSym.type.faction == SymbolFaction.FRIENDLY
+                                        )
+                                        SymbolRenderer.drawSymbol(
+                                            scope = this,
+                                            symbol = targetSym.copy(x = ix, y = iy, rotationDeg = pathAngle),
+                                            isSelected = false,
+                                            radarPulse = radarPulse,
+                                            symbolScale = smartSymbolScale
+                                        )
                                     } else {
                                         SymbolRenderer.drawSymbol(
                                             scope = this,
@@ -960,13 +976,13 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                         val polyPreview = if (sPrev != null) {
                                             listOf(sPrev.x to sPrev.y) + sym.pathWaypoints + listOf(sym.x to sym.y)
                                         } else {
-                                            sym.pathWaypoints + listOf(sym.x to sym.y)
+                                            listOf(sym.x to sym.y) + sym.pathWaypoints
                                         }
                                         SymbolRenderer.drawMotionPolyline(
                                             scope = this,
                                             points = polyPreview,
                                             isFriendly = sym.type.faction == SymbolFaction.FRIENDLY,
-                                            alpha = if (sym.id == uiState.selectedSymbolId) 0.9f else 0.4f
+                                            alpha = if (sym.id == uiState.selectedSymbolId) 0.9f else 0.5f
                                         )
                                     }
                                     SymbolRenderer.drawSymbol(

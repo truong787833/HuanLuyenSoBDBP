@@ -34,3 +34,5 @@
   2. `SaBanModels.kt` + `SymbolRenderer.kt` + `SaBanScreen.kt` + `web_saban.html`: Bổ sung lên 19 ký hiệu quân sự chuẩn (Tiểu đội `a`, Trung đội `b`, Đại đội `c`, Công sự, Súng máy, Cối, B41/Chống tăng, Tàu tuần tra mũi nhọn, Tàu cá vi phạm, Địch a/b/chốt) phân chia theo 5 nhóm (`SymbolGroup`).
   3. Quỹ đạo di chuyển theo đường vẽ sẵn (`pathWaypoints` + `ToolMode.DRAW_PATH` + `interpolatePolyline`), tàu/lực lượng tự xoay hướng và bám chính xác đường vòng qua đảo/địa hình trên cả app lẫn web.
   4. `PhaseNarrationSpeaker.kt` + `web_saban.html`: Lọc chuẩn giọng Tiếng Việt offline, không đọc giọng tiếng Anh nếu thiếu gói giọng Việt, bổ sung nút `Giọng đọc / Tắt đọc` trên web.
+
+- **2026-12-08 (v1.2.7 - Build 12):** Sửa `web_saban.html` cho phép thu nhỏ dưới 100% tới mức toàn cảnh (`getMinZoom()`); sửa `SandTableViewModel.setSymbolPathWaypoints` + `SaBanScreen.kt` + `web_saban.html` để vẽ đường đi 1 chiều chuẩn tới đích (GĐ 2+ tự cập nhật đích, GĐ 1 chạy mượt từ vị trí ban đầu tới cuối đường, không vòng ngược về chỗ cũ).

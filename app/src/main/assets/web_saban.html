@@ -277,8 +277,20 @@ function clampPan() {
   panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
 }
 
+function getMinZoom() {
+  const w = canvas.width, h = canvas.height;
+  if (w <= 0 || h <= 0) return 0.4;
+  if (fitMode === 'cover') {
+    const coverScale = Math.max(w / WORLD_W, h / WORLD_H);
+    const containScale = Math.min(w / WORLD_W, h / WORLD_H);
+    return Math.max(0.35, Math.min(1, containScale / coverScale));
+  }
+  return 0.5;
+}
+
 function zoomAt(targetZoom, focalSx, focalSy) {
-  const newZoom = Math.max(1, Math.min(10, targetZoom));
+  const minZ = getMinZoom();
+  const newZoom = Math.max(minZ, Math.min(10, targetZoom));
   const w = canvas.width, h = canvas.height;
   if (w > 0 && h > 0 && newZoom !== zoom) {
     const ratio = newZoom / zoom;
@@ -346,7 +358,8 @@ async function togglePlay() {
       ? ph.narration : `${ph.title}. ${ph.narration || ''}`;
     const speakPromise = speakText(txt);
 
-    if (currentPhaseIdx > 0) {
+    const hasPhase0Paths = (ph.symbols || []).some(s => Array.isArray(s.waypoints) && s.waypoints.length > 0);
+    if (currentPhaseIdx > 0 || hasPhase0Paths) {
       const dur = Math.max(500, 2600 / playbackSpeed);
       const t0 = performance.now();
       await new Promise(res => {
@@ -571,19 +584,25 @@ function drawMotionRoute(pts, isFriend, alpha) {
   if (ph) {
     (ph.circles || []).forEach(c => drawCircle(c));
     (ph.arrows || []).forEach(a => drawArrow(a, 1));
-    if (isPlaying && prevPh && animProgress < 1) {
+    if (isPlaying && animProgress < 1) {
       const prevMap = {};
-      (prevPh.symbols || []).forEach(s => prevMap[s.id] = s);
+      if (prevPh) (prevPh.symbols || []).forEach(s => prevMap[s.id] = s);
       (ph.symbols || []).forEach(ts => {
         const ss = prevMap[ts.id];
+        const wps = Array.isArray(ts.waypoints) ? ts.waypoints : [];
         if (ss) {
-          const wps = Array.isArray(ts.waypoints) ? ts.waypoints : [];
           const poly = [{ x: ss.x, y: ss.y }, ...wps, { x: ts.x, y: ts.y }];
           const pos = interpolatePolyline(poly, animProgress);
           const isFriend = isFriendlyType(ts.type);
           if (wps.length > 0) drawMotionRoute(poly, isFriend, 0.78);
           const rot = wps.length > 0 ? pos.angle : (ts.rotationDeg || 0);
           drawSymbol({ ...ts, x: pos.x, y: pos.y, rotationDeg: rot }, smartScale);
+        } else if (wps.length > 0) {
+          // Giai đoạn đầu có đường vẽ sẵn -> chạy từ (ts.x, ts.y) theo waypoints tới cuối đường
+          const poly = [{ x: ts.x, y: ts.y }, ...wps];
+          const pos = interpolatePolyline(poly, animProgress);
+          drawMotionRoute(poly, isFriendlyType(ts.type), 0.78);
+          drawSymbol({ ...ts, x: pos.x, y: pos.y, rotationDeg: pos.angle }, smartScale);
         } else {
           drawSymbol(ts, smartScale);
         }
@@ -592,10 +611,11 @@ function drawMotionRoute(pts, isFriend, alpha) {
       const prevMap = {};
       if (prevPh) (prevPh.symbols || []).forEach(s => prevMap[s.id] = s);
       (ph.symbols || []).forEach(s => {
-        if (Array.isArray(s.waypoints) && s.waypoints.length > 0) {
+        const wps = Array.isArray(s.waypoints) ? s.waypoints : [];
+        if (wps.length > 0) {
           const ss = prevMap[s.id];
-          const poly = ss ? [{ x: ss.x, y: ss.y }, ...s.waypoints, { x: s.x, y: s.y }] : [...s.waypoints, { x: s.x, y: s.y }];
-          drawMotionRoute(poly, isFriendlyType(s.type), 0.45);
+          const poly = ss ? [{ x: ss.x, y: ss.y }, ...wps, { x: s.x, y: s.y }] : [{ x: s.x, y: s.y }, ...wps];
+          drawMotionRoute(poly, isFriendlyType(s.type), 0.55);
         }
         drawSymbol(s, smartScale);
       });
