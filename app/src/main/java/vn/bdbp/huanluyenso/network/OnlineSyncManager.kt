@@ -54,9 +54,11 @@ object OnlineSyncManager {
     }
 
     fun saveConfig(context: Context, cfg: OnlineSyncConfig) {
+        val safeUrl = cfg.supabaseUrl.trim().trimEnd('/').ifBlank { DEFAULT_SB_URL }
+        val safeKey = cfg.supabaseKey.trim().ifBlank { DEFAULT_SB_KEY }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("sb_url", cfg.supabaseUrl.trim().trimEnd('/'))
-            .putString("sb_key", cfg.supabaseKey.trim())
+            .putString("sb_url", safeUrl)
+            .putString("sb_key", safeKey)
             .putString("passcode", cfg.passcode.trim())
             .putBoolean("inc_glb", cfg.includeGlb)
             .putBoolean("inc_lib", cfg.includeLibraryDocs)

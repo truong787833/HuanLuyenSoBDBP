@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "buildNumber": 26,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.0/HuanLuyenSoBDBP-v1.5.0.apk",
-  "releaseNotes": "Cập nhật v1.5.0 (App Chủ): Thêm mục Quản lý Đơn vị (cấp tài khoản, khóa/mở khóa, đặt lại mật khẩu cho các đơn vị) và hỗ trợ phát hành song song bản App Đơn Vị."
+  "version": "1.5.1",
+  "buildNumber": 27,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.1/HuanLuyenSoBDBP-v1.5.1.apk",
+  "releaseNotes": "Cập nhật v1.5.1 (App Chủ): Tự động bảo vệ cấu hình Supabase mặc định nếu lỡ tay xóa trắng."
 }

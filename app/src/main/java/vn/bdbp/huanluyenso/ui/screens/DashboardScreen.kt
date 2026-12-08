@@ -574,7 +574,7 @@ fun DashboardScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
-            var showOnlineSetup by remember { mutableStateOf(uiState.onlineSyncConfig.supabaseUrl.isBlank()) }
+            var showOnlineSetup by remember { mutableStateOf(!AppConfig.IS_MASTER_ADMIN || uiState.onlineSyncConfig.supabaseUrl.isBlank()) }
             val cfg = uiState.onlineSyncConfig
             val onlineUrl = OnlineSyncManager.buildShareUrl(cfg, unitSession?.unitId)
 
@@ -595,31 +595,35 @@ fun DashboardScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    OutlinedButton(
-                        onClick = { showOnlineSetup = !showOnlineSetup },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                    ) {
-                        Text(if (showOnlineSetup) "Thu gọn" else "Cấu hình", style = MaterialTheme.typography.labelSmall)
+                    if (AppConfig.IS_MASTER_ADMIN) {
+                        OutlinedButton(
+                            onClick = { showOnlineSetup = !showOnlineSetup },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text(if (showOnlineSetup) "Thu gọn" else "Cấu hình", style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
 
-                AnimatedVisibility(visible = showOnlineSetup) {
+                AnimatedVisibility(visible = !AppConfig.IS_MASTER_ADMIN || showOnlineSetup) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = cfg.supabaseUrl,
-                            onValueChange = { onUpdateOnlineConfig(cfg.copy(supabaseUrl = it)) },
-                            label = { Text("Supabase Project URL") },
-                            placeholder = { Text("https://xxxx.supabase.co") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = cfg.supabaseKey,
-                            onValueChange = { onUpdateOnlineConfig(cfg.copy(supabaseKey = it)) },
-                            label = { Text("Supabase Anon Key") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        if (AppConfig.IS_MASTER_ADMIN) {
+                            OutlinedTextField(
+                                value = cfg.supabaseUrl,
+                                onValueChange = { onUpdateOnlineConfig(cfg.copy(supabaseUrl = it)) },
+                                label = { Text("Supabase Project URL") },
+                                placeholder = { Text("https://xxxx.supabase.co") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = cfg.supabaseKey,
+                                onValueChange = { onUpdateOnlineConfig(cfg.copy(supabaseKey = it)) },
+                                label = { Text("Supabase Anon Key") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                         OutlinedTextField(
                             value = cfg.passcode,
                             onValueChange = { onUpdateOnlineConfig(cfg.copy(passcode = it)) },
@@ -628,22 +632,24 @@ fun DashboardScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
-                            value = cfg.hfRepoId,
-                            onValueChange = { onUpdateOnlineConfig(cfg.copy(hfRepoId = it)) },
-                            label = { Text("Hugging Face Dataset Repo (file > 48MB, tùy chọn)") },
-                            placeholder = { Text("vd: username/huanluyen-bdbp") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = cfg.hfToken,
-                            onValueChange = { onUpdateOnlineConfig(cfg.copy(hfToken = it)) },
-                            label = { Text("Hugging Face Write Token (tùy chọn)") },
-                            placeholder = { Text("hf_...") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        if (AppConfig.IS_MASTER_ADMIN) {
+                            OutlinedTextField(
+                                value = cfg.hfRepoId,
+                                onValueChange = { onUpdateOnlineConfig(cfg.copy(hfRepoId = it)) },
+                                label = { Text("Hugging Face Dataset Repo (file > 48MB, tùy chọn)") },
+                                placeholder = { Text("vd: username/huanluyen-bdbp") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = cfg.hfToken,
+                                onValueChange = { onUpdateOnlineConfig(cfg.copy(hfToken = it)) },
+                                label = { Text("Hugging Face Write Token (tùy chọn)") },
+                                placeholder = { Text("hf_...") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
