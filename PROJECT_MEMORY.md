@@ -49,3 +49,7 @@
   - **Mobile (`< 768px`):** Header kính mờ 56px 1 hàng kèm chấm xanh + nút Sáng/Tối icon, 3 thẻ phân hệ lướt ngang `scroll-snap` (82% width), thanh Tìm kiếm & Lọc sticky dưới header (1 hàng), Bottom Navigation Bar 4 mục (`Học liệu`, `Vũ khí 3D`, `Sa bàn`, `Chấm bia`) hỗ trợ `safe-area-inset-bottom`, tactile touch (`scale(0.97)`).
   - **Desktop (`>= 768px`):** Khung rộng `1200px`, 3 thẻ phân hệ 3 cột đều có watermark SVG mờ + hover nổi `translateY(-4px)` + dòng `Truy cập →`, nút chuyển chế độ xem **Danh sách / Lưới**.
   - **Kho học liệu:** Sắp xếp tự nhiên (`naturalCompare` 1, 2, 3... 10), tách phần đuôi mở rộng thành badge màu cạnh dung lượng, tiêu đề sạch gọn, và thanh đường dẫn **Breadcrumb** bấm quay lại từng cấp.
+
+- **2026-12-08 (v1.3.1 - Build 16):**
+  1. Đồng bộ toàn bộ giao diện **Tactical Dark/Light**, Header kính mờ 56px kèm nút đổi Sáng/Tối (đồng bộ `bdbp_web_theme`), nền lưới chấm, `max-width: 1200px` và **Bottom Navigation Bar** trên Mobile sang tất cả các trang bên trong: `web_3d.html`, `web_saban.html`, `web_chambia.html`, `servePdfViewerHtml`, `buildTextDocumentHtml`, `serveMediaPlayerHtml`.
+  2. Bổ sung route `/__thumb?path=...` trích xuất khung hình Video (`MediaMetadataRetriever`) và thu nhỏ Ảnh (`BitmapFactory`), cache đĩa tại `cacheDir/thumbs/`, hiển thị ảnh xem trước dạng **album 16:9** (Lưới) và **64×44px** (Danh sách) ngay trong Kho học liệu.

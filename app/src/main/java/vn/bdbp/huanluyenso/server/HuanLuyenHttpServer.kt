@@ -2,9 +2,11 @@
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.media.MediaMetadataRetriever
 import android.os.ParcelFileDescriptor
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
@@ -22,11 +24,14 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -57,6 +62,7 @@ class HuanLuyenHttpServer(
         when {
             rawUri == "/__logo.png" -> return serveBdbpLogo()
             rawUri == "/__manifest.json" -> return serveWebManifest()
+            rawUri == "/__thumb" -> return serveMediaThumb(session)
             rawUri == "/__pdf_page" -> return servePdfPageImage(session)
             rawUri == "/__3d" -> return serveWeb3DPage()
             rawUri == "/__3d_data.json" -> return serveWeb3DDataJson()
@@ -338,10 +344,24 @@ class HuanLuyenHttpServer(
                         """<span class="ext-badge $badgeCls">${escapeHtml(extLabel)}</span><span class="meta-dot">•</span><span class="meta-size">${formatFileSize(child.length())}</span>"""
                     }
 
+                    val isThumbable = !child.isDirectory && ext in setOf(
+                        "mp4", "mkv", "webm", "mov", "avi",
+                        "jpg", "jpeg", "png", "webp", "gif"
+                    )
+                    val leadingHtml = if (isThumbable) {
+                        val encThumbPath = URLEncoder.encode(childRel, StandardCharsets.UTF_8.name()).replace("+", "%20")
+                        val playBadge = if (itemType == "video") {
+                            """<span class="thumb-play"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>"""
+                        } else ""
+                        """<span class="thumb-wrap $iconClass"><img class="thumb-img" src="/__thumb?path=$encThumbPath" alt="" loading="lazy" onerror="this.parentElement.classList.add('thumb-err');this.remove();" /><span class="thumb-fallback">$iconSvg</span>$playBadge</span>"""
+                    } else {
+                        """<span class="icon $iconClass">$iconSvg</span>"""
+                    }
+
                     append(
                         """
                         <a class="item" href="$href" data-type="$itemType" data-fullname="$escapedFullName">
-                            <span class="icon $iconClass">$iconSvg</span>
+                            $leadingHtml
                             <span class="info">
                                 <span class="name">$escapedName</span>
                                 <span class="meta">$metaHtml</span>
@@ -847,6 +867,63 @@ class HuanLuyenHttpServer(
                     .icon-pdf { color: #F87171; background: rgba(239, 68, 68, 0.10); border-color: rgba(239, 68, 68, 0.24); }
                     .icon-doc { color: var(--primary); background: var(--primary-glow); border-color: rgba(16, 185, 129, 0.24); }
                     .icon-back { color: var(--text); }
+                    .thumb-wrap {
+                        position: relative;
+                        width: 64px;
+                        height: 44px;
+                        border-radius: 10px;
+                        overflow: hidden;
+                        background: var(--surface-2);
+                        border: 1px solid var(--border-hi);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-shrink: 0;
+                    }
+                    .thumb-img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                        display: block;
+                        position: relative;
+                        z-index: 2;
+                    }
+                    .thumb-fallback {
+                        position: absolute;
+                        inset: 0;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 1;
+                    }
+                    .thumb-play {
+                        position: absolute;
+                        right: 4px;
+                        bottom: 4px;
+                        width: 22px;
+                        height: 22px;
+                        border-radius: 999px;
+                        background: rgba(9, 14, 12, 0.78);
+                        color: #F2F7F4;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 3;
+                        border: 1px solid rgba(255,255,255,0.22);
+                    }
+                    .thumb-wrap.thumb-err .thumb-play { display: none; }
+                    main.grid-mode .thumb-wrap {
+                        width: 100%;
+                        height: auto;
+                        aspect-ratio: 16 / 9;
+                        border-radius: 10px;
+                    }
+                    main.grid-mode .thumb-play {
+                        width: 32px;
+                        height: 32px;
+                        right: 8px;
+                        bottom: 8px;
+                    }
                     .info {
                         display: flex;
                         flex-direction: column;
@@ -1386,6 +1463,71 @@ class HuanLuyenHttpServer(
         return newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", root.toString())
     }
 
+    private fun serveMediaThumb(session: IHTTPSession): Response {
+        val relPath = session.parms["path"]?.trim('/') ?: return notFoundResponse("thumb")
+        val targetFile = File(rootDir, relPath)
+        val canonicalRoot = runCatching { rootDir.canonicalPath }.getOrNull() ?: return notFoundResponse("thumb")
+        val canonicalTarget = runCatching { targetFile.canonicalPath }.getOrNull() ?: return notFoundResponse("thumb")
+        if (!canonicalTarget.startsWith(canonicalRoot) || !targetFile.exists() || !targetFile.isFile) {
+            return notFoundResponse("thumb")
+        }
+
+        val ext = targetFile.extension.lowercase(Locale.getDefault())
+        val isImage = ext in setOf("jpg", "jpeg", "png", "webp", "gif")
+        val isVideo = ext in setOf("mp4", "mkv", "webm", "mov", "avi")
+        if (!isImage && !isVideo) return notFoundResponse("thumb")
+
+        val cacheDir = File(context.cacheDir, "thumbs").apply { mkdirs() }
+        val keyBytes = MessageDigest.getInstance("MD5")
+            .digest("${canonicalTarget}_${targetFile.length()}_${targetFile.lastModified()}".toByteArray())
+        val keyHex = keyBytes.joinToString("") { "%02x".format(it) }
+        val thumbFile = File(cacheDir, "$keyHex.jpg")
+
+        if (thumbFile.exists() && thumbFile.length() > 0) {
+            return newChunkedResponse(Response.Status.OK, "image/jpeg", FileInputStream(thumbFile))
+        }
+
+        var bitmap: Bitmap? = null
+        try {
+            if (isImage) {
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(targetFile.absolutePath, opts)
+                var sample = 1
+                while (opts.outWidth / sample > 800) sample *= 2
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+                bitmap = BitmapFactory.decodeFile(targetFile.absolutePath, decodeOpts)
+            } else {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(targetFile.absolutePath)
+                    bitmap = retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        ?: retriever.getFrameAtTime(0L)
+                } finally {
+                    runCatching { retriever.release() }
+                }
+            }
+
+            val src = bitmap ?: return notFoundResponse("thumb")
+            val maxW = 420
+            val scaled = if (src.width > maxW && src.height > 0) {
+                val targetH = ((src.height.toFloat() / src.width) * maxW).toInt().coerceAtLeast(1)
+                Bitmap.createScaledBitmap(src, maxW, targetH, true)
+            } else {
+                src
+            }
+
+            FileOutputStream(thumbFile).use { fos ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 76, fos)
+            }
+            if (scaled !== src) scaled.recycle()
+            src.recycle()
+
+            return newChunkedResponse(Response.Status.OK, "image/jpeg", FileInputStream(thumbFile))
+        } catch (_: Exception) {
+            return notFoundResponse("thumb")
+        }
+    }
+
     private fun serveBdbpLogo(): Response {
         return try {
             val stream = context.resources.openRawResource(R.drawable.bdbp_logo)
@@ -1565,50 +1707,148 @@ class HuanLuyenHttpServer(
             <html lang="vi">
             <head>
                 <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>$title - Học Liệu Số BĐBP</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+                <meta name="color-scheme" content="dark light">
+                <title>$title - Huấn Luyện Số BĐBP</title>
                 <style>
-                    * { box-sizing: border-box; margin: 0; padding: 0; }
-                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #141b15; color: #f1f5f1; }
-                    .toolbar {
-                        position: sticky; top: 0; z-index: 20;
-                        background: #124116; border-bottom: 3px solid #FBC02D;
-                        padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
+                    :root {
+                        --bg: #090E0C; --surface-1: #111916; --surface-2: #17231E;
+                        --glass: rgba(9, 14, 12, 0.86); --text: #F2F7F4; --muted: #8FA398;
+                        --primary: #10B981; --primary-glow: rgba(16, 185, 129, 0.16); --gold: #FBC02D;
+                        --border: rgba(255, 255, 255, 0.08); --border-hi: rgba(255, 255, 255, 0.14);
+                        --grid-dot: rgba(16, 185, 129, 0.045);
+                        --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
                     }
-                    .title { font-size: 14px; font-weight: 700; flex: 1; min-width: 140px; word-break: break-word; }
-                    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-                    button, .dl-btn {
-                        background: #2E7D32; color: #fff; border: 1px solid #FBC02D;
-                        border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700;
-                        text-decoration: none; cursor: pointer;
+                    html[data-theme="light"] {
+                        --bg: #F4F6F5; --surface-1: #FFFFFF; --surface-2: #EBF0ED;
+                        --glass: rgba(244, 246, 245, 0.90); --text: #0F1714; --muted: #4C6055;
+                        --primary: #059669; --primary-glow: rgba(5, 150, 105, 0.12); --gold: #B45309;
+                        --border: rgba(15, 23, 20, 0.09); --border-hi: rgba(15, 23, 20, 0.15);
+                        --grid-dot: rgba(15, 23, 20, 0.04);
                     }
-                    button:disabled { opacity: 0.45; cursor: default; }
-                    .dl-btn { background: #FBC02D; color: #123d15; border-color: #FBC02D; }
-                    .page-info { font-size: 13px; font-weight: 700; color: #FBC02D; padding: 0 4px; }
-                    .viewer { padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+                    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+                    body {
+                        font-family: var(--font-sans); background-color: var(--bg);
+                        background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+                        background-size: 22px 22px; color: var(--text); min-height: 100vh;
+                    }
+                    header {
+                        position: sticky; top: 0; z-index: 30; height: 56px;
+                        background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+                        border-bottom: 1px solid var(--border);
+                    }
+                    .header-inner {
+                        max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 14px;
+                        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                    }
+                    .brand-row { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+                    .logo-img {
+                        width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+                        border: 1.5px solid var(--gold); flex-shrink: 0; background: #0E3B14;
+                    }
+                    .title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    .h-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+                    .theme-btn, .icon-btn, .dl-btn, .back-btn {
+                        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+                        height: 36px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+                        text-decoration: none; cursor: pointer; transition: transform 120ms ease;
+                    }
+                    .theme-btn:active, .icon-btn:active, .dl-btn:active, .back-btn:active { transform: scale(0.96); }
+                    .theme-btn, .icon-btn {
+                        background: var(--surface-1); color: var(--text);
+                        border: 1px solid var(--border-hi); padding: 0 10px;
+                    }
+                    .icon-btn:disabled { opacity: 0.4; cursor: default; }
+                    .back-btn {
+                        background: var(--primary-glow); color: var(--primary);
+                        border: 1px solid rgba(16, 185, 129, 0.35); padding: 0 11px;
+                    }
+                    .dl-btn {
+                        background: var(--primary); color: #052014; border: none; padding: 0 12px;
+                    }
+                    .subbar {
+                        position: sticky; top: 56px; z-index: 20;
+                        background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+                        border-bottom: 1px solid var(--border); padding: 8px 14px;
+                    }
+                    .subbar-inner {
+                        max-width: 1200px; margin: 0 auto; display: flex; align-items: center;
+                        justify-content: space-between; gap: 8px; flex-wrap: wrap;
+                    }
+                    .controls { display: flex; align-items: center; gap: 6px; }
+                    .page-info {
+                        font-family: var(--font-mono); font-size: 12.5px; font-weight: 700;
+                        color: var(--gold); padding: 0 6px;
+                    }
+                    .viewer { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
                     .page-img {
                         width: 100%; max-width: 960px; background: #ffffff;
-                        border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+                        border-radius: 12px; border: 1px solid var(--border-hi);
+                        box-shadow: 0 8px 28px rgba(0,0,0,0.35);
                     }
-                    .loading { padding: 30px; color: #a6b8a8; font-size: 14px; }
                 </style>
             </head>
             <body>
-                <div class="toolbar">
-                    <div class="title">📕 $title</div>
-                    <div class="controls">
-                        <button id="prevBtn" onclick="goPage(-1)">◀ Trước</button>
-                        <span class="page-info" id="pageInfo">1 / $pageCount</span>
-                        <button id="nextBtn" onclick="goPage(1)">Sau ▶</button>
-                        <button onclick="zoom(1.15)">＋</button>
-                        <button onclick="zoom(0.87)">－</button>
-                        <a class="dl-btn" href="$rawUrl" download>⬇ Tải PDF</a>
+                <header>
+                    <div class="header-inner">
+                        <div class="brand-row">
+                            <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
+                            <div class="title">$title</div>
+                        </div>
+                        <div class="h-actions">
+                            <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Chuyển Sáng/Tối"></button>
+                            <a class="back-btn" href="javascript:history.back()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                                <span>Quay lại</span>
+                            </a>
+                        </div>
+                    </div>
+                </header>
+                <div class="subbar">
+                    <div class="subbar-inner">
+                        <div class="controls">
+                            <button class="icon-btn" id="prevBtn" onclick="goPage(-1)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                                <span>Trước</span>
+                            </button>
+                            <span class="page-info" id="pageInfo">1 / $pageCount</span>
+                            <button class="icon-btn" id="nextBtn" onclick="goPage(1)">
+                                <span>Sau</span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            </button>
+                        </div>
+                        <div class="controls">
+                            <button class="icon-btn" onclick="zoom(0.87)" aria-label="Thu nhỏ">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                            </button>
+                            <button class="icon-btn" onclick="zoom(1.15)" aria-label="Phóng to">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                            </button>
+                            <a class="dl-btn" href="$rawUrl" download>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Tải PDF</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
                 <div class="viewer">
                     <img id="pdfImg" class="page-img" alt="Trang PDF" />
                 </div>
                 <script>
+                    (function () {
+                        var sunSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+                        var moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+                        function renderTheme(isLight) { var b = document.getElementById('themeBtn'); if (b) b.innerHTML = isLight ? moonSvg : sunSvg; }
+                        var saved = localStorage.getItem('bdbp_web_theme') || 'dark';
+                        if (saved === 'light') { document.documentElement.setAttribute('data-theme', 'light'); renderTheme(true); } else { renderTheme(false); }
+                        window.toggleTheme = function () {
+                            var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+                            if (isLight) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('bdbp_web_theme', 'dark'); renderTheme(false); }
+                            else { document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('bdbp_web_theme', 'light'); renderTheme(true); }
+                        };
+                    })();
+
                     var total = $pageCount;
                     var curr = 0;
                     var scalePct = 100;
@@ -1791,40 +2031,100 @@ class HuanLuyenHttpServer(
             <html lang="vi">
             <head>
                 <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>$title - Học Liệu Số BĐBP</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+                <meta name="color-scheme" content="dark light">
+                <title>$title - Huấn Luyện Số BĐBP</title>
                 <style>
-                    :root { --bg: #f4f6f4; --card: #ffffff; --text: #141d15; --border: #d5dfd6; }
-                    @media (prefers-color-scheme: dark) {
-                        :root { --bg: #0f1610; --card: #18221a; --text: #eef4ee; --border: #2c3d2f; }
+                    :root {
+                        --bg: #090E0C; --card: #111916; --surface-2: #17231E;
+                        --glass: rgba(9, 14, 12, 0.86); --text: #F2F7F4; --muted: #8FA398;
+                        --primary: #10B981; --primary-glow: rgba(16, 185, 129, 0.16); --gold: #FBC02D;
+                        --border: rgba(255, 255, 255, 0.08); --border-hi: rgba(255, 255, 255, 0.14);
+                        --grid-dot: rgba(16, 185, 129, 0.045);
                     }
-                    * { box-sizing: border-box; margin: 0; padding: 0; }
-                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-                    .toolbar {
-                        position: sticky; top: 0; z-index: 10;
-                        background: #124116; color: #fff; border-bottom: 3px solid #FBC02D;
-                        padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                    html[data-theme="light"] {
+                        --bg: #F4F6F5; --card: #FFFFFF; --surface-2: #EBF0ED;
+                        --glass: rgba(244, 246, 245, 0.90); --text: #0F1714; --muted: #4C6055;
+                        --primary: #059669; --primary-glow: rgba(5, 150, 105, 0.12); --gold: #B45309;
+                        --border: rgba(15, 23, 20, 0.09); --border-hi: rgba(15, 23, 20, 0.15);
+                        --grid-dot: rgba(15, 23, 20, 0.04);
                     }
-                    .title { font-size: 14px; font-weight: 700; word-break: break-word; }
-                    .dl-btn {
-                        background: #FBC02D; color: #123d15; border-radius: 8px;
-                        padding: 8px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+                    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+                    body {
+                        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                        background-color: var(--bg);
+                        background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+                        background-size: 22px 22px; color: var(--text); min-height: 100vh; padding-bottom: 32px;
                     }
+                    header {
+                        position: sticky; top: 0; z-index: 20; height: 56px;
+                        background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+                        border-bottom: 1px solid var(--border);
+                    }
+                    .header-inner {
+                        max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 14px;
+                        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                    }
+                    .brand-row { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+                    .logo-img {
+                        width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+                        border: 1.5px solid var(--gold); flex-shrink: 0; background: #0E3B14;
+                    }
+                    .title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    .h-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+                    .theme-btn, .dl-btn, .back-btn {
+                        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+                        height: 36px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+                        text-decoration: none; cursor: pointer; transition: transform 120ms ease;
+                    }
+                    .theme-btn:active, .dl-btn:active, .back-btn:active { transform: scale(0.96); }
+                    .theme-btn { background: var(--card); color: var(--text); border: 1px solid var(--border-hi); padding: 0 10px; }
+                    .back-btn { background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0 11px; }
+                    .dl-btn { background: var(--primary); color: #052014; padding: 0 12px; }
                     .doc {
-                        max-width: 860px; margin: 16px auto; background: var(--card);
-                        border: 1px solid var(--border); border-radius: 12px;
-                        padding: 20px; line-height: 1.65; font-size: ${if (isPreformatted) "14px" else "16px"};
+                        max-width: 900px; margin: 16px auto; background: var(--card);
+                        border: 1px solid var(--border); border-radius: 16px;
+                        padding: 20px; line-height: 1.68; font-size: ${if (isPreformatted) "14px" else "16px"};
                     }
                     .doc p { margin-bottom: 12px; }
                     .doc pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace; }
+                    @media (max-width: 600px) { .doc { margin: 12px; padding: 16px; } }
                 </style>
             </head>
             <body>
-                <div class="toolbar">
-                    <div class="title">📄 $title</div>
-                    <a class="dl-btn" href="$rawUrl" download>⬇ Tải tệp gốc</a>
-                </div>
+                <header>
+                    <div class="header-inner">
+                        <div class="brand-row">
+                            <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
+                            <div class="title">$title</div>
+                        </div>
+                        <div class="h-actions">
+                            <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Chuyển Sáng/Tối"></button>
+                            <a class="dl-btn" href="$rawUrl" download>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Tải</span>
+                            </a>
+                            <a class="back-btn" href="javascript:history.back()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            </a>
+                        </div>
+                    </div>
+                </header>
                 <article class="doc">$bodyContent</article>
+                <script>
+                    (function () {
+                        var sunSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+                        var moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+                        function renderTheme(isLight) { var b = document.getElementById('themeBtn'); if (b) b.innerHTML = isLight ? moonSvg : sunSvg; }
+                        var saved = localStorage.getItem('bdbp_web_theme') || 'dark';
+                        if (saved === 'light') { document.documentElement.setAttribute('data-theme', 'light'); renderTheme(true); } else { renderTheme(false); }
+                        window.toggleTheme = function () {
+                            var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+                            if (isLight) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('bdbp_web_theme', 'dark'); renderTheme(false); }
+                            else { document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('bdbp_web_theme', 'light'); renderTheme(true); }
+                        };
+                    })();
+                </script>
             </body>
             </html>
         """.trimIndent()
@@ -1943,7 +2243,7 @@ class HuanLuyenHttpServer(
     ): Response {
         val mediaSrc = NetworkUtils.buildFileUrl("", relativePath, false) + "?raw=1"
         val title = escapeHtml(mediaFile.name)
-        val icon = if (isVideo) "🎬" else "🎵"
+        val audioSvg = """<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>"""
         val playerTag = if (isVideo) {
             """<video controls autoplay playsinline preload="metadata" src="$mediaSrc"></video>"""
         } else {
@@ -1955,49 +2255,110 @@ class HuanLuyenHttpServer(
             <html lang="vi">
             <head>
                 <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>$title - Học Liệu Số BĐBP</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+                <meta name="color-scheme" content="dark light">
+                <title>$title - Huấn Luyện Số BĐBP</title>
                 <style>
-                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    :root {
+                        --bg: #090E0C; --card: #111916; --surface-2: #17231E;
+                        --glass: rgba(9, 14, 12, 0.86); --text: #F2F7F4; --muted: #8FA398;
+                        --primary: #10B981; --primary-glow: rgba(16, 185, 129, 0.16); --gold: #FBC02D;
+                        --border: rgba(255, 255, 255, 0.08); --border-hi: rgba(255, 255, 255, 0.14);
+                        --grid-dot: rgba(16, 185, 129, 0.045);
+                    }
+                    html[data-theme="light"] {
+                        --bg: #F4F6F5; --card: #FFFFFF; --surface-2: #EBF0ED;
+                        --glass: rgba(244, 246, 245, 0.90); --text: #0F1714; --muted: #4C6055;
+                        --primary: #059669; --primary-glow: rgba(5, 150, 105, 0.12); --gold: #B45309;
+                        --border: rgba(15, 23, 20, 0.09); --border-hi: rgba(15, 23, 20, 0.15);
+                        --grid-dot: rgba(15, 23, 20, 0.04);
+                    }
+                    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
                     body {
-                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                        background: #0f1610; color: #f1f5f1; min-height: 100vh;
+                        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                        background-color: var(--bg);
+                        background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+                        background-size: 22px 22px; color: var(--text); min-height: 100vh;
                         display: flex; flex-direction: column;
                     }
-                    .toolbar {
-                        background: #124116; border-bottom: 3px solid #FBC02D;
-                        padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                    header {
+                        position: sticky; top: 0; z-index: 20; height: 56px;
+                        background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+                        border-bottom: 1px solid var(--border);
                     }
-                    .title { font-size: 14px; font-weight: 700; word-break: break-word; }
-                    .dl-btn {
-                        background: #FBC02D; color: #123d15; border-radius: 8px;
-                        padding: 8px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+                    .header-inner {
+                        max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 14px;
+                        display: flex; align-items: center; justify-content: space-between; gap: 10px;
                     }
+                    .brand-row { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+                    .logo-img {
+                        width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+                        border: 1.5px solid var(--gold); flex-shrink: 0; background: #0E3B14;
+                    }
+                    .title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    .h-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+                    .theme-btn, .dl-btn, .back-btn {
+                        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+                        height: 36px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+                        text-decoration: none; cursor: pointer; transition: transform 120ms ease;
+                    }
+                    .theme-btn:active, .dl-btn:active, .back-btn:active { transform: scale(0.96); }
+                    .theme-btn { background: var(--card); color: var(--text); border: 1px solid var(--border-hi); padding: 0 10px; }
+                    .back-btn { background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0 11px; }
+                    .dl-btn { background: var(--primary); color: #052014; padding: 0 12px; }
                     .stage {
                         flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-                        padding: 16px; gap: 16px;
+                        padding: 16px; gap: 16px; max-width: 1200px; width: 100%; margin: 0 auto;
                     }
                     video {
-                        width: 100%; max-width: 960px; max-height: 78vh;
-                        border-radius: 12px; background: #000; box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+                        width: 100%; max-width: 980px; max-height: 78vh;
+                        border-radius: 16px; background: #000; border: 1px solid var(--border-hi);
+                        box-shadow: 0 10px 30px rgba(0,0,0,0.45);
                     }
                     .audio-card {
-                        width: 100%; max-width: 520px; background: #18221a;
-                        border: 2px solid #2E7D32; border-radius: 16px; padding: 24px 20px;
-                        text-align: center; display: flex; flex-direction: column; gap: 16px;
+                        width: 100%; max-width: 520px; background: var(--card);
+                        border: 1px solid var(--border-hi); border-radius: 18px; padding: 26px 20px;
+                        text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px;
                     }
-                    .audio-icon { font-size: 56px; }
                     audio { width: 100%; }
                 </style>
             </head>
             <body>
-                <div class="toolbar">
-                    <div class="title">$icon $title</div>
-                    <a class="dl-btn" href="$mediaSrc" download>⬇ Tải về</a>
-                </div>
+                <header>
+                    <div class="header-inner">
+                        <div class="brand-row">
+                            <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
+                            <div class="title">$title</div>
+                        </div>
+                        <div class="h-actions">
+                            <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Chuyển Sáng/Tối"></button>
+                            <a class="dl-btn" href="$mediaSrc" download>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Tải</span>
+                            </a>
+                            <a class="back-btn" href="javascript:history.back()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            </a>
+                        </div>
+                    </div>
+                </header>
                 <div class="stage">
-                    ${if (isVideo) playerTag else """<div class="audio-card"><div class="audio-icon">🎵</div><div style="font-weight:700">$title</div>$playerTag</div>"""}
+                    ${if (isVideo) playerTag else """<div class="audio-card">$audioSvg<div style="font-weight:800;font-size:15px">$title</div>$playerTag</div>"""}
                 </div>
+                <script>
+                    (function () {
+                        var sunSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+                        var moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+                        function renderTheme(isLight) { var b = document.getElementById('themeBtn'); if (b) b.innerHTML = isLight ? moonSvg : sunSvg; }
+                        var saved = localStorage.getItem('bdbp_web_theme') || 'dark';
+                        if (saved === 'light') { document.documentElement.setAttribute('data-theme', 'light'); renderTheme(true); } else { renderTheme(false); }
+                        window.toggleTheme = function () {
+                            var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+                            if (isLight) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('bdbp_web_theme', 'dark'); renderTheme(false); }
+                            else { document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('bdbp_web_theme', 'light'); renderTheme(true); }
+                        };
+                    })();
+                </script>
             </body>
             </html>
         """.trimIndent()

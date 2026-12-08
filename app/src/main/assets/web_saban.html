@@ -2,46 +2,93 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#090E0C">
 <title>Sa Bàn Chiến Thuật Số - BĐBP</title>
 <style>
   :root {
-    --green-dark: #070B09;
+    --bg: #090E0C;
+    --surface-1: #111916;
+    --surface-2: #17231E;
+    --glass: rgba(9, 14, 12, 0.86);
+    --text: #F2F7F4;
+    --muted: #8FA398;
     --green: #10B981;
+    --green-glow: rgba(16, 185, 129, 0.16);
     --green-light: #059669;
     --yellow: #FBC02D;
     --red: #EF4444;
     --blue: #38BDF8;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(255, 255, 255, 0.14);
+    --grid-dot: rgba(16, 185, 129, 0.045);
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-  body { background: #070B09; color: #F4F7F5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  html[data-theme="light"] {
+    --bg: #F4F6F5;
+    --surface-1: #FFFFFF;
+    --surface-2: #EBF0ED;
+    --glass: rgba(244, 246, 245, 0.90);
+    --text: #0F1714;
+    --muted: #4C6055;
+    --green: #059669;
+    --green-glow: rgba(5, 150, 105, 0.12);
+    --yellow: #B45309;
+    --red: #DC2626;
+    --border: rgba(15, 23, 20, 0.09);
+    --border-hi: rgba(15, 23, 20, 0.15);
+    --grid-dot: rgba(15, 23, 20, 0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  }
   header {
-    background: rgba(11, 18, 14, 0.92); color: #F4F7F5; padding: 11px 14px;
+    background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: var(--text); height: 56px;
+    border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 30;
+  }
+  .header-inner {
+    max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 14px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    border-bottom: 1px solid rgba(255,255,255,.16); flex-shrink: 0;
   }
-  .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
   .logo-img {
-    width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
-    border: 2px solid var(--yellow); flex-shrink: 0; background: #0E3B14;
+    width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+    border: 1.5px solid var(--yellow); flex-shrink: 0; background: #0E3B14;
   }
-  .h-title { font-weight: 800; font-size: 14.5px; letter-spacing: .3px; }
-  .h-sub { font-size: 11.5px; color: var(--yellow); margin-top: 1px; font-weight: 600; }
+  .h-title { font-weight: 800; font-size: 14.5px; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-sub { font-size: 11px; color: var(--yellow); margin-top: 1px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
+  .theme-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--surface-1); color: var(--text); border: 1px solid var(--border-hi);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform 120ms ease;
+  }
+  .theme-btn:active { transform: scale(0.95); }
   .btn-back {
-    background: rgba(16, 185, 129, 0.18); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 999px;
-    padding: 7px 13px; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: none;
-    white-space: nowrap; flex-shrink: 0;
+    background: var(--green-glow); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 10px; height: 36px; padding: 0 11px; font-weight: 700; font-size: 12.5px;
+    cursor: pointer; text-decoration: none; white-space: nowrap; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 4px; transition: transform 120ms ease;
   }
-  #listView { flex: 1; overflow-y: auto; padding: 14px; max-width: 820px; width: 100%; margin: 0 auto; }
+  .btn-back:active { transform: scale(0.96); }
+  #listView { flex: 1; overflow-y: auto; padding: 14px 16px 86px; max-width: 1200px; width: 100%; margin: 0 auto; }
   .scn-card {
-    background: #101915; border-radius: 18px; padding: 15px 16px; margin-bottom: 11px;
-    border: 1px solid rgba(255,255,255,.10); border-left: 4px solid #10B981;
+    background: var(--surface-1); border-radius: 16px; padding: 15px 16px; margin-bottom: 11px;
+    border: 1px solid var(--border); border-left: 4px solid var(--green);
     cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    min-height: 64px; transition: transform 120ms ease, border-color 120ms ease;
   }
-  .scn-card:active { background: #17241E; }
-  .scn-name { font-weight: 700; font-size: 15px; color: #F4F7F5; }
-  .scn-meta { font-size: 12px; color: #98A99F; margin-top: 4px; }
+  .scn-card:hover { border-color: rgba(16, 185, 129, 0.45); }
+  .scn-card:active { transform: scale(0.97); }
+  .scn-name { font-weight: 700; font-size: 15px; color: var(--text); }
+  .scn-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
   #playerView { flex: 1; display: none; flex-direction: column; overflow: hidden; }
   .canvas-wrap { position: relative; flex: 1; background: #102016; overflow: hidden; touch-action: none; }
   canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -57,39 +104,81 @@
     border: 1px solid rgba(16, 185, 129, 0.5); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
   .practice-pill.active { background: rgba(251, 192, 45, 0.22); color: #FBC02D; border-color: #FBC02D; }
-  .bottom-bar { background: #0F1613; padding: 10px 12px; border-top: 1px solid rgba(255,255,255,.12); flex-shrink: 0; }
+  .bottom-bar { background: var(--surface-1); padding: 10px 12px; border-top: 1px solid var(--border-hi); flex-shrink: 0; }
   .controls-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
   .btn-play {
-    background: #10B981; color: #052014; border: none; border-radius: 999px;
+    background: var(--green); color: #052014; border: none; border-radius: 999px;
     padding: 7px 14px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap;
   }
   .btn-play.playing { background: var(--red); color: #fff; }
   .chip {
-    background: #17241E; color: #F4F7F5; border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi); border-radius: 999px;
     padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
-  .chip.active { background: rgba(16, 185, 129, 0.22); color: #10B981; border-color: rgba(16, 185, 129, 0.55); }
+  .chip.active { background: var(--green-glow); color: var(--green); border-color: rgba(16, 185, 129, 0.55); }
   .narration-box {
-    background: #17241E; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.45; color: #E2ECE6;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.45; color: var(--text);
   }
   .narration-title { font-weight: 700; color: var(--yellow); margin-bottom: 2px; }
+  .bottom-nav { display: none; }
+  @media (max-width: 767px) {
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-hi);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bnav-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      text-decoration: none; color: var(--muted); font-size: 10.5px; font-weight: 700;
+      padding: 5px 4px; border-radius: 10px; transition: transform 120ms ease;
+    }
+    .bnav-item.active { color: var(--green); }
+    .bnav-item:active { transform: scale(0.95); }
+  }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand-row">
-    <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
-    <div style="min-width:0">
-      <div class="h-title" id="hdrTitle">SA BÀN CHIẾN THUẬT SỐ - BĐBP</div>
-      <div class="h-sub" id="hdrSub">Chọn phương án tác chiến để xem mô phỏng</div>
+  <div class="header-inner">
+    <div class="brand-row">
+      <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
+      <div style="min-width:0">
+        <div class="h-title" id="hdrTitle">SA BÀN CHIẾN THUẬT SỐ - BĐBP</div>
+        <div class="h-sub" id="hdrSub">Chọn phương án tác chiến để xem mô phỏng</div>
+      </div>
+    </div>
+    <div class="h-actions">
+      <span class="status-dot"></span>
+      <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Chuyển Sáng/Tối"></button>
+      <a href="/" class="btn-back" id="btnBack" onclick="return handleBack(event)">← Trang chủ</a>
     </div>
   </div>
-  <a href="/" class="btn-back" id="btnBack" onclick="return handleBack(event)">← Trang chủ</a>
 </header>
 
 <div id="listView">
   <div id="scnList">Đang tải danh sách phương án...</div>
 </div>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="Điều hướng nhanh">
+  <a class="bnav-item" href="/">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+    <span>Học liệu</span>
+  </a>
+  <a class="bnav-item" href="/__3d">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+    <span>Vũ khí 3D</span>
+  </a>
+  <a class="bnav-item active" href="/__saban">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+    <span>Sa bàn</span>
+  </a>
+  <a class="bnav-item" href="/__chambia">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+    <span>Chấm bia</span>
+  </a>
+</nav>
 
 <div id="playerView">
   <div class="canvas-wrap" id="canvasWrap">
@@ -117,6 +206,18 @@
 </div>
 
 <script>
+(function () {
+  var sunSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  var moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  function renderTheme(isLight) { var b = document.getElementById('themeBtn'); if (b) b.innerHTML = isLight ? moonSvg : sunSvg; }
+  var saved = localStorage.getItem('bdbp_web_theme') || 'dark';
+  if (saved === 'light') { document.documentElement.setAttribute('data-theme', 'light'); renderTheme(true); } else { renderTheme(false); }
+  window.toggleTheme = function () {
+    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('bdbp_web_theme', 'dark'); renderTheme(false); }
+    else { document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('bdbp_web_theme', 'light'); renderTheme(true); }
+  };
+})();
 const WORLD_W = 1600, WORLD_H = 1000;
 let scenarios = [];
 let currentScn = null;
@@ -172,6 +273,8 @@ function openScenario(idx) {
   }
   document.getElementById('listView').style.display = 'none';
   document.getElementById('playerView').style.display = 'flex';
+  const bnav = document.getElementById('bottomNav');
+  if (bnav) bnav.style.display = 'none';
   document.getElementById('hdrTitle').innerText = currentScn.name;
   document.getElementById('hdrSub').innerText = 'Rộng thực tế: ' + Math.round(currentScn.mapRealWidthMeters || 2000) + ' m';
   document.getElementById('btnBack').innerText = '← Danh sách';
@@ -188,6 +291,8 @@ function handleBack(e) {
     currentScn = null;
     document.getElementById('playerView').style.display = 'none';
     document.getElementById('listView').style.display = 'block';
+    const bnav = document.getElementById('bottomNav');
+    if (bnav) bnav.style.display = '';
     document.getElementById('hdrTitle').innerText = 'SA BÀN CHIẾN THUẬT SỐ - BĐBP';
     document.getElementById('hdrSub').innerText = 'Chọn phương án tác chiến để xem mô phỏng';
     document.getElementById('btnBack').innerText = '← Trang chủ';

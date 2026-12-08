@@ -1,6 +1,6 @@
 {
-  "version": "1.3.0",
-  "buildNumber": 15,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.3.0/HuanLuyenSoBDBP-v1.3.0.apk",
-  "releaseNotes": "Nâng cấp giao diện Web v1.3.0: (1) Tactical Dark/Light Mode chuẩn 100% offline với icon SVG nét mảnh; (2) Tối ưu Mobile (3 thẻ phân hệ lướt ngang, Bottom Navigation Bar 4 mục, tìm kiếm & lọc bám đỉnh); (3) Tối ưu Desktop 1200px (3 cột watermark, chuyển đổi chế độ Lưới/Danh sách); (4) Sắp xếp tự nhiên 1, 2, 3... 10, tách badge đuôi tệp và thanh Breadcrumb."
+  "version": "1.3.1",
+  "buildNumber": 16,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.3.1/HuanLuyenSoBDBP-v1.3.1.apk",
+  "releaseNotes": "Nâng cấp v1.3.1: (1) Đồng bộ toàn bộ giao diện Tactical Dark/Light, Header 56px, nút đổi Sáng/Tối & Bottom Navigation Bar cho tất cả trang bên trong (Vũ khí 3D, Sa bàn số, Chấm bia, Trình xem PDF/Word/Video/Nhạc); (2) Hiển thị ảnh thu nhỏ (thumbnail dạng album) cho Video và Hình ảnh ngay trong chế độ Lưới & Danh sách (tự động cache siêu nhanh)."
 }
