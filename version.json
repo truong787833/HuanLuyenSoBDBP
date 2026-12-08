@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "buildNumber": 22,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.4.0/HuanLuyenSoBDBP-v1.4.0.apk",
-  "releaseNotes": "Nâng cấp v1.4.0: Tích hợp chế độ Web Online (4G - không cần chia sẻ Wi-Fi) song song với chế độ Offline: (1) Nút Đồng bộ dữ liệu (Sa bàn, Chấm bia, Vũ khí 3D, Tài liệu) lên Supabase ngay trên tab Điều khiển; (2) Hỗ trợ khóa Web Online bằng Mã lớp học (Passcode) do Admin đặt; (3) Copy Link 4G & Mã QR 4G gửi chiến sĩ truy cập từ xa."
+  "version": "1.4.1",
+  "buildNumber": 23,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.4.1/HuanLuyenSoBDBP-v1.4.1.apk",
+  "releaseNotes": "Cập nhật v1.4.1: Gắn sẵn cấu hình Supabase Project (HuanLuyenSoBDBP) vào cả App Admin lẫn Web Online — sau khi cập nhật OTA chỉ cần bấm thẳng ĐỒNG BỘ DỮ LIỆU LÊN WEB ONLINE (không cần nhập tay URL/Key)."
 }

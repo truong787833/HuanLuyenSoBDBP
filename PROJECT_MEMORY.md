@@ -75,3 +75,5 @@
   1. `docs/` (`index.html`, `3d.html`, `saban.html`, `chambia.html`, `js/supabase_client.js`, `assets/`): Web tĩnh trên GitHub Pages đọc dữ liệu từ Supabase kèm màn hình khóa **Mã lớp học (SHA-256)** do Admin đặt.
   2. `supabase_setup.sql`: script tạo bảng `huanluyen_sync_state` và bucket `huanluyen-assets`.
   3. `OnlineSyncManager.kt` + `MainViewModel.kt` + `DashboardScreen.kt` + `MainActivity.kt`: cấu hình Supabase URL/Key/Mã lớp học, nút **Đồng bộ dữ liệu lên Web Online**, nút **Copy Link 4G** & **Mã QR 4G**.
+
+- **2026-12-08 (v1.4.1 - Build 23):** Tạo xong project Supabase `HuanLuyenSoBDBP` (`sxwehlskiviuafkptaea`), chạy `supabase_setup.sql`, và gắn sẵn `DEFAULT_SB_URL` + `DEFAULT_SB_KEY` vào cả `docs/js/supabase_client.js` lẫn `OnlineSyncManager.kt` để đồng bộ 1 chạm.

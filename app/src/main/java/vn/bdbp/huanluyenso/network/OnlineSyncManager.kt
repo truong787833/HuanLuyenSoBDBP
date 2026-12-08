@@ -28,14 +28,18 @@ data class OnlineSyncConfig(
 object OnlineSyncManager {
 
     const val ONLINE_WEB_BASE = "https://truong787833.github.io/HuanLuyenSoBDBP/"
+    private const val DEFAULT_SB_URL = "https://sxwehlskiviuafkptaea.supabase.co"
+    private const val DEFAULT_SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4d2VobHNraXZpdWFma3B0YWVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjA1NzgsImV4cCI6MjExMjI5NjU3OH0._BdzWpJkksLm4kVr7jlJ1Lr9n-FbBkFp6pFU_auNGZc"
     private const val PREFS = "bdbp_online_sync_prefs"
     private const val BUCKET = "huanluyen-assets"
 
     fun loadConfig(context: Context): OnlineSyncConfig {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val savedUrl = p.getString("sb_url", "").orEmpty().ifBlank { DEFAULT_SB_URL }
+        val savedKey = p.getString("sb_key", "").orEmpty().ifBlank { DEFAULT_SB_KEY }
         return OnlineSyncConfig(
-            supabaseUrl = p.getString("sb_url", "").orEmpty(),
-            supabaseKey = p.getString("sb_key", "").orEmpty(),
+            supabaseUrl = savedUrl,
+            supabaseKey = savedKey,
             passcode = p.getString("passcode", "").orEmpty(),
             includeGlb = p.getBoolean("inc_glb", false),
             includeLibraryDocs = p.getBoolean("inc_lib", false)

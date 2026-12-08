@@ -2,8 +2,8 @@
   "use strict";
 
   // Có thể điền sẵn URL & Anon Key mặc định hoặc truyền qua link ?u=...&k=... từ App Admin
-  var DEFAULT_SB_URL = "";
-  var DEFAULT_SB_KEY = "";
+  var DEFAULT_SB_URL = "https://sxwehlskiviuafkptaea.supabase.co";
+  var DEFAULT_SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4d2VobHNraXZpdWFma3B0YWVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjA1NzgsImV4cCI6MjExMjI5NjU3OH0._BdzWpJkksLm4kVr7jlJ1Lr9n-FbBkFp6pFU_auNGZc";
 
   function getConfig() {
     var params = new URLSearchParams(window.location.search);
