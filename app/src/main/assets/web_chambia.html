@@ -304,7 +304,9 @@ function renderActiveTarget() {
     tabsEl.innerHTML = targets.map((t, i) => {
       const active = i === currentTargetIdx;
       const st = active ? 'background:var(--primary);color:#052014;border-color:var(--primary);' : 'background:var(--surface-1);color:var(--text);border-color:var(--border-hi);';
-      return `<button onclick="selectTargetTab(${i})" style="padding:7px 12px;border-radius:10px;border:1px solid;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;${st}">${i + 1}. ${esc(t.targetShort)} (${t.totalScore}đ)</button>`;
+      const isSil = t.targetType !== 'BIA_K54';
+      const lbl = isSil ? `${t.hitCount || 0}/${t.plannedShots || 0} trúng` : `${t.totalScore}đ`;
+      return `<button onclick="selectTargetTab(${i})" style="padding:7px 12px;border-radius:10px;border:1px solid;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;${st}">${i + 1}. ${esc(t.targetShort)} (${lbl})</button>`;
     }).join('');
   } else {
     tabsEl.style.display = 'none';
@@ -312,7 +314,11 @@ function renderActiveTarget() {
   }
 
   const activeT = targets[currentTargetIdx] || currentSes;
-  document.getElementById('dShots').innerText = `${activeT.targetShort} • Từng phát: ` + (activeT.shots || []).map((b, i) => `V${i+1}:${b.score}đ`).join('  •  ');
+  const isSil = activeT.targetType !== 'BIA_K54';
+  document.getElementById('dShots').innerText = `${activeT.targetShort} • Từng phát: ` + (activeT.shots || []).map((b, i) => {
+    const r = isSil ? (b.score > 0 ? 'Trúng' : 'Trượt') : `${b.score}đ`;
+    return `V${i+1}:${r}`;
+  }).join('  •  ');
 
   const d = activeT.diagnosis;
   if (d) {

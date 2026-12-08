@@ -549,8 +549,8 @@ private fun ScoringScreen(
         ) {
             uiState.targetEntries.forEachIndexed { idx, rec ->
                 val isSelected = idx == uiState.activeTargetIndex
-                val statText = if (uiState.scoringMode == ScoringMode.HIT_COUNT) {
-                    "${rec.hitCount}/${rec.plannedShots}"
+                val statText = if (rec.targetType.isSilhouetteTarget || uiState.scoringMode == ScoringMode.HIT_COUNT) {
+                    "${rec.hitCount}/${rec.plannedShots} trúng"
                 } else {
                     "${rec.totalScore}đ"
                 }
@@ -823,6 +823,7 @@ private fun ScoringScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val allSil = uiState.targetEntries.all { it.targetType.isSilhouetteTarget }
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -830,9 +831,15 @@ private fun ScoringScreen(
                             .padding(vertical = 8.dp, horizontal = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("TỔNG ĐIỂM", fontSize = 10.sp, color = Color(0xFF546E5A), fontWeight = FontWeight.Bold)
                         Text(
-                            text = "${uiState.totalScore}/${uiState.maxScore}",
+                            text = if (allSil) "ĐIỂM CHẠM (TRÚNG)" else "TỔNG ĐIỂM",
+                            fontSize = 10.sp,
+                            color = Color(0xFF546E5A),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (allSil) "${uiState.totalHitCount}/${uiState.totalPlannedShots}" else "${uiState.totalScore}/${uiState.maxScore}",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = MilitaryGreenDark
@@ -904,7 +911,8 @@ private fun ScoringScreen(
                     Text(
                         text = "Bài bắn ${uiState.targetEntries.size} bia (${uiState.totalHitCount}/${uiState.totalPlannedShots} trúng): " +
                             uiState.targetEntries.mapIndexed { idx, rec ->
-                                "${idx + 1}.${rec.targetType.shortName}:${rec.totalScore}đ"
+                                val tag = if (rec.targetType.isSilhouetteTarget) "${rec.hitCount} trúng" else "${rec.totalScore}đ"
+                                "${idx + 1}.${rec.targetType.shortName}:$tag"
                             }.joinToString(" • "),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -914,7 +922,14 @@ private fun ScoringScreen(
                 if (uiState.currentShots.isNotEmpty()) {
                     Text(
                         text = "Bia đang xem (${uiState.targetType.shortName}): " +
-                            uiState.currentShots.mapIndexed { i, b -> "V${i + 1}:${b.score}đ" }.joinToString("  •  "),
+                            uiState.currentShots.mapIndexed { i, b ->
+                                val res = if (uiState.targetType.isSilhouetteTarget) {
+                                    if (b.score > 0) "Trúng" else "Trượt"
+                                } else {
+                                    "${b.score}đ"
+                                }
+                                "V${i + 1}:$res"
+                            }.joinToString("  •  "),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF37474F)

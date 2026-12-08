@@ -47,6 +47,50 @@ object ShootingAnalyzer {
         }
     }
 
+    fun isHitInSilhouette(targetType: TargetType, x: Float, y: Float): Boolean {
+        val rect = getTargetImageRect(targetType)
+        if (x !in rect.left..(rect.left + rect.width) || y !in rect.top..(rect.top + rect.height)) {
+            return false
+        }
+        val u = (x - rect.left) / rect.width
+        val v = (y - rect.top) / rect.height
+        return when (targetType) {
+            TargetType.BIA_6 -> {
+                val inHead = u in 0.24f..0.76f && v in 0.02f..0.32f
+                val inTorso = u in 0.03f..0.97f && v in 0.30f..0.98f
+                inHead || inTorso
+            }
+            TargetType.BIA_7B -> {
+                val inHead = u in 0.25f..0.75f && v in 0.02f..0.28f
+                val inTorso = u in 0.04f..0.96f && v in 0.26f..0.98f
+                inHead || inTorso
+            }
+            TargetType.BIA_7C -> {
+                val inHead = u in 0.24f..0.76f && v in 0.02f..0.28f
+                val inTorso = u in 0.04f..0.96f && v in 0.26f..0.98f
+                inHead || inTorso
+            }
+            TargetType.BIA_8_DAU -> {
+                val inHead = u in 0.22f..0.76f && v in 0.01f..0.18f
+                val inTorso = u in 0.04f..0.96f && v in 0.16f..0.68f
+                val inLegs = u in 0.14f..0.86f && v in 0.66f..0.97f
+                inHead || inTorso || inLegs
+            }
+            TargetType.BIA_8C -> {
+                val inHead = u in 0.25f..0.76f && v in 0.02f..0.22f
+                val inTorso = u in 0.04f..0.96f && v in 0.20f..0.68f
+                val inLegs = u in 0.20f..0.82f && v in 0.66f..0.96f
+                inHead || inTorso || inLegs
+            }
+            TargetType.BIA_10 -> {
+                val inLeftFig = u in 0.06f..0.46f && v in 0.24f..0.97f
+                val inRightFig = u in 0.52f..0.96f && v in 0.22f..0.97f
+                inLeftFig || inRightFig
+            }
+            TargetType.BIA_K54 -> true
+        }
+    }
+
     fun scoreShot(targetType: TargetType, x: Float, y: Float): Int {
         val dx = x - targetType.bullseyeX
         val dy = y - targetType.bullseyeY
@@ -58,28 +102,7 @@ object ShootingAnalyzer {
                 val ring = 10 - (r / ringWidth).toInt()
                 if (r <= ringWidth * 10f) ring.coerceIn(1, 10) else 0
             }
-            else -> {
-                val rect = getTargetImageRect(targetType)
-                if (x !in rect.left..(rect.left + rect.width) || y !in rect.top..(rect.top + rect.height)) {
-                    return 0
-                }
-                val distCm = r * cmPerWorldUnit(targetType)
-                val effectiveDistCm = if (targetType == TargetType.BIA_10) {
-                    // Bia 10 có 2 mục tiêu (trái & phải)
-                    val rLeft = hypot(x - 320f, y - 550f) * cmPerWorldUnit(targetType)
-                    min(distCm, rLeft)
-                } else {
-                    distCm
-                }
-                when {
-                    effectiveDistCm <= 5f -> 10
-                    effectiveDistCm <= 10f -> 9
-                    effectiveDistCm <= 15f -> 8
-                    effectiveDistCm <= 22f -> 7
-                    effectiveDistCm <= 32f -> 6
-                    else -> 5
-                }
-            }
+            else -> if (isHitInSilhouette(targetType, x, y)) 1 else 0
         }
     }
 
@@ -99,11 +122,19 @@ object ShootingAnalyzer {
         scoringMode: ScoringMode
     ): ShootingGrade {
         if (targets.isEmpty()) return ShootingGrade.KHONG_DAT
-        return when (scoringMode) {
+        val allSilhouette = targets.all { it.targetType.isSilhouetteTarget }
+        val effectiveMode = if (allSilhouette) ScoringMode.HIT_COUNT else scoringMode
+        return when (effectiveMode) {
             ScoringMode.TOTAL_SCORE -> {
                 val totalScore = targets.sumOf { it.totalScore }
-                val totalPlanned = targets.sumOf { it.plannedShots.coerceAtLeast(1) }
-                evaluateGrade(totalScore, totalPlanned)
+                val totalMax = targets.sumOf { it.maxScore }.toFloat().coerceAtLeast(1f)
+                val ratio = totalScore / totalMax
+                when {
+                    ratio >= 0.83f -> ShootingGrade.GIOI
+                    ratio >= 0.66f -> ShootingGrade.KHA
+                    ratio >= 0.50f -> ShootingGrade.DAT
+                    else -> ShootingGrade.KHONG_DAT
+                }
             }
             ScoringMode.HIT_COUNT -> {
                 // Đếm số bia có ít nhất 1 viên trúng (chạm bia)

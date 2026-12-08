@@ -214,11 +214,31 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { state ->
             val idx = state.activeTargetIndex.coerceIn(0, state.targetEntries.lastIndex)
             val active = state.targetEntries[idx]
-            val rescored = active.shots.map { h ->
-                h.copy(score = ShootingAnalyzer.scoreShot(type, h.x, h.y))
+            if (active.targetType == type) return@update state
+
+            // Nếu bia hiện tại đã có vết đạn: giữ nguyên bia đó, chuyển sang bia đã có hoặc thêm bia mới
+            if (active.shots.isNotEmpty()) {
+                val existingIdx = state.targetEntries.indexOfFirst { it.targetType == type }
+                return@update if (existingIdx >= 0) {
+                    recomputeState(state.copy(activeTargetIndex = existingIdx))
+                } else {
+                    val newEntries = state.targetEntries + TargetRoundRecord(
+                        targetType = type,
+                        plannedShots = active.plannedShots,
+                        shots = emptyList()
+                    )
+                    recomputeState(
+                        state.copy(
+                            targetEntries = newEntries,
+                            activeTargetIndex = newEntries.lastIndex
+                        )
+                    )
+                }
             }
+
+            // Nếu bia hiện tại chưa bắn viên nào: đổi loại bia của ô hiện tại
             val updatedEntries = state.targetEntries.toMutableList().apply {
-                this[idx] = active.copy(targetType = type, shots = rescored)
+                this[idx] = active.copy(targetType = type, shots = emptyList())
             }
             recomputeState(state.copy(targetEntries = updatedEntries))
         }

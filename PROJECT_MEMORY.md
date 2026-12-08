@@ -63,3 +63,8 @@
   2. Hỗ trợ 2 chế độ xếp loại (`ScoringMode`): **Theo tổng điểm** và **Theo điểm chạm (trúng bia)** tính chung toàn bài bắn.
   3. Xóa sạch vòng tròn tâm màu vàng và chấm vàng trên tất cả các bia trong `TargetRenderer.kt`.
   4. Đồng bộ tab chuyển từng bia lên trang web `/__chambia`.
+
+- **2026-12-08 (v1.3.5 - Build 20):**
+  1. `TargetModels.kt` + `ShootingAnalyzer.kt`: các bia hình người (`BIA_6`, `BIA_7B`, `BIA_7C`, `BIA_8_DAU`, `BIA_8C`, `BIA_10`) tính theo điểm chạm `isHitInSilhouette` (trúng hình người = 1 / Trúng, ra nền trắng ngoài = 0 / Trượt); `BIA_K54` giữ tính điểm vòng 1..10.
+  2. `ShootingViewModel.kt` (`setTargetType`): khi bia hiện tại đã có vết đạn mà chọn bia khác trong dropdown `Bia`, tự động giữ nguyên bia trước + vết đạn và chuyển sang/tạo tab bia mới (không ghi đè vết đạn cũ sang bia mới), cho phép quay lại sửa bất cứ lúc nào.
+  3. `ChamBiaScreen.kt` + `web_chambia.html`: hiển thị `Trúng`/`Trượt` cho bia hình người và tổng điểm chạm toàn bài.

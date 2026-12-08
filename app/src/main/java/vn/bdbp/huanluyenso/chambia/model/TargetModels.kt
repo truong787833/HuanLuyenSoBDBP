@@ -71,7 +71,10 @@ enum class TargetType(
         bullseyeX = 500f,
         bullseyeY = 500f,
         description = "Bia tròn đồng tâm 10..1 cho súng ngắn K54"
-    )
+    );
+
+    val isSilhouetteTarget: Boolean
+        get() = this != BIA_K54
 }
 
 enum class WeaponType(val label: String) {
@@ -106,7 +109,7 @@ data class TargetRoundRecord(
     val shots: List<BulletHole>
 ) {
     val totalScore: Int get() = shots.sumOf { it.score }
-    val maxScore: Int get() = plannedShots.coerceAtLeast(1) * 10
+    val maxScore: Int get() = if (targetType.isSilhouetteTarget) plannedShots.coerceAtLeast(1) else plannedShots.coerceAtLeast(1) * 10
     val hitCount: Int get() = shots.count { it.score > 0 }
 }
 
