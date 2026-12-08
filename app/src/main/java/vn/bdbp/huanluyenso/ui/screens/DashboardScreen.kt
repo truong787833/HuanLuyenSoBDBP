@@ -657,7 +657,7 @@ fun DashboardScreen(
                             androidx.compose.material3.FilterChip(
                                 selected = cfg.includeGlb,
                                 onClick = { onUpdateOnlineConfig(cfg.copy(includeGlb = !cfg.includeGlb)) },
-                                label = { Text("Kèm file .glb") }
+                                label = { Text("Mô hình 3D thật") }
                             )
                             androidx.compose.material3.FilterChip(
                                 selected = cfg.includeLibraryDocs,

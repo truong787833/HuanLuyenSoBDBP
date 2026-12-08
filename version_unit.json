@@ -1,6 +1,6 @@
 {
-  "version": "1.5.2",
-  "buildNumber": 28,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.2/HuanLuyenSoBDBP-DonVi-v1.5.2.apk",
-  "releaseNotes": "Cập nhật App Đơn Vị v1.5.2: Tự động kế thừa sẵn bộ mô hình 3D (.glb) thật từ App Chủ trên Web Online và thêm nút tải bộ 3D chuẩn về máy dùng Offline / phát Wi-Fi nội bộ."
+  "version": "1.5.3",
+  "buildNumber": 29,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.3/HuanLuyenSoBDBP-DonVi-v1.5.3.apk",
+  "releaseNotes": "Cập nhật App Đơn Vị v1.5.3: Đổi nhãn nút 'Kèm file .glb' thành 'Mô hình 3D thật' cho dễ hiểu khi thao tác."
 }

@@ -1,6 +1,6 @@
 {
-  "version": "1.5.2",
-  "buildNumber": 28,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.2/HuanLuyenSoBDBP-v1.5.2.apk",
-  "releaseNotes": "Cập nhật v1.5.2: Bộ mô hình 3D (.glb) do App Chủ đồng bộ sẽ tự động kế thừa sẵn sang Web Online của mọi đơn vị và hỗ trợ tải về dùng Offline."
+  "version": "1.5.3",
+  "buildNumber": 29,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.3/HuanLuyenSoBDBP-v1.5.3.apk",
+  "releaseNotes": "Cập nhật v1.5.3: Đổi nhãn nút 'Kèm file .glb' thành 'Mô hình 3D thật' cho dễ hiểu với các đơn vị."
 }
