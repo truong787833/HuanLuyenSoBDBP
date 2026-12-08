@@ -68,3 +68,5 @@
   1. `TargetModels.kt` + `ShootingAnalyzer.kt`: các bia hình người (`BIA_6`, `BIA_7B`, `BIA_7C`, `BIA_8_DAU`, `BIA_8C`, `BIA_10`) tính theo điểm chạm `isHitInSilhouette` (trúng hình người = 1 / Trúng, ra nền trắng ngoài = 0 / Trượt); `BIA_K54` giữ tính điểm vòng 1..10.
   2. `ShootingViewModel.kt` (`setTargetType`): khi bia hiện tại đã có vết đạn mà chọn bia khác trong dropdown `Bia`, tự động giữ nguyên bia trước + vết đạn và chuyển sang/tạo tab bia mới (không ghi đè vết đạn cũ sang bia mới), cho phép quay lại sửa bất cứ lúc nào.
   3. `ChamBiaScreen.kt` + `web_chambia.html`: hiển thị `Trúng`/`Trượt` cho bia hình người và tổng điểm chạm toàn bài.
+
+- **2026-12-08 (v1.3.6 - Build 21):** Nâng cấp `ShootingAnalyzer.registerTargetBitmap` + `ShootingViewModel.init`: tạo mặt nạ điểm ảnh `64×64` bằng flood-fill trực tiếp từ ảnh thật của 6 bia hình người (`BIA_6`, `BIA_7B`, `BIA_7C`, `BIA_8_DAU`, `BIA_8C`, `BIA_10`) để nhận diện chuẩn 100% đường viền mũ/vai/thân người, loại bỏ hoàn toàn các góc trắng quanh viền bia.

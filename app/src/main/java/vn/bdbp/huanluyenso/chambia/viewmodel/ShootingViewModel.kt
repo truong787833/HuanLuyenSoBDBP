@@ -86,6 +86,9 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
     )
 
     init {
+        targetBitmaps.forEach { (type, imgBmp) ->
+            ShootingAnalyzer.registerTargetBitmap(type, imgBmp.asAndroidBitmap())
+        }
         OtaUpdater.cleanupOldOtaFiles(application)
         val (soldiers, sessions) = ShootingRepository.loadData(application)
         _uiState.update {

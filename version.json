@@ -1,6 +1,6 @@
 {
-  "version": "1.3.5",
-  "buildNumber": 20,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.3.5/HuanLuyenSoBDBP-v1.3.5.apk",
-  "releaseNotes": "Sửa lỗi Chấm bia v1.3.5: (1) Bia 6, 7b, 7c, 8 đầu, 8c, 10 tính chuẩn theo điểm chạm (bắn trúng hình người = Trúng, ra vùng trắng bên ngoài = Trượt); (2) Khi đang chấm 1 bia có vết đạn mà chuyển sang chọn bia khác từ danh sách Bia, tự động giữ lại toàn bộ vết đạn & điểm của bia trước để làm bài nhiều bia và quay lại sửa bất cứ lúc nào."
+  "version": "1.3.6",
+  "buildNumber": 21,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.3.6/HuanLuyenSoBDBP-v1.3.6.apk",
+  "releaseNotes": "Sửa lỗi Chấm bia v1.3.6: Nâng cấp nhận diện khuôn hình người theo từng điểm ảnh thực tế (flood-fill 64×64 trực tiếp từ ảnh gốc của Bia 6, 7b, 7c, 8 đầu, 8c, 10) — bắn đúng vào hình người mới tính Trúng, lệch ra vùng nền trắng xung quanh mũ/vai hoặc ngoài viền đều tính Trượt 100%."
 }

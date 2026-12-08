@@ -1,5 +1,7 @@
 package vn.bdbp.huanluyenso.chambia.engine
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import vn.bdbp.huanluyenso.chambia.data.ChamBiaConfig
 import vn.bdbp.huanluyenso.chambia.model.BulletHole
 import vn.bdbp.huanluyenso.chambia.model.DiagnosisResult
@@ -8,6 +10,7 @@ import vn.bdbp.huanluyenso.chambia.model.ShootingGrade
 import vn.bdbp.huanluyenso.chambia.model.TargetRoundRecord
 import vn.bdbp.huanluyenso.chambia.model.TargetType
 import vn.bdbp.huanluyenso.chambia.model.WeaponType
+import java.util.ArrayDeque
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
@@ -21,6 +24,83 @@ data class TargetRect(
 )
 
 object ShootingAnalyzer {
+
+    private const val MASK_SIZE = 64
+    private val silhouetteMasks = mutableMapOf<TargetType, BooleanArray>()
+
+    fun registerTargetBitmap(targetType: TargetType, bitmap: Bitmap) {
+        if (!targetType.isSilhouetteTarget) return
+        val scaled = Bitmap.createScaledBitmap(bitmap, MASK_SIZE, MASK_SIZE, true)
+        val pixels = IntArray(MASK_SIZE * MASK_SIZE)
+        scaled.getPixels(pixels, 0, MASK_SIZE, 0, 0, MASK_SIZE, MASK_SIZE)
+        if (scaled !== bitmap) scaled.recycle()
+
+        fun lum(c: Int): Float = (Color.red(c) + Color.green(c) + Color.blue(c)) / 3f
+        fun sat(c: Int): Int {
+            val r = Color.red(c); val g = Color.green(c); val b = Color.blue(c)
+            return maxOf(r, g, b) - minOf(r, g, b)
+        }
+
+        val sampleCoords = listOf(
+            1 to 1, (MASK_SIZE - 2) to 1, 2 to 2, (MASK_SIZE - 3) to 2,
+            (MASK_SIZE / 4) to 1, (3 * MASK_SIZE / 4) to 1
+        )
+        val refLum = sampleCoords.maxOf { (sx, sy) -> lum(pixels[sy * MASK_SIZE + sx]) }
+        val minBgLum = max(125f, refLum - 55f)
+
+        fun isBg(idx: Int): Boolean {
+            val c = pixels[idx]
+            return lum(c) > minBgLum && sat(c) < 48
+        }
+
+        val isBackground = BooleanArray(MASK_SIZE * MASK_SIZE)
+        val queue = ArrayDeque<Int>()
+
+        for (sx in 0 until MASK_SIZE) {
+            if (isBg(sx)) {
+                isBackground[sx] = true
+                queue.add(sx)
+            }
+        }
+        for (sy in 0 until (MASK_SIZE * 2 / 3)) {
+            val left = sy * MASK_SIZE
+            if (!isBackground[left] && isBg(left)) {
+                isBackground[left] = true
+                queue.add(left)
+            }
+            val right = sy * MASK_SIZE + (MASK_SIZE - 1)
+            if (!isBackground[right] && isBg(right)) {
+                isBackground[right] = true
+                queue.add(right)
+            }
+        }
+
+        while (queue.isNotEmpty()) {
+            val cur = queue.removeFirst()
+            val x = cur % MASK_SIZE
+            val y = cur / MASK_SIZE
+            if (x + 1 < MASK_SIZE) {
+                val n = cur + 1
+                if (!isBackground[n] && isBg(n)) { isBackground[n] = true; queue.add(n) }
+            }
+            if (x - 1 >= 0) {
+                val n = cur - 1
+                if (!isBackground[n] && isBg(n)) { isBackground[n] = true; queue.add(n) }
+            }
+            if (y + 1 < MASK_SIZE) {
+                val n = cur + MASK_SIZE
+                if (!isBackground[n] && isBg(n)) { isBackground[n] = true; queue.add(n) }
+            }
+            if (y - 1 >= 0) {
+                val n = cur - MASK_SIZE
+                if (!isBackground[n] && isBg(n)) { isBackground[n] = true; queue.add(n) }
+            }
+        }
+
+        // Hit = pixel không phải vùng nền trắng
+        val hitMask = BooleanArray(MASK_SIZE * MASK_SIZE) { i -> !isBackground[i] }
+        silhouetteMasks[targetType] = hitMask
+    }
 
     fun getTargetImageRect(targetType: TargetType): TargetRect {
         val maxBox = 900f
@@ -52,8 +132,16 @@ object ShootingAnalyzer {
         if (x !in rect.left..(rect.left + rect.width) || y !in rect.top..(rect.top + rect.height)) {
             return false
         }
-        val u = (x - rect.left) / rect.width
-        val v = (y - rect.top) / rect.height
+        val u = ((x - rect.left) / rect.width).coerceIn(0f, 0.9999f)
+        val v = ((y - rect.top) / rect.height).coerceIn(0f, 0.9999f)
+
+        val mask = silhouetteMasks[targetType]
+        if (mask != null) {
+            val gx = (u * MASK_SIZE).toInt().coerceIn(0, MASK_SIZE - 1)
+            val gy = (v * MASK_SIZE).toInt().coerceIn(0, MASK_SIZE - 1)
+            return mask[gy * MASK_SIZE + gx]
+        }
+
         return when (targetType) {
             TargetType.BIA_6 -> {
                 val inHead = u in 0.24f..0.76f && v in 0.02f..0.32f
