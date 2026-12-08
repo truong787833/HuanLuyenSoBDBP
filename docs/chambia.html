@@ -362,13 +362,6 @@ function drawTarget(s) {
   const renderOverlay = () => {
     const d = s.diagnosis;
     if (d && s.shots && s.shots.length > 0) {
-      if (s.shots.length >= 2) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(255,152,0,0.16)';
-        ctx.strokeStyle = '#FF9800'; ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
-        ctx.beginPath(); ctx.arc(d.mpiX, d.mpiY, d.clusterRadiusWorld, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
       ctx.strokeStyle = '#FF6D00'; ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(d.mpiX - 18, d.mpiY); ctx.lineTo(d.mpiX + 18, d.mpiY);

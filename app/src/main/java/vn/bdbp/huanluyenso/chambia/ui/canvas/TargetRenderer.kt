@@ -59,25 +59,9 @@ object TargetRenderer {
             else -> drawPhotoTarget(this, targetType, targetBitmaps[targetType])
         }
 
-        // Draw cluster circle & MPI if available
+        // Draw MPI crosshair if available (keep target clean without yellow cluster circle)
         if (diagnosis != null && shots.isNotEmpty()) {
             val mpi = Offset(diagnosis.mpiX, diagnosis.mpiY)
-            if (shots.size >= 2) {
-                drawCircle(
-                    color = Color(0xFFFF9800).copy(alpha = 0.16f),
-                    radius = diagnosis.clusterRadiusWorld,
-                    center = mpi
-                )
-                drawCircle(
-                    color = Color(0xFFFF9800),
-                    radius = diagnosis.clusterRadiusWorld,
-                    center = mpi,
-                    style = Stroke(
-                        width = 4f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
-                    )
-                )
-            }
             val cross = 18f * holeScale
             drawLine(Color(0xFFFF6D00), Offset(mpi.x - cross, mpi.y), Offset(mpi.x + cross, mpi.y), strokeWidth = 5f * holeScale)
             drawLine(Color(0xFFFF6D00), Offset(mpi.x, mpi.y - cross), Offset(mpi.x, mpi.y + cross), strokeWidth = 5f * holeScale)
