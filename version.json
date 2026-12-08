@@ -1,6 +1,6 @@
 {
-  "version": "1.3.2",
-  "buildNumber": 17,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.3.2/HuanLuyenSoBDBP-v1.3.2.apk",
-  "releaseNotes": "Nâng cấp v1.3.2: Hiển thị ảnh xem trước 3D thật của từng vũ khí/khí tài (tự render từ .glb thật hoặc mô hình 3D gốc và lưu cache siêu nhanh) ngay trên từng ô thẻ của Phòng học Vũ khí 3D (/ __3d), giữ chữ & thông số tách biệt rõ ràng, sắc nét."
+  "version": "1.3.3",
+  "buildNumber": 18,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.3.3/HuanLuyenSoBDBP-v1.3.3.apk",
+  "releaseNotes": "Nâng cấp v1.3.3: Đồng bộ hiển thị ảnh mô hình 3D thật (tự render từ .glb đã gắn hoặc mô hình 3D gốc và lưu cache) lên chính các ô thẻ trong tab Vũ khí 3D trên ứng dụng Android giống hệt giao diện Web."
 }

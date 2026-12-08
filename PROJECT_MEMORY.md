@@ -55,3 +55,5 @@
   2. Bổ sung route `/__thumb?path=...` trích xuất khung hình Video (`MediaMetadataRetriever`) và thu nhỏ Ảnh (`BitmapFactory`), cache đĩa tại `cacheDir/thumbs/`, hiển thị ảnh xem trước dạng **album 16:9** (Lưới) và **64×44px** (Danh sách) ngay trong Kho học liệu.
 
 - **2026-12-08 (v1.3.2 - Build 17):** Bổ sung `WeaponEngine.renderThumbnail()` trong `weapon_engine.js` và khung ảnh 3D `.wthumb-box` (16:9, badge góc trên, chữ tách biệt rõ bên dưới, lưu cache `localStorage`) vào `web_3d.html` để mỗi ô vũ khí hiển thị đúng hình mô hình 3D thật (kể cả `.glb` đã gắn).
+
+- **2026-12-08 (v1.3.3 - Build 18):** Bổ sung `WeaponThumbGenerator.kt` (`rememberWeaponThumbnails`) và cập nhật `HomeScreen.kt` (`WeaponGridCard`) để tab **Vũ khí 3D** ngay trên ứng dụng Android cũng hiển thị ảnh xem trước 3D thật (kể cả `.glb` đã gắn) và lưu cache đĩa tại `cacheDir/weapon_thumbs/`, đồng bộ đẹp như giao diện Web.

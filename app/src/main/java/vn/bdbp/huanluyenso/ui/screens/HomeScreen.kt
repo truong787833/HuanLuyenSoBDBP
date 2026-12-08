@@ -1,6 +1,9 @@
 ﻿package vn.bdbp.huanluyenso.ui.screens
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,13 +45,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import vn.bdbp.huanluyenso.data.WeaponInfo
+import vn.bdbp.huanluyenso.data.WeaponRepository
+import vn.bdbp.huanluyenso.ui.components.rememberWeaponThumbnails
 import vn.bdbp.huanluyenso.ui.theme.MilitaryGreenDark
 import vn.bdbp.huanluyenso.ui.theme.StarYellow
 import java.text.Normalizer
@@ -57,9 +67,11 @@ fun HomeScreen(
     weapons: List<WeaponInfo>,
     onSelectWeapon: (WeaponInfo) -> Unit
 ) {
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Tất cả") }
+    val thumbMap = rememberWeaponThumbnails(weapons)
 
     val categories = remember(weapons) {
         listOf("Tất cả") + weapons.map { it.category }.distinct()
@@ -146,8 +158,13 @@ fun HomeScreen(
         }
 
         items(filteredWeapons, key = { it.id }) { weapon ->
+            val hasGlb = remember(weapon.id) {
+                weapon.isCustomModel || WeaponRepository.getLinkedGlbName(context, weapon.id) != null
+            }
             WeaponGridCard(
                 weapon = weapon,
+                thumbBitmap = thumbMap[weapon.id],
+                hasRealGlb = hasGlb,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onSelectWeapon(weapon)
@@ -169,6 +186,8 @@ private fun normalizeVi(input: String): String {
 @Composable
 private fun WeaponGridCard(
     weapon: WeaponInfo,
+    thumbBitmap: Bitmap?,
+    hasRealGlb: Boolean,
     onClick: () -> Unit
 ) {
     Card(
@@ -182,38 +201,60 @@ private fun WeaponGridCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF173024),
+                                Color(0xFF0B1410)
+                            )
+                        )
+                    )
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
+                if (thumbBitmap != null) {
+                    Image(
+                        bitmap = thumbBitmap.asImageBitmap(),
+                        contentDescription = weapon.name,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(6.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
                     Icon(
                         imageVector = Icons.Default.ViewInAr,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(26.dp)
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                        modifier = Modifier.size(30.dp)
                     )
                 }
+
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xCC090E0C),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
                 ) {
                     Text(
-                        text = "360° 3D",
+                        text = if (hasRealGlb) "360° 3D • .glb" else "360° 3D",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        color = StarYellow,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
             }
