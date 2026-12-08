@@ -1096,30 +1096,31 @@
     return root;
   }
 
-  function loadProceduralWeapon(weaponId) {
-    clearCurrentWeapon();
-    let root;
+  function createProceduralRoot(weaponId) {
     switch (weaponId) {
-      case "k54": root = buildK54(); break;
-      case "stv215": root = buildSTV215(); break;
-      case "luudan_f1": root = buildF1(); break;
-      case "b41": root = buildB41(); break;
-      case "ckc": root = buildCKC(); break;
-      case "rpk": root = buildRPK(); break;
-      case "k57": root = buildK57(); break;
-      case "coi60": root = buildCoi60(); break;
-      case "bocpha": root = buildBocPha(); break;
-      case "pk127": root = buildPK127(); break;
-      case "t54": root = buildT54(); break;
-      case "su30": root = buildSu30(); break;
-      case "min_chongtang": root = buildMin(); break;
-      case "bom_pha": root = buildBom(); break;
+      case "k54": return buildK54();
+      case "stv215": return buildSTV215();
+      case "luudan_f1": return buildF1();
+      case "b41": return buildB41();
+      case "ckc": return buildCKC();
+      case "rpk": return buildRPK();
+      case "k57": return buildK57();
+      case "coi60": return buildCoi60();
+      case "bocpha": return buildBocPha();
+      case "pk127": return buildPK127();
+      case "t54": return buildT54();
+      case "su30": return buildSu30();
+      case "min_chongtang": return buildMin();
+      case "bom_pha": return buildBom();
       case "ak47":
       default:
-        root = buildAK47();
-        break;
+        return buildAK47();
     }
-    weaponRoot = root;
+  }
+
+  function loadProceduralWeapon(weaponId) {
+    clearCurrentWeapon();
+    weaponRoot = createProceduralRoot(weaponId);
     scene.add(weaponRoot);
     createPins();
     resetCamera();
@@ -1268,6 +1269,61 @@
     },
     resetView: function () {
       resetCamera();
+    },
+    renderThumbnail: function (weaponId, glbUrl, callback) {
+      try {
+        if (!window._bdbpThumbEnv) {
+          const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+          r.setSize(320, 180);
+          r.outputEncoding = THREE.sRGBEncoding;
+          r.toneMapping = THREE.ACESFilmicToneMapping;
+          r.toneMappingExposure = 1.25;
+          const s = new THREE.Scene();
+          s.add(new THREE.HemisphereLight(0xeef8f0, 0x1e2820, 1.05));
+          const k = new THREE.DirectionalLight(0xffffff, 1.4);
+          k.position.set(4, 6, 5);
+          s.add(k);
+          const rim = new THREE.DirectionalLight(0xfbc02d, 0.6);
+          rim.position.set(-5, 3, -4);
+          s.add(rim);
+          const cam = new THREE.PerspectiveCamera(36, 320 / 180, 0.05, 100);
+          cam.position.set(2.2, 0.85, 2.55);
+          cam.lookAt(0, 0, 0);
+          window._bdbpThumbEnv = { renderer: r, scene: s, camera: cam };
+        }
+        const env = window._bdbpThumbEnv;
+        const snapshot = function (obj) {
+          const box = new THREE.Box3().setFromObject(obj);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+          const scale = 2.45 / maxDim;
+          const wrap = new THREE.Group();
+          obj.scale.multiplyScalar(scale);
+          obj.position.sub(center.multiplyScalar(scale));
+          wrap.add(obj);
+          env.scene.add(wrap);
+          env.renderer.render(env.scene, env.camera);
+          const url = env.renderer.domElement.toDataURL("image/png");
+          env.scene.remove(wrap);
+          if (callback) callback(url);
+        };
+        if (glbUrl && glbUrl.length > 0 && THREE.GLTFLoader) {
+          const loader = new THREE.GLTFLoader();
+          loader.load(
+            glbUrl,
+            function (gltf) { snapshot(gltf.scene); },
+            undefined,
+            function () { snapshot(createProceduralRoot(weaponId)); }
+          );
+        } else {
+          snapshot(createProceduralRoot(weaponId));
+        }
+      } catch (_e) {
+        if (callback) callback("");
+      }
     },
     disposeAll: function () {
       clearCurrentWeapon();

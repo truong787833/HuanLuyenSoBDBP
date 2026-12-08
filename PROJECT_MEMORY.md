@@ -53,3 +53,5 @@
 - **2026-12-08 (v1.3.1 - Build 16):**
   1. Đồng bộ toàn bộ giao diện **Tactical Dark/Light**, Header kính mờ 56px kèm nút đổi Sáng/Tối (đồng bộ `bdbp_web_theme`), nền lưới chấm, `max-width: 1200px` và **Bottom Navigation Bar** trên Mobile sang tất cả các trang bên trong: `web_3d.html`, `web_saban.html`, `web_chambia.html`, `servePdfViewerHtml`, `buildTextDocumentHtml`, `serveMediaPlayerHtml`.
   2. Bổ sung route `/__thumb?path=...` trích xuất khung hình Video (`MediaMetadataRetriever`) và thu nhỏ Ảnh (`BitmapFactory`), cache đĩa tại `cacheDir/thumbs/`, hiển thị ảnh xem trước dạng **album 16:9** (Lưới) và **64×44px** (Danh sách) ngay trong Kho học liệu.
+
+- **2026-12-08 (v1.3.2 - Build 17):** Bổ sung `WeaponEngine.renderThumbnail()` trong `weapon_engine.js` và khung ảnh 3D `.wthumb-box` (16:9, badge góc trên, chữ tách biệt rõ bên dưới, lưu cache `localStorage`) vào `web_3d.html` để mỗi ô vũ khí hiển thị đúng hình mô hình 3D thật (kể cả `.glb` đã gắn).
