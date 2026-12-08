@@ -1,6 +1,6 @@
 {
-  "version": "1.2.5",
-  "buildNumber": 10,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.5/HuanLuyenSoBDBP-v1.2.5.apk",
-  "releaseNotes": "Nâng cấp giao diện Web v1.2.5: Gắn logo chính thức Bộ đội Biên phòng (/__logo.png) lên toàn bộ các trang web (Trang chủ, Vũ khí 3D, Sa bàn số, Chấm bia); làm nổi bật thẻ Bento với gradient xanh ngọc/vàng sao/đỏ, sửa lỗi nút Trang chủ bị mờ chữ do trình duyệt tự đảo màu tối."
+  "version": "1.2.6",
+  "buildNumber": 11,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.6/HuanLuyenSoBDBP-v1.2.6.apk",
+  "releaseNotes": "Nâng cấp lớn Sa bàn v1.2.6: (1) Trình xem web tự động lấp đầy khung bản đồ trên mọi thiết bị (PC & Điện thoại), hết khoảng trống đen và đồng bộ giao diện tối; (2) Bổ sung đủ 19 ký hiệu quân sự chuẩn QĐNDVN chia theo nhóm (Tiểu đội a, Trung đội b, Đại đội c, Công sự, Súng máy, Cối, B41, Tàu tuần tra, Tàu vi phạm, Địch...); (3) Cho phép Vẽ đường đi (waypoints) vòng qua đảo/địa hình để tàu thuyền & lực lượng di chuyển đúng quỹ đạo đã vẽ; (4) Chuẩn hóa chọn giọng đọc Tiếng Việt offline và nút tắt/bật giọng đọc trên trình duyệt."
 }

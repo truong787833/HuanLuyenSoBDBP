@@ -133,6 +133,13 @@ object ScenarioRepository {
                                     put("x", sym.x.toDouble())
                                     put("y", sym.y.toDouble())
                                     put("rotationDeg", sym.rotationDeg.toDouble())
+                                    if (sym.pathWaypoints.isNotEmpty()) {
+                                        put("waypoints", JSONArray().apply {
+                                            sym.pathWaypoints.forEach { (wx, wy) ->
+                                                put(JSONArray().put(wx.toDouble()).put(wy.toDouble()))
+                                            }
+                                        })
+                                    }
                                 })
                             }
                         })
@@ -185,6 +192,16 @@ object ScenarioRepository {
                 val symType = TacticalSymbolType.entries.firstOrNull {
                     it.name == sObj.optString("type")
                 } ?: TacticalSymbolType.PATROL_FOOT
+                val wpArr = sObj.optJSONArray("waypoints")
+                val waypoints = mutableListOf<Pair<Float, Float>>()
+                if (wpArr != null) {
+                    for (k in 0 until wpArr.length()) {
+                        val pt = wpArr.optJSONArray(k) ?: continue
+                        if (pt.length() >= 2) {
+                            waypoints.add(pt.getDouble(0).toFloat() to pt.getDouble(1).toFloat())
+                        }
+                    }
+                }
                 syms.add(
                     PlacedSymbol(
                         id = sObj.getString("id"),
@@ -192,7 +209,8 @@ object ScenarioRepository {
                         label = sObj.optString("label", symType.label),
                         x = sObj.getDouble("x").toFloat(),
                         y = sObj.getDouble("y").toFloat(),
-                        rotationDeg = sObj.optDouble("rotationDeg", 0.0).toFloat()
+                        rotationDeg = sObj.optDouble("rotationDeg", 0.0).toFloat(),
+                        pathWaypoints = waypoints
                     )
                 )
             }

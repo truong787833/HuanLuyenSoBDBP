@@ -8,30 +8,56 @@ enum class MapBackgroundType(val label: String) {
 
 enum class SymbolFaction(val label: String) {
     FRIENDLY("Lực lượng ta (Đỏ)"),
-    TARGET("Đối tượng / Mục tiêu (Xanh)")
+    TARGET("Đối tượng / Địch (Xanh)")
+}
+
+enum class SymbolGroup(val label: String) {
+    COMMAND("Chỉ huy & Đồn"),
+    FORMATION("Đội hình (a/b/c)"),
+    FIREPOWER("Hỏa lực & Súng"),
+    NAVAL("Tàu thuyền"),
+    ENEMY("Địch & Mục tiêu")
 }
 
 enum class TacticalSymbolType(
     val label: String,
-    val faction: SymbolFaction
+    val faction: SymbolFaction,
+    val group: SymbolGroup
 ) {
-    // Lực lượng ta (Màu Đỏ #D32F2F)
-    BORDER_POST("Đồn / Trạm BP", SymbolFaction.FRIENDLY),
-    PATROL_FOOT("Tổ tuần tra bộ", SymbolFaction.FRIENDLY),
-    AMBUSH_POST("Chốt mật phục", SymbolFaction.FRIENDLY),
-    PATROL_BOAT("Tàu / Xuồng tuần tra", SymbolFaction.FRIENDLY),
-    RADAR_POST("Đài quan sát / Radar", SymbolFaction.FRIENDLY),
-    RESCUE_POINT("Điểm cứu hộ / Tập kết", SymbolFaction.FRIENDLY),
+    // Chỉ huy & Đồn (Ta - Đỏ)
+    BORDER_POST("Đồn / Trạm BP", SymbolFaction.FRIENDLY, SymbolGroup.COMMAND),
+    RADAR_POST("Đài quan sát / Radar", SymbolFaction.FRIENDLY, SymbolGroup.COMMAND),
+    RESCUE_POINT("Điểm cứu hộ / Tập kết", SymbolFaction.FRIENDLY, SymbolGroup.COMMAND),
 
-    // Đối tượng / Mục tiêu (Màu Xanh dương #1565C0)
-    INTRUDER("Đối tượng vượt biên / Buôn lậu", SymbolFaction.TARGET),
-    VIOLATOR_BOAT("Tàu cá / PT vi phạm", SymbolFaction.TARGET),
-    SMUGGLE_CACHE("Điểm tập kết / Tàu gặp nạn", SymbolFaction.TARGET)
+    // Đội hình & Công sự (Ta - Đỏ)
+    SQUAD_UNIT("Tiểu đội (a) / Tổ BB", SymbolFaction.FRIENDLY, SymbolGroup.FORMATION),
+    PLATOON_UNIT("Trung đội (b)", SymbolFaction.FRIENDLY, SymbolGroup.FORMATION),
+    COMPANY_UNIT("Đại đội (c)", SymbolFaction.FRIENDLY, SymbolGroup.FORMATION),
+    DEFENSE_TRENCH("Công sự / Trận địa", SymbolFaction.FRIENDLY, SymbolGroup.FORMATION),
+    PATROL_FOOT("Tổ tuần tra bộ", SymbolFaction.FRIENDLY, SymbolGroup.FORMATION),
+    AMBUSH_POST("Chốt mật phục", SymbolFaction.FRIENDLY, SymbolGroup.FORMATION),
+
+    // Hỏa lực & Vũ khí (Ta - Đỏ)
+    MACHINE_GUN("Súng máy / Trung liên", SymbolFaction.FRIENDLY, SymbolGroup.FIREPOWER),
+    MORTAR_POS("Trận địa Cối / Pháo", SymbolFaction.FRIENDLY, SymbolGroup.FIREPOWER),
+    ANTI_TANK("Tổ B41 / Chống tăng", SymbolFaction.FRIENDLY, SymbolGroup.FIREPOWER),
+
+    // Tàu thuyền (Ta Đỏ / Địch Xanh)
+    PATROL_BOAT("Tàu / Xuồng tuần tra", SymbolFaction.FRIENDLY, SymbolGroup.NAVAL),
+    VIOLATOR_BOAT("Tàu cá / Tàu lạ VP", SymbolFaction.TARGET, SymbolGroup.NAVAL),
+
+    // Địch & Đối tượng vi phạm (Màu Xanh lam #1565C0)
+    INTRUDER("Đối tượng vượt biên / Buôn lậu", SymbolFaction.TARGET, SymbolGroup.ENEMY),
+    ENEMY_SQUAD("Tiểu đội / Toán địch (a)", SymbolFaction.TARGET, SymbolGroup.ENEMY),
+    ENEMY_PLATOON("Trung đội địch (b)", SymbolFaction.TARGET, SymbolGroup.ENEMY),
+    ENEMY_POST("Điểm tựa / Chốt địch", SymbolFaction.TARGET, SymbolGroup.ENEMY),
+    SMUGGLE_CACHE("Điểm tập kết / Tàu gặp nạn", SymbolFaction.TARGET, SymbolGroup.ENEMY)
 }
 
 enum class ToolMode(val label: String) {
     VIEW_PAN("Xem / Di chuyển"),
     PLACE_SYMBOL("Đặt ký hiệu"),
+    DRAW_PATH("Vẽ đường đi"),
     DRAW_ARROW("Vẽ mũi tên"),
     DRAW_CIRCLE("Vẽ vùng / Vòng vây"),
     MEASURE("Đo khoảng cách"),
@@ -44,7 +70,8 @@ data class PlacedSymbol(
     val label: String,
     val x: Float,
     val y: Float,
-    val rotationDeg: Float = 0f
+    val rotationDeg: Float = 0f,
+    val pathWaypoints: List<Pair<Float, Float>> = emptyList()
 )
 
 data class TacticalArrow(

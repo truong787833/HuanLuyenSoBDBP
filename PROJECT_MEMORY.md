@@ -28,3 +28,9 @@
 - **2026-12-08 (v1.2.4 - Build 9):** Thiết kế lại giao diện Web Portal (`HuanLuyenHttpServer.kt` trang `/`): phong cách **Obsidian Emerald Glass + Bento Grid** (3 thẻ phân hệ gọn đẹp có icon SVG riêng, Header kính mờ kèm nút đổi Sáng/Đêm lưu `localStorage`, thanh tìm kiếm không dấu + chip lọc nhanh `Tất cả / Thư mục / Video / Tài liệu` + bộ đếm mục).
 
 - **2026-12-08 (v1.2.5 - Build 10):** Đồng bộ giao diện Web trên cả 4 trang (`/`, `/__3d`, `/__saban`, `/__chambia`): thêm route `/__logo.png` phục vụ logo BĐBP chính thức (`R.drawable.bdbp_logo`), nâng cấp thẻ Bento có gradient nổi bật, khai báo `color-scheme: dark` và nút `← Trang chủ` viền xanh ngọc độ tương phản cao chống lỗi trình duyệt tự đảo màu.
+
+- **2026-12-08 (v1.2.6 - Build 11):** Nâng cấp lớn Sa bàn:
+  1. `web_saban.html`: Mặc định `fitMode = 'cover'` lấp đầy khung trên mọi thiết bị (PC & Điện thoại) kèm nút chuyển `Toàn cảnh / Đầy khung`, thanh điều khiển đáy Obsidian Emerald tối đồng bộ.
+  2. `SaBanModels.kt` + `SymbolRenderer.kt` + `SaBanScreen.kt` + `web_saban.html`: Bổ sung lên 19 ký hiệu quân sự chuẩn (Tiểu đội `a`, Trung đội `b`, Đại đội `c`, Công sự, Súng máy, Cối, B41/Chống tăng, Tàu tuần tra mũi nhọn, Tàu cá vi phạm, Địch a/b/chốt) phân chia theo 5 nhóm (`SymbolGroup`).
+  3. Quỹ đạo di chuyển theo đường vẽ sẵn (`pathWaypoints` + `ToolMode.DRAW_PATH` + `interpolatePolyline`), tàu/lực lượng tự xoay hướng và bám chính xác đường vòng qua đảo/địa hình trên cả app lẫn web.
+  4. `PhaseNarrationSpeaker.kt` + `web_saban.html`: Lọc chuẩn giọng Tiếng Việt offline, không đọc giọng tiếng Anh nếu thiếu gói giọng Việt, bổ sung nút `Giọng đọc / Tắt đọc` trên web.

@@ -838,6 +838,14 @@ class HuanLuyenHttpServer(
                                         put("x", s.x.toDouble())
                                         put("y", s.y.toDouble())
                                         put("rotationDeg", s.rotationDeg.toDouble())
+                                        put("waypoints", JSONArray().apply {
+                                            s.pathWaypoints.forEach { (wx, wy) ->
+                                                put(JSONObject().apply {
+                                                    put("x", wx.toDouble())
+                                                    put("y", wy.toDouble())
+                                                })
+                                            }
+                                        })
                                     })
                                 }
                             })

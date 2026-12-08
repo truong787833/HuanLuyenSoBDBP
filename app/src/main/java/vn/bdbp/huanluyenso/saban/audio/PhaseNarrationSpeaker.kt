@@ -32,6 +32,22 @@ class PhaseNarrationSpeaker(context: Context) {
                     isVietnameseSupported = false
                 } else {
                     isVietnameseSupported = true
+                    // Chọn giọng Tiếng Việt chuẩn nhất quán (ưu tiên giọng offline chuẩn thay vì ngẫu nhiên theo máy)
+                    try {
+                        val viVoices = engine.voices?.filter {
+                            it.locale.language.equals("vi", ignoreCase = true)
+                        }.orEmpty()
+                        val preferred = viVoices.firstOrNull {
+                            !it.isNetworkConnectionRequired &&
+                                (it.name.contains("gft", true) || it.name.contains("vif", true) || it.name.contains("local", true))
+                        } ?: viVoices.firstOrNull { !it.isNetworkConnectionRequired }
+                            ?: viVoices.firstOrNull()
+                        if (preferred != null) {
+                            engine.voice = preferred
+                        }
+                        engine.setPitch(1.0f)
+                    } catch (_: Exception) {
+                    }
                 }
                 engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
@@ -69,7 +85,7 @@ class PhaseNarrationSpeaker(context: Context) {
     suspend fun speakAndWait(text: String, speechRate: Float) {
         val clean = text.trim()
         val engine = tts
-        if (!isReady || engine == null || clean.isEmpty()) return
+        if (!isReady || !isVietnameseSupported || engine == null || clean.isEmpty()) return
 
         val rate = speechRate.coerceIn(0.6f, 2.0f)
         val estimatedTimeoutMs = ((clean.length * 140L) / rate + 5000L).toLong().coerceAtLeast(6000L)

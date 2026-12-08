@@ -145,6 +145,69 @@ object SymbolRenderer {
         )
     }
 
+    fun interpolatePolyline(
+        points: List<Pair<Float, Float>>,
+        t: Float
+    ): Triple<Float, Float, Float> {
+        if (points.isEmpty()) return Triple(0f, 0f, 0f)
+        if (points.size == 1) return Triple(points[0].first, points[0].second, 0f)
+
+        val segLengths = FloatArray(points.size - 1)
+        var totalLen = 0f
+        for (i in 0 until points.size - 1) {
+            val dx = points[i + 1].first - points[i].first
+            val dy = points[i + 1].second - points[i].second
+            val d = hypot(dx.toDouble(), dy.toDouble()).toFloat()
+            segLengths[i] = d
+            totalLen += d
+        }
+        if (totalLen < 1e-3f) return Triple(points.last().first, points.last().second, 0f)
+
+        val targetDist = t.coerceIn(0f, 1f) * totalLen
+        var acc = 0f
+        for (i in segLengths.indices) {
+            val len = segLengths[i]
+            if (acc + len >= targetDist || i == segLengths.lastIndex) {
+                val localT = if (len > 1e-3f) ((targetDist - acc) / len).coerceIn(0f, 1f) else 1f
+                val p1 = points[i]
+                val p2 = points[i + 1]
+                val x = p1.first + (p2.first - p1.first) * localT
+                val y = p1.second + (p2.second - p1.second) * localT
+                val angleDeg = Math.toDegrees(atan2((p2.second - p1.second).toDouble(), (p2.first - p1.first).toDouble())).toFloat()
+                return Triple(x, y, angleDeg)
+            }
+            acc += len
+        }
+        val last = points.last()
+        return Triple(last.first, last.second, 0f)
+    }
+
+    fun drawMotionPolyline(
+        scope: DrawScope,
+        points: List<Pair<Float, Float>>,
+        isFriendly: Boolean,
+        alpha: Float = 0.72f
+    ) = with(scope) {
+        if (points.size < 2) return@with
+        val color = if (isFriendly) friendlyColor else targetColor
+        val path = Path().apply {
+            moveTo(points[0].first, points[0].second)
+            for (i in 1 until points.size) {
+                lineTo(points[i].first, points[i].second)
+            }
+        }
+        drawPath(
+            path = path,
+            color = color.copy(alpha = alpha),
+            style = Stroke(
+                width = 4.5f,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
+            )
+        )
+    }
+
     fun drawSymbol(
         scope: DrawScope,
         symbol: PlacedSymbol,
@@ -227,16 +290,123 @@ object SymbolRenderer {
                 }
 
                 TacticalSymbolType.PATROL_BOAT, TacticalSymbolType.VIOLATOR_BOAT -> {
-                    val boat = Path().apply {
-                        moveTo(center.x + 30f, center.y)
-                        lineTo(center.x + 8f, center.y - 15f)
-                        lineTo(center.x - 26f, center.y - 15f)
-                        lineTo(center.x - 26f, center.y + 15f)
-                        lineTo(center.x + 8f, center.y + 15f)
+                    // Thân tàu chuẩn bản đồ hải quân/biên phòng (mũi nhọn chỉ hướng + boong + cabin/cờ)
+                    val hull = Path().apply {
+                        moveTo(center.x + 34f, center.y)
+                        lineTo(center.x + 10f, center.y - 14f)
+                        lineTo(center.x - 28f, center.y - 13f)
+                        lineTo(center.x - 32f, center.y - 7f)
+                        lineTo(center.x - 32f, center.y + 7f)
+                        lineTo(center.x - 28f, center.y + 13f)
+                        lineTo(center.x + 10f, center.y + 14f)
                         close()
                     }
-                    drawPath(boat, mainColor)
-                    drawPath(boat, Color.White, style = Stroke(3f))
+                    drawPath(hull, mainColor)
+                    drawPath(hull, Color.White, style = Stroke(3f))
+                    // Cabin / thượng tầng
+                    drawRect(Color.White.copy(alpha = 0.9f), Offset(center.x - 14f, center.y - 6f), Size(16f, 12f))
+                    if (symbol.type == TacticalSymbolType.PATROL_BOAT) {
+                        // Vạch tuần tra BĐBP & ụ súng mũi
+                        drawCircle(Color(0xFFFBC02D), 4.5f, Offset(center.x + 16f, center.y))
+                        drawLine(Color(0xFFFBC02D), Offset(center.x + 16f, center.y), Offset(center.x + 28f, center.y), 3f)
+                    } else {
+                        // Dấu X mục tiêu tàu vi phạm
+                        drawLine(Color(0xFFFBC02D), Offset(center.x - 10f, center.y - 10f), Offset(center.x + 10f, center.y + 10f), 2.5f)
+                        drawLine(Color(0xFFFBC02D), Offset(center.x - 10f, center.y + 10f), Offset(center.x + 10f, center.y - 10f), 2.5f)
+                    }
+                }
+
+                TacticalSymbolType.SQUAD_UNIT, TacticalSymbolType.ENEMY_SQUAD -> {
+                    drawRect(mainColor, Offset(center.x - 24f, center.y - 15f), Size(48f, 30f))
+                    drawRect(Color.White, Offset(center.x - 24f, center.y - 15f), Size(48f, 30f), style = Stroke(3f))
+                    drawLine(Color.White, Offset(center.x - 22f, center.y - 13f), Offset(center.x + 22f, center.y + 13f), 2.5f)
+                    drawLine(Color.White, Offset(center.x - 22f, center.y + 13f), Offset(center.x + 22f, center.y - 13f), 2.5f)
+                    // Ký hiệu cấp Tiểu đội (1 chấm tròn vàng phía trên)
+                    drawCircle(Color(0xFFFBC02D), 4.5f, Offset(center.x, center.y - 23f))
+                }
+
+                TacticalSymbolType.PLATOON_UNIT, TacticalSymbolType.ENEMY_PLATOON -> {
+                    drawRect(mainColor, Offset(center.x - 26f, center.y - 15f), Size(52f, 30f))
+                    drawRect(Color.White, Offset(center.x - 26f, center.y - 15f), Size(52f, 30f), style = Stroke(3f))
+                    drawLine(Color.White, Offset(center.x - 24f, center.y - 13f), Offset(center.x + 24f, center.y + 13f), 2.5f)
+                    drawLine(Color.White, Offset(center.x - 24f, center.y + 13f), Offset(center.x + 24f, center.y - 13f), 2.5f)
+                    // Ký hiệu cấp Trung đội (2 chấm tròn vàng phía trên)
+                    drawCircle(Color(0xFFFBC02D), 4.5f, Offset(center.x - 7f, center.y - 23f))
+                    drawCircle(Color(0xFFFBC02D), 4.5f, Offset(center.x + 7f, center.y - 23f))
+                }
+
+                TacticalSymbolType.COMPANY_UNIT -> {
+                    drawRect(mainColor, Offset(center.x - 28f, center.y - 16f), Size(56f, 32f))
+                    drawRect(Color.White, Offset(center.x - 28f, center.y - 16f), Size(56f, 32f), style = Stroke(3f))
+                    drawLine(Color.White, Offset(center.x - 26f, center.y - 14f), Offset(center.x + 26f, center.y + 14f), 2.5f)
+                    drawLine(Color.White, Offset(center.x - 26f, center.y + 14f), Offset(center.x + 26f, center.y - 14f), 2.5f)
+                    // Ký hiệu cấp Đại đội (1 vạch thẳng đứng / 3 chấm vàng)
+                    drawLine(Color(0xFFFBC02D), Offset(center.x, center.y - 29f), Offset(center.x, center.y - 18f), 4f)
+                }
+
+                TacticalSymbolType.DEFENSE_TRENCH, TacticalSymbolType.ENEMY_POST -> {
+                    // Công sự / Trận địa phòng ngự chuẩn (vòng cung + râu chiến hào)
+                    drawArc(
+                        color = mainColor.copy(alpha = 0.25f),
+                        startAngle = 180f,
+                        sweepAngle = 180f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - 28f, center.y - 14f),
+                        size = Size(56f, 34f)
+                    )
+                    drawArc(
+                        color = mainColor,
+                        startAngle = 180f,
+                        sweepAngle = 180f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - 28f, center.y - 14f),
+                        size = Size(56f, 34f),
+                        style = Stroke(width = 6f, cap = StrokeCap.Round)
+                    )
+                    drawLine(Color.White, Offset(center.x - 16f, center.y - 12f), Offset(center.x - 22f, center.y - 22f), 3f)
+                    drawLine(Color.White, Offset(center.x, center.y - 14f), Offset(center.x, center.y - 25f), 3f)
+                    drawLine(Color.White, Offset(center.x + 16f, center.y - 12f), Offset(center.x + 22f, center.y - 22f), 3f)
+                }
+
+                TacticalSymbolType.MACHINE_GUN -> {
+                    // Súng máy / Trung liên (mũi tên hỏa lực + 2 gạch chân súng)
+                    drawLine(mainColor, Offset(center.x - 24f, center.y + 8f), Offset(center.x + 24f, center.y + 8f), 5f)
+                    drawLine(mainColor, Offset(center.x, center.y + 18f), Offset(center.x, center.y - 22f), 5f)
+                    val tip = Path().apply {
+                        moveTo(center.x, center.y - 28f)
+                        lineTo(center.x - 10f, center.y - 14f)
+                        lineTo(center.x + 10f, center.y - 14f)
+                        close()
+                    }
+                    drawPath(tip, mainColor)
+                    drawPath(tip, Color.White, style = Stroke(2f))
+                    drawLine(Color.White, Offset(center.x - 14f, center.y), Offset(center.x + 14f, center.y), 3f)
+                }
+
+                TacticalSymbolType.MORTAR_POS -> {
+                    // Trận địa Cối / Pháo (vòng tròn đáy + nòng bắn hướng lên)
+                    drawCircle(mainColor, 14f, Offset(center.x, center.y + 8f))
+                    drawCircle(Color.White, 14f, Offset(center.x, center.y + 8f), style = Stroke(3f))
+                    drawLine(mainColor, Offset(center.x, center.y + 4f), Offset(center.x, center.y - 24f), 6f)
+                    val mTip = Path().apply {
+                        moveTo(center.x, center.y - 30f)
+                        lineTo(center.x - 9f, center.y - 16f)
+                        lineTo(center.x + 9f, center.y - 16f)
+                        close()
+                    }
+                    drawPath(mTip, Color(0xFFFBC02D))
+                }
+
+                TacticalSymbolType.ANTI_TANK -> {
+                    // Tổ B41 / Chống tăng (mũi tên đầu chữ V ngược)
+                    drawLine(mainColor, Offset(center.x, center.y + 20f), Offset(center.x, center.y - 18f), 5f)
+                    val vHead = Path().apply {
+                        moveTo(center.x - 15f, center.y - 2f)
+                        lineTo(center.x, center.y - 24f)
+                        lineTo(center.x + 15f, center.y - 2f)
+                    }
+                    drawPath(vHead, mainColor, style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawLine(Color(0xFFFBC02D), Offset(center.x - 12f, center.y + 10f), Offset(center.x + 12f, center.y + 10f), 3.5f)
                 }
 
                 TacticalSymbolType.RADAR_POST -> {

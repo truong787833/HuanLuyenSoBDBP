@@ -128,6 +128,7 @@ import vn.bdbp.huanluyenso.saban.data.SaBanConfig
 import vn.bdbp.huanluyenso.saban.model.MapBackgroundType
 import vn.bdbp.huanluyenso.saban.model.PlacedSymbol
 import vn.bdbp.huanluyenso.saban.model.SymbolFaction
+import vn.bdbp.huanluyenso.saban.model.SymbolGroup
 import vn.bdbp.huanluyenso.saban.model.TacticalArrow
 import vn.bdbp.huanluyenso.saban.model.TacticalCircle
 import vn.bdbp.huanluyenso.saban.model.TacticalSymbolType
@@ -573,29 +574,52 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                             }
                         }
 
-                        // Symbol Palette when PLACE_SYMBOL is active
+                        // Symbol Palette when PLACE_SYMBOL is active (phân nhóm chuẩn quân sự)
                         AnimatedVisibility(visible = uiState.toolMode == ToolMode.PLACE_SYMBOL) {
-                            Row(
+                            var selectedGroup by remember { mutableStateOf(uiState.selectedSymbolType.group) }
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(Color(0xFFF3F6F4))
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                TacticalSymbolType.entries.forEach { symType ->
-                                    val isSel = uiState.selectedSymbolType == symType
-                                    val factionColor = if (symType.faction == SymbolFaction.FRIENDLY) TacticalRed else TargetBlue
-                                    FilterChip(
-                                        selected = isSel,
-                                        onClick = { vm.setSelectedSymbolType(symType) },
-                                        label = { Text(symType.label, fontSize = 11.sp) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = factionColor,
-                                            selectedLabelColor = Color.White,
-                                            labelColor = factionColor
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    SymbolGroup.entries.forEach { grp ->
+                                        FilterChip(
+                                            selected = selectedGroup == grp,
+                                            onClick = { selectedGroup = grp },
+                                            label = { Text(grp.label, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                                         )
-                                    )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    TacticalSymbolType.entries
+                                        .filter { it.group == selectedGroup }
+                                        .forEach { symType ->
+                                            val isSel = uiState.selectedSymbolType == symType
+                                            val factionColor = if (symType.faction == SymbolFaction.FRIENDLY) TacticalRed else TargetBlue
+                                            FilterChip(
+                                                selected = isSel,
+                                                onClick = { vm.setSelectedSymbolType(symType) },
+                                                label = { Text(symType.label, fontSize = 11.sp) },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = factionColor,
+                                                    selectedLabelColor = Color.White,
+                                                    labelColor = factionColor
+                                                )
+                                            )
+                                        }
                                 }
                             }
                         }
@@ -681,7 +705,7 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                             }
                                             draggingSymbolId = hit?.id
                                         }
-                                        ToolMode.DRAW_ARROW -> {
+                                        ToolMode.DRAW_ARROW, ToolMode.DRAW_PATH -> {
                                             activeArrowPoints = listOf(
                                                 downWorldPos.x.coerceIn(0f, SaBanConfig.WORLD_WIDTH) to
                                                     downWorldPos.y.coerceIn(0f, SaBanConfig.WORLD_HEIGHT)
@@ -760,7 +784,7 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                                     }
                                                     change.consume()
                                                 }
-                                                ToolMode.DRAW_ARROW -> {
+                                                ToolMode.DRAW_ARROW, ToolMode.DRAW_PATH -> {
                                                     val last = activeArrowPoints.lastOrNull()
                                                     val clampedX = curWorld.x.coerceIn(0f, SaBanConfig.WORLD_WIDTH)
                                                     val clampedY = curWorld.y.coerceIn(0f, SaBanConfig.WORLD_HEIGHT)
@@ -801,6 +825,13 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                         ToolMode.DRAW_ARROW -> {
                                             if (activeArrowPoints.size >= 2) {
                                                 vm.addArrow(activeArrowPoints)
+                                            }
+                                            activeArrowPoints = emptyList()
+                                        }
+                                        ToolMode.DRAW_PATH -> {
+                                            val selId = stEnd.selectedSymbolId
+                                            if (selId != null && activeArrowPoints.size >= 2) {
+                                                vm.setSymbolPathWaypoints(selId, activeArrowPoints)
                                             }
                                             activeArrowPoints = emptyList()
                                         }
@@ -874,11 +905,25 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                 currentPhase.symbols.forEach { targetSym ->
                                     val startSym = prevMap[targetSym.id]
                                     if (startSym != null) {
-                                        val ix = startSym.x + (targetSym.x - startSym.x) * t
-                                        val iy = startSym.y + (targetSym.y - startSym.y) * t
-                                        val iRot = lerpAngle(startSym.rotationDeg, targetSym.rotationDeg, t)
+                                        val poly = if (targetSym.pathWaypoints.isNotEmpty()) {
+                                            listOf(startSym.x to startSym.y) + targetSym.pathWaypoints + listOf(targetSym.x to targetSym.y)
+                                        } else {
+                                            listOf(startSym.x to startSym.y, targetSym.x to targetSym.y)
+                                        }
+                                        val (ix, iy, pathAngle) = SymbolRenderer.interpolatePolyline(poly, t)
+                                        val iRot = if (targetSym.pathWaypoints.isNotEmpty()) {
+                                            pathAngle
+                                        } else {
+                                            lerpAngle(startSym.rotationDeg, targetSym.rotationDeg, t)
+                                        }
 
-                                        if (hypot(targetSym.x - startSym.x, targetSym.y - startSym.y) > 4f) {
+                                        if (targetSym.pathWaypoints.isNotEmpty()) {
+                                            SymbolRenderer.drawMotionPolyline(
+                                                scope = this,
+                                                points = poly,
+                                                isFriendly = targetSym.type.faction == SymbolFaction.FRIENDLY
+                                            )
+                                        } else if (hypot(targetSym.x - startSym.x, targetSym.y - startSym.y) > 4f) {
                                             SymbolRenderer.drawMotionTrail(
                                                 scope = this,
                                                 start = Offset(startSym.x, startSym.y),
@@ -908,7 +953,22 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                 currentPhase.arrows.forEach { arrow ->
                                     SymbolRenderer.drawTacticalArrow(this, arrow, progress = 1f)
                                 }
+                                val prevMapEdit = prevPhase?.symbols?.associateBy { it.id }
                                 currentPhase.symbols.forEach { sym ->
+                                    if (sym.pathWaypoints.isNotEmpty()) {
+                                        val sPrev = prevMapEdit?.get(sym.id)
+                                        val polyPreview = if (sPrev != null) {
+                                            listOf(sPrev.x to sPrev.y) + sym.pathWaypoints + listOf(sym.x to sym.y)
+                                        } else {
+                                            sym.pathWaypoints + listOf(sym.x to sym.y)
+                                        }
+                                        SymbolRenderer.drawMotionPolyline(
+                                            scope = this,
+                                            points = polyPreview,
+                                            isFriendly = sym.type.faction == SymbolFaction.FRIENDLY,
+                                            alpha = if (sym.id == uiState.selectedSymbolId) 0.9f else 0.4f
+                                        )
+                                    }
                                     SymbolRenderer.drawSymbol(
                                         scope = this,
                                         symbol = sym,
@@ -993,6 +1053,24 @@ fun SaBanScreen(onFullscreenChanged: (Boolean) -> Unit = {}, vm: SandTableViewMo
                                     labelColor = MilitaryGreenDark
                                 )
                             )
+                            AssistChip(
+                                onClick = { vm.setToolMode(ToolMode.DRAW_PATH) },
+                                label = { Text(if (uiState.toolMode == ToolMode.DRAW_PATH) "Đang vẽ đường..." else "Vẽ đường đi", fontSize = 11.sp) },
+                                colors = AssistChipDefaults.assistChipColors(
+                                    containerColor = if (uiState.toolMode == ToolMode.DRAW_PATH) StarYellow else Color.White,
+                                    labelColor = MilitaryGreenDark
+                                )
+                            )
+                            if (selectedSymbol.pathWaypoints.isNotEmpty()) {
+                                AssistChip(
+                                    onClick = { vm.setSymbolPathWaypoints(selectedSymbol.id, emptyList()) },
+                                    label = { Text("Xóa đường", fontSize = 11.sp) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = Color(0xFFFFEBEE),
+                                        labelColor = Color(0xFFC62828)
+                                    )
+                                )
+                            }
                             IconButton(
                                 onClick = { vm.deleteSymbol(selectedSymbol.id) },
                                 modifier = Modifier.size(28.dp)

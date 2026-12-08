@@ -53,26 +53,26 @@
     background: none; border: none; color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; padding: 2px 6px;
   }
   .practice-pill {
-    position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.94); color: var(--green-dark);
-    border: 1.5px solid var(--green); border-radius: 16px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    position: absolute; top: 10px; right: 10px; background: rgba(16, 25, 21, 0.88); color: #F4F7F5;
+    border: 1px solid rgba(16, 185, 129, 0.5); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
-  .practice-pill.active { background: #FFF3E0; color: #E65100; border-color: #E65100; }
-  .bottom-bar { background: #fff; padding: 8px 10px; border-top: 1px solid #d5e0d6; flex-shrink: 0; }
-  .controls-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+  .practice-pill.active { background: rgba(251, 192, 45, 0.22); color: #FBC02D; border-color: #FBC02D; }
+  .bottom-bar { background: #0F1613; padding: 10px 12px; border-top: 1px solid rgba(255,255,255,.12); flex-shrink: 0; }
+  .controls-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
   .btn-play {
-    background: var(--green-dark); color: #fff; border: none; border-radius: 18px;
-    padding: 7px 14px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
+    background: #10B981; color: #052014; border: none; border-radius: 999px;
+    padding: 7px 14px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap;
   }
-  .btn-play.playing { background: var(--red); }
+  .btn-play.playing { background: var(--red); color: #fff; }
   .chip {
-    background: #E8F5E9; color: var(--green-dark); border: 1px solid #c3dcc5; border-radius: 16px;
-    padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    background: #17241E; color: #F4F7F5; border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+    padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
-  .chip.active { background: var(--green-light); color: #fff; border-color: var(--green-light); }
+  .chip.active { background: rgba(16, 185, 129, 0.22); color: #10B981; border-color: rgba(16, 185, 129, 0.55); }
   .narration-box {
-    background: #F1F8E9; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.4;
+    background: #17241E; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.45; color: #E2ECE6;
   }
-  .narration-title { font-weight: 700; color: var(--green-dark); margin-bottom: 2px; }
+  .narration-title { font-weight: 700; color: var(--yellow); margin-bottom: 2px; }
 </style>
 </head>
 <body>
@@ -98,6 +98,7 @@
       <button onclick="changeZoom(1/1.35)">−</button>
       <span id="zoomText" onclick="resetView()" style="color:var(--yellow);cursor:pointer;font-weight:700">100%</span>
       <button onclick="changeZoom(1.35)">+</button>
+      <button id="fitBtn" onclick="toggleFitMode()" style="font-size:11px;color:#10B981;border-left:1px solid rgba(255,255,255,.2);padding-left:8px;margin-left:2px;">⊡ Toàn cảnh</button>
     </div>
     <button class="practice-pill" id="btnPractice" onclick="togglePractice()">✋ Thực hành kéo thả</button>
   </div>
@@ -105,6 +106,7 @@
     <div class="controls-row">
       <button class="btn-play" id="btnPlay" onclick="togglePlay()">▶ Phát</button>
       <button class="chip" id="btnSpeed" onclick="cycleSpeed()">1x</button>
+      <button class="chip active" id="btnVoice" onclick="toggleVoice()">🔊 Giọng đọc</button>
       <div id="phaseChips" style="display:flex;gap:6px;"></div>
     </div>
     <div class="narration-box">
@@ -227,13 +229,47 @@ function cycleSpeed() {
   document.getElementById('btnSpeed').innerText = playbackSpeed + 'x';
 }
 
+let fitMode = 'cover'; // 'cover' lấp đầy khung mọi thiết bị, 'contain' toàn cảnh
+let ttsEnabled = true;
+let cachedViVoice = null;
+
+function pickViVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const vi = voices.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+  if (!vi.length) return null;
+  return vi.find(v => /hoaimy|google|linh|viet/i.test(v.name) && /female|nu|hoaimy|linh/i.test(v.name))
+    || vi.find(v => /google|microsoft/i.test(v.name))
+    || vi[0];
+}
+if ('speechSynthesis' in window) {
+  cachedViVoice = pickViVoice();
+  window.speechSynthesis.onvoiceschanged = () => { cachedViVoice = pickViVoice(); };
+}
+
+function toggleVoice() {
+  ttsEnabled = !ttsEnabled;
+  const btn = document.getElementById('btnVoice');
+  btn.classList.toggle('active', ttsEnabled);
+  btn.innerText = ttsEnabled ? '🔊 Giọng đọc' : '🔇 Tắt đọc';
+  if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function toggleFitMode() {
+  fitMode = fitMode === 'cover' ? 'contain' : 'cover';
+  document.getElementById('fitBtn').innerText = fitMode === 'cover' ? '⊡ Toàn cảnh' : '⤢ Đầy khung';
+  resetView();
+}
+
+function getBaseScale(w, h) {
+  return fitMode === 'cover'
+    ? Math.max(w / WORLD_W, h / WORLD_H)
+    : Math.min(w / WORLD_W, h / WORLD_H);
+}
+
 function clampPan() {
-  if (zoom <= 1.01) {
-    panX = 0; panY = 0;
-    return;
-  }
   const w = canvas.width, h = canvas.height;
-  const baseScale = Math.min(w / WORLD_W, h / WORLD_H);
+  const baseScale = getBaseScale(w, h);
   const tScale = baseScale * zoom;
   const maxPanX = Math.max(0, (WORLD_W * tScale - w) / 2);
   const maxPanY = Math.max(0, (WORLD_H * tScale - h) / 2);
@@ -275,11 +311,19 @@ function updateZoomLabel() {
 
 function speakText(text) {
   return new Promise(resolve => {
-    if (!('speechSynthesis' in window) || !text.trim()) { resolve(); return; }
+    if (!ttsEnabled || !('speechSynthesis' in window) || !text.trim()) { resolve(); return; }
     try {
+      const voice = cachedViVoice || pickViVoice();
+      if (!voice) {
+        // Thiết bị chưa cài giọng Tiếng Việt -> không đọc giọng tiếng Anh méo chữ
+        resolve();
+        return;
+      }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'vi-VN';
+      u.voice = voice;
+      u.lang = voice.lang || 'vi-VN';
+      u.pitch = 1.0;
       u.rate = Math.max(0.6, Math.min(2.0, playbackSpeed));
       const timer = setTimeout(resolve, Math.max(5000, text.length * 130 / playbackSpeed));
       u.onend = () => { clearTimeout(timer); resolve(); };
@@ -349,7 +393,7 @@ function stopPlay() {
 
 function getTransform() {
   const w = canvas.width, h = canvas.height;
-  const baseScale = Math.min(w / WORLD_W, h / WORLD_H);
+  const baseScale = getBaseScale(w, h);
   const tScale = baseScale * zoom;
   const ox = w / 2 + panX - (WORLD_W * tScale) / 2;
   const oy = h / 2 + panY - (WORLD_H * tScale) / 2;
@@ -418,7 +462,7 @@ canvas.addEventListener('pointermove', e => {
     const pts = Array.from(activePointers.values());
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-    if (lastPinchMid && zoom > 1.01) {
+    if (lastPinchMid) {
       panX += (mid.x - lastPinchMid.x);
       panY += (mid.y - lastPinchMid.y);
     }
@@ -436,7 +480,7 @@ canvas.addEventListener('pointermove', e => {
       draggingSym.x = Math.max(20, Math.min(WORLD_W - 20, wp.x));
       draggingSym.y = Math.max(20, Math.min(WORLD_H - 20, wp.y));
       draw();
-    } else if (zoom > 1.01) {
+    } else {
       panX += (pt.x - lastPos.x);
       panY += (pt.y - lastPos.y);
       clampPan();
@@ -488,6 +532,42 @@ function draw() {
   const prevPh = currentScn.phases[currentPhaseIdx - 1];
   const smartScale = Math.max(0.24, Math.min(1.15, 1 / Math.pow(zoom, 0.65)));
 
+function interpolatePolyline(pts, t) {
+  if (!pts || !pts.length) return { x: 0, y: 0, angle: 0 };
+  if (pts.length === 1) return { x: pts[0].x, y: pts[0].y, angle: 0 };
+  const segs = [];
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segs.push(d);
+    total += d;
+  }
+  if (total < 0.001) return { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y, angle: 0 };
+  const target = Math.max(0, Math.min(1, t)) * total;
+  let acc = 0;
+  for (let i = 0; i < segs.length; i++) {
+    if (acc + segs[i] >= target || i === segs.length - 1) {
+      const lt = segs[i] > 0.001 ? Math.max(0, Math.min(1, (target - acc) / segs[i])) : 1;
+      const p1 = pts[i], p2 = pts[i + 1];
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+      return { x: p1.x + (p2.x - p1.x) * lt, y: p1.y + (p2.y - p1.y) * lt, angle: ang };
+    }
+    acc += segs[i];
+  }
+  return { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y, angle: 0 };
+}
+
+function drawMotionRoute(pts, isFriend, alpha) {
+  if (!pts || pts.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = isFriend ? `rgba(211,47,47,${alpha})` : `rgba(21,101,192,${alpha})`;
+  ctx.lineWidth = 4; ctx.setLineDash([14, 10]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+  ctx.restore();
+}
+
   if (ph) {
     (ph.circles || []).forEach(c => drawCircle(c));
     (ph.arrows || []).forEach(a => drawArrow(a, 1));
@@ -497,15 +577,28 @@ function draw() {
       (ph.symbols || []).forEach(ts => {
         const ss = prevMap[ts.id];
         if (ss) {
-          const ix = ss.x + (ts.x - ss.x) * animProgress;
-          const iy = ss.y + (ts.y - ss.y) * animProgress;
-          drawSymbol({ ...ts, x: ix, y: iy }, smartScale);
+          const wps = Array.isArray(ts.waypoints) ? ts.waypoints : [];
+          const poly = [{ x: ss.x, y: ss.y }, ...wps, { x: ts.x, y: ts.y }];
+          const pos = interpolatePolyline(poly, animProgress);
+          const isFriend = isFriendlyType(ts.type);
+          if (wps.length > 0) drawMotionRoute(poly, isFriend, 0.78);
+          const rot = wps.length > 0 ? pos.angle : (ts.rotationDeg || 0);
+          drawSymbol({ ...ts, x: pos.x, y: pos.y, rotationDeg: rot }, smartScale);
         } else {
           drawSymbol(ts, smartScale);
         }
       });
     } else {
-      (ph.symbols || []).forEach(s => drawSymbol(s, smartScale));
+      const prevMap = {};
+      if (prevPh) (prevPh.symbols || []).forEach(s => prevMap[s.id] = s);
+      (ph.symbols || []).forEach(s => {
+        if (Array.isArray(s.waypoints) && s.waypoints.length > 0) {
+          const ss = prevMap[s.id];
+          const poly = ss ? [{ x: ss.x, y: ss.y }, ...s.waypoints, { x: s.x, y: s.y }] : [...s.waypoints, { x: s.x, y: s.y }];
+          drawMotionRoute(poly, isFriendlyType(s.type), 0.45);
+        }
+        drawSymbol(s, smartScale);
+      });
     }
   }
 
@@ -581,8 +674,13 @@ function drawArrow(a) {
   ctx.restore();
 }
 
+function isFriendlyType(t) {
+  return ['BORDER_POST','PATROL_FOOT','AMBUSH_POST','PATROL_BOAT','RADAR_POST','RESCUE_POINT',
+    'SQUAD_UNIT','PLATOON_UNIT','COMPANY_UNIT','DEFENSE_TRENCH','MACHINE_GUN','MORTAR_POS','ANTI_TANK'].includes(t);
+}
+
 function drawSymbol(s, sScale) {
-  const isFriend = s.type && ['BORDER_POST','PATROL_FOOT','AMBUSH_POST','PATROL_BOAT','RADAR_POST','RESCUE_POINT'].includes(s.type);
+  const isFriend = isFriendlyType(s.type);
   const col = isFriend ? '#D32F2F' : '#1565C0';
   ctx.save();
   ctx.translate(s.x, s.y);
@@ -590,23 +688,73 @@ function drawSymbol(s, sScale) {
   ctx.save();
   ctx.rotate((s.rotationDeg || 0) * Math.PI / 180);
   ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+
   if (s.type === 'PATROL_BOAT' || s.type === 'VIOLATOR_BOAT') {
-    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(16, 18); ctx.lineTo(-16, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (s.type === 'RADAR_POST') {
-    ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(20, 16); ctx.lineTo(-20, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(34, 0); ctx.lineTo(10, -14); ctx.lineTo(-28, -13); ctx.lineTo(-32, -7);
+    ctx.lineTo(-32, 7); ctx.lineTo(-28, 13); ctx.lineTo(10, 14); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(-14, -6, 16, 12);
+    if (s.type === 'PATROL_BOAT') {
+      ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.arc(16, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(28, 0); ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, 10); ctx.moveTo(-10, 10); ctx.lineTo(10, -10); ctx.stroke();
+    }
   } else if (s.type === 'BORDER_POST') {
-    ctx.fillRect(-20, -14, 40, 28); ctx.strokeRect(-20, -14, 40, 28);
+    ctx.fillRect(-22, -16, 44, 32); ctx.strokeRect(-22, -16, 44, 32);
+    ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(0, -16); ctx.stroke();
+    ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(22, -25); ctx.lineTo(0, -18); ctx.closePath(); ctx.fill();
+  } else if (s.type === 'PATROL_FOOT' || s.type === 'SQUAD_UNIT' || s.type === 'ENEMY_SQUAD' || s.type === 'PLATOON_UNIT' || s.type === 'ENEMY_PLATOON' || s.type === 'COMPANY_UNIT') {
+    const w = (s.type === 'COMPANY_UNIT') ? 56 : (s.type === 'PLATOON_UNIT' || s.type === 'ENEMY_PLATOON') ? 52 : 48;
+    const h = 30;
+    ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-w/2+2, -h/2+2); ctx.lineTo(w/2-2, h/2-2); ctx.moveTo(-w/2+2, h/2-2); ctx.lineTo(w/2-2, -h/2+2); ctx.stroke();
+    ctx.fillStyle = '#FBC02D';
+    if (s.type === 'SQUAD_UNIT' || s.type === 'ENEMY_SQUAD') {
+      ctx.beginPath(); ctx.arc(0, -23, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (s.type === 'PLATOON_UNIT' || s.type === 'ENEMY_PLATOON') {
+      ctx.beginPath(); ctx.arc(-7, -23, 4.5, 0, Math.PI * 2); ctx.arc(7, -23, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (s.type === 'COMPANY_UNIT') {
+      ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(0, -18); ctx.stroke();
+    }
+  } else if (s.type === 'DEFENSE_TRENCH' || s.type === 'ENEMY_POST' || s.type === 'AMBUSH_POST') {
+    ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 4, 26, Math.PI, 0, false); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-16, -10); ctx.lineTo(-22, -20); ctx.moveTo(0, -14); ctx.lineTo(0, -24); ctx.moveTo(16, -10); ctx.lineTo(22, -20); ctx.stroke();
+  } else if (s.type === 'MACHINE_GUN') {
+    ctx.strokeStyle = col; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-24, 8); ctx.lineTo(24, 8); ctx.moveTo(0, 18); ctx.lineTo(0, -22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-10, -14); ctx.lineTo(10, -14); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+  } else if (s.type === 'MORTAR_POS') {
+    ctx.beginPath(); ctx.arc(0, 8, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, -24); ctx.stroke();
+    ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(-9, -16); ctx.lineTo(9, -16); ctx.closePath(); ctx.fill();
+  } else if (s.type === 'ANTI_TANK') {
+    ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(0, -18); ctx.moveTo(-15, -2); ctx.lineTo(0, -24); ctx.lineTo(15, -2); ctx.stroke();
+    ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-12, 10); ctx.lineTo(12, 10); ctx.stroke();
+  } else if (s.type === 'RADAR_POST') {
+    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(22, 18); ctx.lineTo(-22, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.arc(0, 2, 5, 0, Math.PI * 2); ctx.fill();
+  } else if (s.type === 'INTRUDER') {
+    ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(22, 0); ctx.lineTo(0, 22); ctx.lineTo(-22, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else {
-    ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.moveTo(0, -10); ctx.lineTo(0, 10); ctx.stroke();
   }
   ctx.restore();
   if (s.label) {
     ctx.font = 'bold 20px sans-serif';
-    const w = ctx.measureText(s.label).width + 14;
-    ctx.fillStyle = 'rgba(0,0,0,0.72)';
-    ctx.fillRect(-w / 2, 24, w, 26);
+    const w = ctx.measureText(s.label).width + 16;
+    ctx.fillStyle = 'rgba(10,16,12,0.82)';
+    ctx.fillRect(-w / 2, 26, w, 26);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-    ctx.fillText(s.label, 0, 44);
+    ctx.fillText(s.label, 0, 45);
   }
   ctx.restore();
 }

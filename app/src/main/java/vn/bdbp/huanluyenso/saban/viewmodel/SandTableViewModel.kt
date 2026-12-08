@@ -277,6 +277,22 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun setSymbolPathWaypoints(symbolId: String, waypoints: List<Pair<Float, Float>>) {
+        updateCurrentPhase { phase ->
+            phase.copy(
+                symbols = phase.symbols.map { s ->
+                    if (s.id == symbolId) s.copy(pathWaypoints = waypoints) else s
+                }
+            )
+        }
+        _uiState.update {
+            it.copy(
+                toolMode = ToolMode.VIEW_PAN,
+                bannerMessage = if (waypoints.isNotEmpty()) "Đã lưu đường di chuyển (${waypoints.size} điểm) cho ký hiệu" else "Đã xóa đường di chuyển"
+            )
+        }
+    }
+
     fun deleteSymbol(symbolId: String) {
         updateCurrentPhase { phase ->
             phase.copy(symbols = phase.symbols.filterNot { it.id == symbolId })
