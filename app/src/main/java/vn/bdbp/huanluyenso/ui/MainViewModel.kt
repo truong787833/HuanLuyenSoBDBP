@@ -24,6 +24,8 @@ import vn.bdbp.huanluyenso.data.QrDialogData
 import vn.bdbp.huanluyenso.data.ServerState
 import vn.bdbp.huanluyenso.data.WifiSecurityType
 import vn.bdbp.huanluyenso.network.NetworkUtils
+import vn.bdbp.huanluyenso.network.OnlineSyncConfig
+import vn.bdbp.huanluyenso.network.OnlineSyncManager
 import vn.bdbp.huanluyenso.ota.OtaUpdater
 import vn.bdbp.huanluyenso.qr.QrUtils
 import vn.bdbp.huanluyenso.server.HuanLuyenServerService
@@ -52,6 +54,9 @@ data class MainUiState(
     val showOtaDialog: Boolean = false,
     val otaUrlText: String = AppConfig.DEFAULT_OTA_VERSION_URL,
     val otaCheckState: OtaCheckState = OtaCheckState.Idle,
+    val onlineSyncConfig: OnlineSyncConfig = OnlineSyncConfig(),
+    val isSyncingOnline: Boolean = false,
+    val onlineSyncStatus: String = "",
     val statusBannerMessage: String? = null
 )
 
@@ -99,7 +104,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 wifiSsid = prefs.wifiSsid,
                 wifiPassword = prefs.wifiPassword,
                 wifiSecurity = prefs.wifiSecurity,
-                otaUrlText = prefs.otaVersionUrl
+                otaUrlText = prefs.otaVersionUrl,
+                onlineSyncConfig = OnlineSyncManager.loadConfig(ctx)
             )
         }
 
@@ -524,6 +530,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(otaCheckState = OtaCheckState.Error("Không thể mở trình cài đặt: ${e.message}"))
             }
         }
+    }
+
+    fun updateOnlineSyncConfig(cfg: OnlineSyncConfig) {
+        OnlineSyncManager.saveConfig(getApplication(), cfg)
+        _uiState.update { it.copy(onlineSyncConfig = cfg) }
+    }
+
+    fun syncOnlineNow() {
+        val state = _uiState.value
+        if (state.isSyncingOnline) return
+        _uiState.update { it.copy(isSyncingOnline = true, onlineSyncStatus = "Đang bắt đầu đồng bộ...") }
+        viewModelScope.launch {
+            OnlineSyncManager.syncAllToSupabase(
+                context = getApplication(),
+                cfg = state.onlineSyncConfig,
+                rootFolderPath = state.rootFolderPath
+            ) { msg ->
+                _uiState.update { it.copy(onlineSyncStatus = msg) }
+            }.onSuccess { msg ->
+                _uiState.update {
+                    it.copy(
+                        isSyncingOnline = false,
+                        onlineSyncStatus = msg,
+                        statusBannerMessage = msg
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSyncingOnline = false,
+                        onlineSyncStatus = "Lỗi: ${err.message}",
+                        statusBannerMessage = "Đồng bộ Online thất bại: ${err.message}"
+                    )
+                }
+            }
+        }
+    }
+
+    fun showOnlineWebQr() {
+        val url = OnlineSyncManager.buildShareUrl(_uiState.value.onlineSyncConfig)
+        showCustomUrlQr(
+            title = "Web Online BĐBP (4G)",
+            url = url,
+            fileNamePrefix = "WebOnline_BDBP"
+        )
     }
 
     fun showBanner(message: String) {

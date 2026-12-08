@@ -70,3 +70,8 @@
   3. `ChamBiaScreen.kt` + `web_chambia.html`: hiển thị `Trúng`/`Trượt` cho bia hình người và tổng điểm chạm toàn bài.
 
 - **2026-12-08 (v1.3.6 - Build 21):** Nâng cấp `ShootingAnalyzer.registerTargetBitmap` + `ShootingViewModel.init`: tạo mặt nạ điểm ảnh `64×64` bằng flood-fill trực tiếp từ ảnh thật của 6 bia hình người (`BIA_6`, `BIA_7B`, `BIA_7C`, `BIA_8_DAU`, `BIA_8C`, `BIA_10`) để nhận diện chuẩn 100% đường viền mũ/vai/thân người, loại bỏ hoàn toàn các góc trắng quanh viền bia.
+
+- **2026-12-08 (v1.4.0 - Build 22):** Tích hợp **Web Online (4G - không cần Wi-Fi)** chạy song song với Offline:
+  1. `docs/` (`index.html`, `3d.html`, `saban.html`, `chambia.html`, `js/supabase_client.js`, `assets/`): Web tĩnh trên GitHub Pages đọc dữ liệu từ Supabase kèm màn hình khóa **Mã lớp học (SHA-256)** do Admin đặt.
+  2. `supabase_setup.sql`: script tạo bảng `huanluyen_sync_state` và bucket `huanluyen-assets`.
+  3. `OnlineSyncManager.kt` + `MainViewModel.kt` + `DashboardScreen.kt` + `MainActivity.kt`: cấu hình Supabase URL/Key/Mã lớp học, nút **Đồng bộ dữ liệu lên Web Online**, nút **Copy Link 4G** & **Mã QR 4G**.

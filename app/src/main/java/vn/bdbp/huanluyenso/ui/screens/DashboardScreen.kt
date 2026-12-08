@@ -77,6 +77,8 @@ import vn.bdbp.huanluyenso.data.AppConfig
 import vn.bdbp.huanluyenso.data.NetworkInterfaceInfo
 import vn.bdbp.huanluyenso.data.ServerState
 import vn.bdbp.huanluyenso.network.MdnsAdvertiser
+import vn.bdbp.huanluyenso.network.OnlineSyncConfig
+import vn.bdbp.huanluyenso.network.OnlineSyncManager
 import vn.bdbp.huanluyenso.ui.MainUiState
 import vn.bdbp.huanluyenso.ui.theme.RunningGreen
 import vn.bdbp.huanluyenso.ui.theme.StopRed
@@ -98,7 +100,10 @@ fun DashboardScreen(
     onPickFolder: () -> Unit,
     onOpenPermissionGuide: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
-    onOpenOtaDialog: () -> Unit
+    onOpenOtaDialog: () -> Unit,
+    onUpdateOnlineConfig: (OnlineSyncConfig) -> Unit = {},
+    onSyncOnline: () -> Unit = {},
+    onShowOnlineQr: () -> Unit = {}
 ) {
     val haptic = LocalHapticFeedback.current
     var interfaceDropdownExpanded by remember { mutableStateOf(false) }
@@ -547,6 +552,128 @@ fun DashboardScreen(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+            }
+        }
+
+        // Khu vực 2B: Đồng bộ Web Online (4G - không cần Wi-Fi)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            var showOnlineSetup by remember { mutableStateOf(uiState.onlineSyncConfig.supabaseUrl.isBlank()) }
+            val cfg = uiState.onlineSyncConfig
+            val onlineUrl = OnlineSyncManager.buildShareUrl(cfg)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "WEB ONLINE (4G - KHÔNG CẦN WI-FI)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    OutlinedButton(
+                        onClick = { showOnlineSetup = !showOnlineSetup },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                    ) {
+                        Text(if (showOnlineSetup) "Thu gọn" else "Cấu hình", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+
+                AnimatedVisibility(visible = showOnlineSetup) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = cfg.supabaseUrl,
+                            onValueChange = { onUpdateOnlineConfig(cfg.copy(supabaseUrl = it)) },
+                            label = { Text("Supabase Project URL") },
+                            placeholder = { Text("https://xxxx.supabase.co") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = cfg.supabaseKey,
+                            onValueChange = { onUpdateOnlineConfig(cfg.copy(supabaseKey = it)) },
+                            label = { Text("Supabase Anon Key") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = cfg.passcode,
+                            onValueChange = { onUpdateOnlineConfig(cfg.copy(passcode = it)) },
+                            label = { Text("Mã lớp học bảo vệ Web Online (tùy chọn)") },
+                            placeholder = { Text("Để trống nếu không khóa") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            androidx.compose.material3.FilterChip(
+                                selected = cfg.includeGlb,
+                                onClick = { onUpdateOnlineConfig(cfg.copy(includeGlb = !cfg.includeGlb)) },
+                                label = { Text("Kèm file .glb") }
+                            )
+                            androidx.compose.material3.FilterChip(
+                                selected = cfg.includeLibraryDocs,
+                                onClick = { onUpdateOnlineConfig(cfg.copy(includeLibraryDocs = !cfg.includeLibraryDocs)) },
+                                label = { Text("Kèm tài liệu (<20MB)") }
+                            )
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = onSyncOnline,
+                    enabled = !uiState.isSyncingOnline && cfg.supabaseUrl.isNotBlank() && cfg.supabaseKey.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(if (uiState.isSyncingOnline) "Đang đồng bộ..." else "ĐỒNG BỘ DỮ LIỆU LÊN WEB ONLINE")
+                }
+
+                if (uiState.onlineSyncStatus.isNotBlank()) {
+                    Text(
+                        text = uiState.onlineSyncStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { onCopyUrl(onlineUrl) },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Copy Link 4G", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onShowOnlineQr,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Mã QR 4G", maxLines = 1)
                     }
                 }
             }

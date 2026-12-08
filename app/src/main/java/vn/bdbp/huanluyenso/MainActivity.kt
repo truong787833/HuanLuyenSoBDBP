@@ -402,7 +402,10 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                                     viewModel.showBanner("Không thể mở cài đặt tối ưu pin trên thiết bị này.")
                                 }
                             },
-                            onOpenOtaDialog = { viewModel.openOtaDialog() }
+                            onOpenOtaDialog = { viewModel.openOtaDialog() },
+                            onUpdateOnlineConfig = { viewModel.updateOnlineSyncConfig(it) },
+                            onSyncOnline = { viewModel.syncOnlineNow() },
+                            onShowOnlineQr = { viewModel.showOnlineWebQr() }
                         )
 
                         1 -> FileBrowserScreen(

@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#090E0C">
+<title>Sa Bàn Chiến Thuật Số - BĐBP</title>
+<style>
+  :root {
+    --bg: #090E0C;
+    --surface-1: #111916;
+    --surface-2: #17231E;
+    --glass: rgba(9, 14, 12, 0.86);
+    --text: #F2F7F4;
+    --muted: #8FA398;
+    --green: #10B981;
+    --green-glow: rgba(16, 185, 129, 0.16);
+    --green-light: #059669;
+    --yellow: #FBC02D;
+    --red: #EF4444;
+    --blue: #38BDF8;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(255, 255, 255, 0.14);
+    --grid-dot: rgba(16, 185, 129, 0.045);
+  }
+  html[data-theme="light"] {
+    --bg: #F4F6F5;
+    --surface-1: #FFFFFF;
+    --surface-2: #EBF0ED;
+    --glass: rgba(244, 246, 245, 0.90);
+    --text: #0F1714;
+    --muted: #4C6055;
+    --green: #059669;
+    --green-glow: rgba(5, 150, 105, 0.12);
+    --yellow: #B45309;
+    --red: #DC2626;
+    --border: rgba(15, 23, 20, 0.09);
+    --border-hi: rgba(15, 23, 20, 0.15);
+    --grid-dot: rgba(15, 23, 20, 0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: var(--text); height: 56px;
+    border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 30;
+  }
+  .header-inner {
+    max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .logo-img {
+    width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+    border: 1.5px solid var(--yellow); flex-shrink: 0; background: #0E3B14;
+  }
+  .h-title { font-weight: 800; font-size: 14.5px; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-sub { font-size: 11px; color: var(--yellow); margin-top: 1px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
+  .theme-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--surface-1); color: var(--text); border: 1px solid var(--border-hi);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform 120ms ease;
+  }
+  .theme-btn:active { transform: scale(0.95); }
+  .btn-back {
+    background: var(--green-glow); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 10px; height: 36px; padding: 0 11px; font-weight: 700; font-size: 12.5px;
+    cursor: pointer; text-decoration: none; white-space: nowrap; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 4px; transition: transform 120ms ease;
+  }
+  .btn-back:active { transform: scale(0.96); }
+  #listView { flex: 1; overflow-y: auto; padding: 14px 16px 86px; max-width: 1200px; width: 100%; margin: 0 auto; }
+  .scn-card {
+    background: var(--surface-1); border-radius: 16px; padding: 15px 16px; margin-bottom: 11px;
+    border: 1px solid var(--border); border-left: 4px solid var(--green);
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    min-height: 64px; transition: transform 120ms ease, border-color 120ms ease;
+  }
+  .scn-card:hover { border-color: rgba(16, 185, 129, 0.45); }
+  .scn-card:active { transform: scale(0.97); }
+  .scn-name { font-weight: 700; font-size: 15px; color: var(--text); }
+  .scn-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  #playerView { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+  .canvas-wrap { position: relative; flex: 1; background: #102016; overflow: hidden; touch-action: none; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .zoom-pill {
+    position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.68); color: #fff;
+    border-radius: 18px; padding: 3px 8px; display: flex; align-items: center; gap: 6px; font-size: 12px;
+  }
+  .zoom-pill button {
+    background: none; border: none; color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; padding: 2px 6px;
+  }
+  .practice-pill {
+    position: absolute; top: 10px; right: 10px; background: rgba(16, 25, 21, 0.88); color: #F4F7F5;
+    border: 1px solid rgba(16, 185, 129, 0.5); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .practice-pill.active { background: rgba(251, 192, 45, 0.22); color: #FBC02D; border-color: #FBC02D; }
+  .bottom-bar { background: var(--surface-1); padding: 10px 12px; border-top: 1px solid var(--border-hi); flex-shrink: 0; }
+  .controls-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+  .btn-play {
+    background: var(--green); color: #052014; border: none; border-radius: 999px;
+    padding: 7px 14px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .btn-play.playing { background: var(--red); color: #fff; }
+  .chip {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi); border-radius: 999px;
+    padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--green-glow); color: var(--green); border-color: rgba(16, 185, 129, 0.55); }
+  .narration-box {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.45; color: var(--text);
+  }
+  .narration-title { font-weight: 700; color: var(--yellow); margin-bottom: 2px; }
+  .bottom-nav { display: none; }
+  @media (max-width: 767px) {
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-hi);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bnav-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      text-decoration: none; color: var(--muted); font-size: 10.5px; font-weight: 700;
+      padding: 5px 4px; border-radius: 10px; transition: transform 120ms ease;
+    }
+    .bnav-item.active { color: var(--green); }
+    .bnav-item:active { transform: scale(0.95); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand-row">
+      <img class="logo-img" src="./assets/bdbp_logo.png" alt="Logo BĐBP" />
+      <div style="min-width:0">
+        <div class="h-title" id="hdrTitle">SA BÀN CHIẾN THUẬT SỐ - BĐBP</div>
+        <div class="h-sub" id="hdrSub">Chọn phương án tác chiến để xem mô phỏng</div>
+      </div>
+    </div>
+    <div class="h-actions">
+      <span class="status-dot"></span>
+      <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Chuyển Sáng/Tối"></button>
+      <a href="./index.html" class="btn-back" id="btnBack" onclick="return handleBack(event)">← Trang chủ</a>
+    </div>
+  </div>
+</header>
+
+<div id="listView">
+  <div id="scnList">Đang tải danh sách phương án...</div>
+</div>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="Điều hướng nhanh">
+  <a class="bnav-item" href="./index.html">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+    <span>Học liệu</span>
+  </a>
+  <a class="bnav-item" href="./3d.html">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+    <span>Vũ khí 3D</span>
+  </a>
+  <a class="bnav-item active" href="./saban.html">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+    <span>Sa bàn</span>
+  </a>
+  <a class="bnav-item" href="./chambia.html">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+    <span>Chấm bia</span>
+  </a>
+</nav>
+
+<div id="playerView">
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="sbCanvas"></canvas>
+    <div class="zoom-pill">
+      <button onclick="changeZoom(1/1.35)">−</button>
+      <span id="zoomText" onclick="resetView()" style="color:var(--yellow);cursor:pointer;font-weight:700">100%</span>
+      <button onclick="changeZoom(1.35)">+</button>
+      <button id="fitBtn" onclick="toggleFitMode()" style="font-size:11px;color:#10B981;border-left:1px solid rgba(255,255,255,.2);padding-left:8px;margin-left:2px;">⊡ Toàn cảnh</button>
+    </div>
+    <button class="practice-pill" id="btnPractice" onclick="togglePractice()">✋ Thực hành kéo thả</button>
+  </div>
+  <div class="bottom-bar">
+    <div class="controls-row">
+      <button class="btn-play" id="btnPlay" onclick="togglePlay()">▶ Phát</button>
+      <button class="chip" id="btnSpeed" onclick="cycleSpeed()">1x</button>
+      <button class="chip active" id="btnVoice" onclick="toggleVoice()">🔊 Giọng đọc</button>
+      <div id="phaseChips" style="display:flex;gap:6px;"></div>
+    </div>
+    <div class="narration-box">
+      <div class="narration-title" id="narTitle"></div>
+      <div id="narText"></div>
+    </div>
+  </div>
+</div>
+
+<script src="./js/supabase_client.js"></script>
+<script>
+(function () {
+  var sunSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  var moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  function renderTheme(isLight) { var b = document.getElementById('themeBtn'); if (b) b.innerHTML = isLight ? moonSvg : sunSvg; }
+  var saved = localStorage.getItem('bdbp_web_theme') || 'dark';
+  if (saved === 'light') { document.documentElement.setAttribute('data-theme', 'light'); renderTheme(true); } else { renderTheme(false); }
+  window.toggleTheme = function () {
+    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('bdbp_web_theme', 'dark'); renderTheme(false); }
+    else { document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('bdbp_web_theme', 'light'); renderTheme(true); }
+  };
+})();
+const WORLD_W = 1600, WORLD_H = 1000;
+let scenarios = [];
+let currentScn = null;
+let currentPhaseIdx = 0;
+let isPlaying = false;
+let playbackSpeed = 1;
+let animProgress = 0;
+let practiceMode = false;
+let customMapImg = null;
+
+let zoom = 1, panX = 0, panY = 0;
+let canvas = document.getElementById('sbCanvas');
+let ctx = canvas.getContext('2d');
+let draggingSym = null, isMoved = false, downPos = null, lastPos = null;
+const activePointers = new Map();
+let pinchStartDist = 0, pinchStartZoom = 1, lastPinchMid = null;
+
+async function init() {
+  try {
+    const st = await window.BdbpOnline.loadSyncState();
+    window.BdbpOnline.ensureUnlocked(st, function (s) {
+      const data = s.saban_json || {};
+      scenarios = data.scenarios || [];
+      renderList();
+    });
+  } catch (e) {
+    document.getElementById('scnList').innerText = 'Không tải được dữ liệu Sa bàn: ' + e.message;
+  }
+}
+
+function renderList() {
+  const el = document.getElementById('scnList');
+  if (!scenarios.length) { el.innerText = 'Chưa có phương án nào.'; return; }
+  el.innerHTML = scenarios.map((s, idx) => `
+    <div class="scn-card" onclick="openScenario(${idx})">
+      <div>
+        <div class="scn-name">${esc(s.name)}</div>
+        <div class="scn-meta">${s.phases.length} giai đoạn • Rộng ${Math.round(s.mapRealWidthMeters || 2000)} m</div>
+      </div>
+      <span style="font-size:20px;color:#1B5E20">▶</span>
+    </div>
+  `).join('');
+}
+
+function openScenario(idx) {
+  currentScn = JSON.parse(JSON.stringify(scenarios[idx]));
+  currentPhaseIdx = 0;
+  isPlaying = false;
+  practiceMode = false;
+  customMapImg = null;
+  if (currentScn.mapType === 'CUSTOM_IMAGE' && currentScn.customMapFileName) {
+    const img = new Image();
+    img.onload = () => { customMapImg = img; draw(); };
+    img.src = currentScn.customMapUrl || ('./assets/' + encodeURIComponent(currentScn.customMapFileName));
+  }
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('playerView').style.display = 'flex';
+  const bnav = document.getElementById('bottomNav');
+  if (bnav) bnav.style.display = 'none';
+  document.getElementById('hdrTitle').innerText = currentScn.name;
+  document.getElementById('hdrSub').innerText = 'Rộng thực tế: ' + Math.round(currentScn.mapRealWidthMeters || 2000) + ' m';
+  document.getElementById('btnBack').innerText = '← Danh sách';
+  document.getElementById('btnPractice').classList.remove('active');
+  resetView();
+  renderPhaseUI();
+  resizeCanvas();
+}
+
+function handleBack(e) {
+  if (currentScn) {
+    e.preventDefault();
+    stopPlay();
+    currentScn = null;
+    document.getElementById('playerView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    const bnav = document.getElementById('bottomNav');
+    if (bnav) bnav.style.display = '';
+    document.getElementById('hdrTitle').innerText = 'SA BÀN CHIẾN THUẬT SỐ - BĐBP';
+    document.getElementById('hdrSub').innerText = 'Chọn phương án tác chiến để xem mô phỏng';
+    document.getElementById('btnBack').innerText = '← Trang chủ';
+    return false;
+  }
+  return true;
+}
+
+function renderPhaseUI() {
+  if (!currentScn) return;
+  const chips = document.getElementById('phaseChips');
+  chips.innerHTML = currentScn.phases.map((p, i) =>
+    `<button class="chip ${i === currentPhaseIdx ? 'active' : ''}" onclick="selectPhase(${i})">GĐ ${i + 1}</button>`
+  ).join('');
+  const ph = currentScn.phases[currentPhaseIdx];
+  document.getElementById('narTitle').innerText = ph ? ph.title : '';
+  document.getElementById('narText').innerText = ph ? ph.narration : '';
+  const btn = document.getElementById('btnPlay');
+  btn.innerText = isPlaying ? '❚❚ Dừng' : '▶ Phát';
+  btn.classList.toggle('playing', isPlaying);
+}
+
+function selectPhase(i) {
+  if (isPlaying) stopPlay();
+  currentPhaseIdx = i;
+  animProgress = 0;
+  renderPhaseUI();
+  draw();
+}
+
+function togglePractice() {
+  practiceMode = !practiceMode;
+  document.getElementById('btnPractice').classList.toggle('active', practiceMode);
+  if (practiceMode && isPlaying) stopPlay();
+}
+
+function cycleSpeed() {
+  playbackSpeed = playbackSpeed === 1 ? 1.5 : playbackSpeed === 1.5 ? 2 : playbackSpeed === 2 ? 0.5 : 1;
+  document.getElementById('btnSpeed').innerText = playbackSpeed + 'x';
+}
+
+let fitMode = 'cover'; // 'cover' lấp đầy khung mọi thiết bị, 'contain' toàn cảnh
+let ttsEnabled = true;
+let cachedViVoice = null;
+
+function pickViVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const vi = voices.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+  if (!vi.length) return null;
+  return vi.find(v => /hoaimy|google|linh|viet/i.test(v.name) && /female|nu|hoaimy|linh/i.test(v.name))
+    || vi.find(v => /google|microsoft/i.test(v.name))
+    || vi[0];
+}
+if ('speechSynthesis' in window) {
+  cachedViVoice = pickViVoice();
+  window.speechSynthesis.onvoiceschanged = () => { cachedViVoice = pickViVoice(); };
+}
+
+function toggleVoice() {
+  ttsEnabled = !ttsEnabled;
+  const btn = document.getElementById('btnVoice');
+  btn.classList.toggle('active', ttsEnabled);
+  btn.innerText = ttsEnabled ? '🔊 Giọng đọc' : '🔇 Tắt đọc';
+  if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function toggleFitMode() {
+  fitMode = fitMode === 'cover' ? 'contain' : 'cover';
+  document.getElementById('fitBtn').innerText = fitMode === 'cover' ? '⊡ Toàn cảnh' : '⤢ Đầy khung';
+  resetView();
+}
+
+function getBaseScale(w, h) {
+  return fitMode === 'cover'
+    ? Math.max(w / WORLD_W, h / WORLD_H)
+    : Math.min(w / WORLD_W, h / WORLD_H);
+}
+
+function clampPan() {
+  const w = canvas.width, h = canvas.height;
+  const baseScale = getBaseScale(w, h);
+  const tScale = baseScale * zoom;
+  const maxPanX = Math.max(0, (WORLD_W * tScale - w) / 2);
+  const maxPanY = Math.max(0, (WORLD_H * tScale - h) / 2);
+  panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+  panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+}
+
+function getMinZoom() {
+  const w = canvas.width, h = canvas.height;
+  if (w <= 0 || h <= 0) return 0.4;
+  if (fitMode === 'cover') {
+    const coverScale = Math.max(w / WORLD_W, h / WORLD_H);
+    const containScale = Math.min(w / WORLD_W, h / WORLD_H);
+    return Math.max(0.35, Math.min(1, containScale / coverScale));
+  }
+  return 0.5;
+}
+
+function zoomAt(targetZoom, focalSx, focalSy) {
+  const minZ = getMinZoom();
+  const newZoom = Math.max(minZ, Math.min(10, targetZoom));
+  const w = canvas.width, h = canvas.height;
+  if (w > 0 && h > 0 && newZoom !== zoom) {
+    const ratio = newZoom / zoom;
+    const cx = w / 2 + panX;
+    const cy = h / 2 + panY;
+    const newCx = focalSx - (focalSx - cx) * ratio;
+    const newCy = focalSy - (focalSy - cy) * ratio;
+    panX = newCx - w / 2;
+    panY = newCy - h / 2;
+  }
+  zoom = newZoom;
+  clampPan();
+  updateZoomLabel();
+  draw();
+}
+
+function changeZoom(factor) {
+  zoomAt(zoom * factor, canvas.width / 2, canvas.height / 2);
+}
+
+function resetView() {
+  zoom = 1; panX = 0; panY = 0;
+  updateZoomLabel();
+  draw();
+}
+
+function updateZoomLabel() {
+  document.getElementById('zoomText').innerText = Math.round(zoom * 100) + '%';
+}
+
+function speakText(text) {
+  return new Promise(resolve => {
+    if (!ttsEnabled || !('speechSynthesis' in window) || !text.trim()) { resolve(); return; }
+    try {
+      const voice = cachedViVoice || pickViVoice();
+      if (!voice) {
+        // Thiết bị chưa cài giọng Tiếng Việt -> không đọc giọng tiếng Anh méo chữ
+        resolve();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice;
+      u.lang = voice.lang || 'vi-VN';
+      u.pitch = 1.0;
+      u.rate = Math.max(0.6, Math.min(2.0, playbackSpeed));
+      const timer = setTimeout(resolve, Math.max(5000, text.length * 130 / playbackSpeed));
+      u.onend = () => { clearTimeout(timer); resolve(); };
+      u.onerror = () => { clearTimeout(timer); resolve(); };
+      window.speechSynthesis.speak(u);
+    } catch (_) { resolve(); }
+  });
+}
+
+async function togglePlay() {
+  if (isPlaying) { stopPlay(); return; }
+  if (!currentScn) return;
+  if (currentPhaseIdx >= currentScn.phases.length - 1) currentPhaseIdx = 0;
+  isPlaying = true;
+  renderPhaseUI();
+
+  while (isPlaying && currentScn) {
+    const ph = currentScn.phases[currentPhaseIdx];
+    const txt = (ph.narration && ph.narration.toLowerCase().startsWith('giai đoạn'))
+      ? ph.narration : `${ph.title}. ${ph.narration || ''}`;
+    const speakPromise = speakText(txt);
+
+    const hasPhase0Paths = (ph.symbols || []).some(s => Array.isArray(s.waypoints) && s.waypoints.length > 0);
+    if (currentPhaseIdx > 0 || hasPhase0Paths) {
+      const dur = Math.max(500, 2600 / playbackSpeed);
+      const t0 = performance.now();
+      await new Promise(res => {
+        function step(now) {
+          if (!isPlaying) { animProgress = 1; res(); return; }
+          animProgress = Math.min(1, (now - t0) / dur);
+          draw();
+          if (animProgress < 1) requestAnimationFrame(step);
+          else res();
+        }
+        requestAnimationFrame(step);
+      });
+    } else {
+      animProgress = 1;
+      draw();
+      await new Promise(r => setTimeout(r, Math.max(400, 1200 / playbackSpeed)));
+    }
+
+    await speakPromise;
+    if (!isPlaying) break;
+
+    if (currentPhaseIdx < currentScn.phases.length - 1) {
+      await new Promise(r => setTimeout(r, 400));
+      if (!isPlaying) break;
+      currentPhaseIdx++;
+      animProgress = 0;
+      renderPhaseUI();
+      draw();
+    } else {
+      await new Promise(r => setTimeout(r, 500));
+      stopPlay();
+      break;
+    }
+  }
+}
+
+function stopPlay() {
+  isPlaying = false;
+  animProgress = 0;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  renderPhaseUI();
+  draw();
+}
+
+function getTransform() {
+  const w = canvas.width, h = canvas.height;
+  const baseScale = getBaseScale(w, h);
+  const tScale = baseScale * zoom;
+  const ox = w / 2 + panX - (WORLD_W * tScale) / 2;
+  const oy = h / 2 + panY - (WORLD_H * tScale) / 2;
+  return { tScale, ox, oy };
+}
+
+function screenToWorld(sx, sy) {
+  const { tScale, ox, oy } = getTransform();
+  return { x: (sx - ox) / tScale, y: (sy - oy) / tScale };
+}
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvasWrap');
+  canvas.width = wrap.clientWidth * (window.devicePixelRatio || 1);
+  canvas.height = wrap.clientHeight * (window.devicePixelRatio || 1);
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+
+// Touch & Mouse pan/zoom + practice drag (hỗ trợ 2 ngón thu phóng mượt, không dịch chuyển bản đồ ở 100%)
+function toCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  return { x: (e.clientX - rect.left) * dpr, y: (e.clientY - rect.top) * dpr };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  const pt = toCanvasCoords(e);
+  activePointers.set(e.pointerId, pt);
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+  if (activePointers.size === 2) {
+    draggingSym = null;
+    lastPos = null;
+    const pts = Array.from(activePointers.values());
+    pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    pinchStartZoom = zoom;
+    lastPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    return;
+  }
+
+  if (activePointers.size === 1) {
+    downPos = pt; lastPos = pt; isMoved = false;
+    draggingSym = null;
+    if (practiceMode && !isPlaying && currentScn) {
+      const wp = screenToWorld(pt.x, pt.y);
+      const ph = currentScn.phases[currentPhaseIdx];
+      const hitR = 50 / Math.max(0.7, zoom);
+      let best = null, bestD = hitR;
+      (ph.symbols || []).forEach(s => {
+        const d = Math.hypot(s.x - wp.x, s.y - wp.y);
+        if (d < bestD) { bestD = d; best = s; }
+      });
+      draggingSym = best;
+    }
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!activePointers.has(e.pointerId)) return;
+  if (e.buttons === 0 && e.pointerType === 'mouse') return;
+  const pt = toCanvasCoords(e);
+  activePointers.set(e.pointerId, pt);
+
+  if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    if (lastPinchMid) {
+      panX += (mid.x - lastPinchMid.x);
+      panY += (mid.y - lastPinchMid.y);
+    }
+    if (pinchStartDist > 10) {
+      zoomAt(pinchStartZoom * (dist / pinchStartDist), mid.x, mid.y);
+    }
+    lastPinchMid = mid;
+    return;
+  }
+
+  if (activePointers.size === 1 && lastPos) {
+    if (Math.hypot(pt.x - downPos.x, pt.y - downPos.y) > 8) isMoved = true;
+    if (draggingSym && practiceMode) {
+      const wp = screenToWorld(pt.x, pt.y);
+      draggingSym.x = Math.max(20, Math.min(WORLD_W - 20, wp.x));
+      draggingSym.y = Math.max(20, Math.min(WORLD_H - 20, wp.y));
+      draw();
+    } else {
+      panX += (pt.x - lastPos.x);
+      panY += (pt.y - lastPos.y);
+      clampPan();
+      draw();
+    }
+    lastPos = pt;
+  }
+});
+
+function handlePointerEnd(e) {
+  activePointers.delete(e.pointerId);
+  try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  pinchStartDist = 0;
+  lastPinchMid = null;
+  if (activePointers.size === 1) {
+    const remaining = Array.from(activePointers.values())[0];
+    lastPos = remaining;
+    downPos = remaining;
+    draggingSym = null;
+  } else if (activePointers.size === 0) {
+    lastPos = null;
+    draggingSym = null;
+  }
+}
+canvas.addEventListener('pointerup', handlePointerEnd);
+canvas.addEventListener('pointercancel', handlePointerEnd);
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const pt = toCanvasCoords(e);
+  zoomAt(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), pt.x, pt.y);
+}, { passive: false });
+
+function draw() {
+  if (!currentScn) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#102016';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const { tScale, ox, oy } = getTransform();
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(tScale, tScale);
+
+  drawMapBase();
+  drawGrid();
+
+  const ph = currentScn.phases[currentPhaseIdx];
+  const prevPh = currentScn.phases[currentPhaseIdx - 1];
+  const smartScale = Math.max(0.24, Math.min(1.15, 1 / Math.pow(zoom, 0.65)));
+
+function interpolatePolyline(pts, t) {
+  if (!pts || !pts.length) return { x: 0, y: 0, angle: 0 };
+  if (pts.length === 1) return { x: pts[0].x, y: pts[0].y, angle: 0 };
+  const segs = [];
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segs.push(d);
+    total += d;
+  }
+  if (total < 0.001) return { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y, angle: 0 };
+  const target = Math.max(0, Math.min(1, t)) * total;
+  let acc = 0;
+  for (let i = 0; i < segs.length; i++) {
+    if (acc + segs[i] >= target || i === segs.length - 1) {
+      const lt = segs[i] > 0.001 ? Math.max(0, Math.min(1, (target - acc) / segs[i])) : 1;
+      const p1 = pts[i], p2 = pts[i + 1];
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+      return { x: p1.x + (p2.x - p1.x) * lt, y: p1.y + (p2.y - p1.y) * lt, angle: ang };
+    }
+    acc += segs[i];
+  }
+  return { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y, angle: 0 };
+}
+
+function drawMotionRoute(pts, isFriend, alpha) {
+  if (!pts || pts.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = isFriend ? `rgba(211,47,47,${alpha})` : `rgba(21,101,192,${alpha})`;
+  ctx.lineWidth = 4; ctx.setLineDash([14, 10]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+  if (ph) {
+    (ph.circles || []).forEach(c => drawCircle(c));
+    (ph.arrows || []).forEach(a => drawArrow(a, 1));
+    if (isPlaying && animProgress < 1) {
+      const prevMap = {};
+      if (prevPh) (prevPh.symbols || []).forEach(s => prevMap[s.id] = s);
+      (ph.symbols || []).forEach(ts => {
+        const ss = prevMap[ts.id];
+        const wps = Array.isArray(ts.waypoints) ? ts.waypoints : [];
+        if (ss) {
+          const poly = [{ x: ss.x, y: ss.y }, ...wps, { x: ts.x, y: ts.y }];
+          const pos = interpolatePolyline(poly, animProgress);
+          const isFriend = isFriendlyType(ts.type);
+          if (wps.length > 0) drawMotionRoute(poly, isFriend, 0.78);
+          const rot = wps.length > 0 ? pos.angle : (ts.rotationDeg || 0);
+          drawSymbol({ ...ts, x: pos.x, y: pos.y, rotationDeg: rot }, smartScale);
+        } else if (wps.length > 0) {
+          // Giai đoạn đầu có đường vẽ sẵn -> chạy từ (ts.x, ts.y) theo waypoints tới cuối đường
+          const poly = [{ x: ts.x, y: ts.y }, ...wps];
+          const pos = interpolatePolyline(poly, animProgress);
+          drawMotionRoute(poly, isFriendlyType(ts.type), 0.78);
+          drawSymbol({ ...ts, x: pos.x, y: pos.y, rotationDeg: pos.angle }, smartScale);
+        } else {
+          drawSymbol(ts, smartScale);
+        }
+      });
+    } else {
+      const prevMap = {};
+      if (prevPh) (prevPh.symbols || []).forEach(s => prevMap[s.id] = s);
+      (ph.symbols || []).forEach(s => {
+        const wps = Array.isArray(s.waypoints) ? s.waypoints : [];
+        if (wps.length > 0) {
+          const ss = prevMap[s.id];
+          const poly = ss ? [{ x: ss.x, y: ss.y }, ...wps, { x: s.x, y: s.y }] : [{ x: s.x, y: s.y }, ...wps];
+          drawMotionRoute(poly, isFriendlyType(s.type), 0.55);
+        }
+        drawSymbol(s, smartScale);
+      });
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(251,192,45,0.6)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+  ctx.restore();
+}
+
+function drawMapBase() {
+  if (currentScn.mapType === 'CUSTOM_IMAGE' && customMapImg) {
+    ctx.drawImage(customMapImg, 0, 0, WORLD_W, WORLD_H);
+    return;
+  }
+  if (currentScn.mapType === 'SEA_ISLAND') {
+    const g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    g.addColorStop(0, '#0D47A1'); g.addColorStop(1, '#1976D2');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    ctx.fillStyle = '#558B2F';
+    ctx.beginPath(); ctx.ellipse(260, 260, 170, 120, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('ĐẢO TIỀN TIÊU', 180, 250);
+  } else {
+    ctx.fillStyle = '#243B27'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    ctx.strokeStyle = '#1E88E5'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(0, 560); ctx.bezierCurveTo(450, 520, 1100, 620, WORLD_W, 650); ctx.stroke();
+    ctx.strokeStyle = '#BDBDBD'; ctx.lineWidth = 6; ctx.setLineDash([16, 12]);
+    ctx.beginPath(); ctx.moveTo(220, 820); ctx.lineTo(1360, 300); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#E53935'; ctx.lineWidth = 5; ctx.setLineDash([22, 12]);
+    ctx.beginPath(); ctx.moveTo(740, 0); ctx.lineTo(940, 240); ctx.lineTo(1240, 340); ctx.lineTo(WORLD_W, 600); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1;
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '18px monospace';
+  for (let x = 0; x <= WORLD_W; x += 200) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+    if (x < WORLD_W) ctx.fillText(String(x / 200).padStart(2, '0'), x + 6, 22);
+  }
+  for (let y = 0; y <= WORLD_H; y += 200) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    if (y > 0 && y < WORLD_H) ctx.fillText(String(y / 200).padStart(2, '0'), 6, y + 20);
+  }
+}
+
+function drawCircle(c) {
+  const col = c.isFriendly ? '#D32F2F' : '#1565C0';
+  ctx.save();
+  ctx.fillStyle = c.isFriendly ? 'rgba(211,47,47,0.14)' : 'rgba(21,101,192,0.14)';
+  ctx.strokeStyle = col; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(c.centerX, c.centerY, c.radiusWorld, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawArrow(a) {
+  if (!a.points || a.points.length < 2) return;
+  const col = a.isFriendly ? '#D32F2F' : '#1565C0';
+  ctx.save();
+  ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (a.isDashed) ctx.setLineDash([16, 12]);
+  ctx.beginPath();
+  ctx.moveTo(a.points[0].x, a.points[0].y);
+  for (let i = 1; i < a.points.length; i++) ctx.lineTo(a.points[i].x, a.points[i].y);
+  ctx.stroke();
+  const p1 = a.points[a.points.length - 2], p2 = a.points[a.points.length - 1];
+  const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+  ctx.setLineDash([]); ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(p2.x, p2.y);
+  ctx.lineTo(p2.x - 18 * Math.cos(ang - 0.5), p2.y - 18 * Math.sin(ang - 0.5));
+  ctx.lineTo(p2.x - 18 * Math.cos(ang + 0.5), p2.y - 18 * Math.sin(ang + 0.5));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function isFriendlyType(t) {
+  return ['BORDER_POST','PATROL_FOOT','AMBUSH_POST','PATROL_BOAT','RADAR_POST','RESCUE_POINT',
+    'SQUAD_UNIT','PLATOON_UNIT','COMPANY_UNIT','DEFENSE_TRENCH','MACHINE_GUN','MORTAR_POS','ANTI_TANK'].includes(t);
+}
+
+function drawSymbol(s, sScale) {
+  const isFriend = isFriendlyType(s.type);
+  const col = isFriend ? '#D32F2F' : '#1565C0';
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.scale(sScale, sScale);
+  ctx.save();
+  ctx.rotate((s.rotationDeg || 0) * Math.PI / 180);
+  ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+
+  if (s.type === 'PATROL_BOAT' || s.type === 'VIOLATOR_BOAT') {
+    ctx.beginPath();
+    ctx.moveTo(34, 0); ctx.lineTo(10, -14); ctx.lineTo(-28, -13); ctx.lineTo(-32, -7);
+    ctx.lineTo(-32, 7); ctx.lineTo(-28, 13); ctx.lineTo(10, 14); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(-14, -6, 16, 12);
+    if (s.type === 'PATROL_BOAT') {
+      ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.arc(16, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(28, 0); ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, 10); ctx.moveTo(-10, 10); ctx.lineTo(10, -10); ctx.stroke();
+    }
+  } else if (s.type === 'BORDER_POST') {
+    ctx.fillRect(-22, -16, 44, 32); ctx.strokeRect(-22, -16, 44, 32);
+    ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(0, -16); ctx.stroke();
+    ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(22, -25); ctx.lineTo(0, -18); ctx.closePath(); ctx.fill();
+  } else if (s.type === 'PATROL_FOOT' || s.type === 'SQUAD_UNIT' || s.type === 'ENEMY_SQUAD' || s.type === 'PLATOON_UNIT' || s.type === 'ENEMY_PLATOON' || s.type === 'COMPANY_UNIT') {
+    const w = (s.type === 'COMPANY_UNIT') ? 56 : (s.type === 'PLATOON_UNIT' || s.type === 'ENEMY_PLATOON') ? 52 : 48;
+    const h = 30;
+    ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-w/2+2, -h/2+2); ctx.lineTo(w/2-2, h/2-2); ctx.moveTo(-w/2+2, h/2-2); ctx.lineTo(w/2-2, -h/2+2); ctx.stroke();
+    ctx.fillStyle = '#FBC02D';
+    if (s.type === 'SQUAD_UNIT' || s.type === 'ENEMY_SQUAD') {
+      ctx.beginPath(); ctx.arc(0, -23, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (s.type === 'PLATOON_UNIT' || s.type === 'ENEMY_PLATOON') {
+      ctx.beginPath(); ctx.arc(-7, -23, 4.5, 0, Math.PI * 2); ctx.arc(7, -23, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (s.type === 'COMPANY_UNIT') {
+      ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(0, -18); ctx.stroke();
+    }
+  } else if (s.type === 'DEFENSE_TRENCH' || s.type === 'ENEMY_POST' || s.type === 'AMBUSH_POST') {
+    ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 4, 26, Math.PI, 0, false); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-16, -10); ctx.lineTo(-22, -20); ctx.moveTo(0, -14); ctx.lineTo(0, -24); ctx.moveTo(16, -10); ctx.lineTo(22, -20); ctx.stroke();
+  } else if (s.type === 'MACHINE_GUN') {
+    ctx.strokeStyle = col; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-24, 8); ctx.lineTo(24, 8); ctx.moveTo(0, 18); ctx.lineTo(0, -22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-10, -14); ctx.lineTo(10, -14); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+  } else if (s.type === 'MORTAR_POS') {
+    ctx.beginPath(); ctx.arc(0, 8, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, -24); ctx.stroke();
+    ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(-9, -16); ctx.lineTo(9, -16); ctx.closePath(); ctx.fill();
+  } else if (s.type === 'ANTI_TANK') {
+    ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(0, -18); ctx.moveTo(-15, -2); ctx.lineTo(0, -24); ctx.lineTo(15, -2); ctx.stroke();
+    ctx.strokeStyle = '#FBC02D'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-12, 10); ctx.lineTo(12, 10); ctx.stroke();
+  } else if (s.type === 'RADAR_POST') {
+    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(22, 18); ctx.lineTo(-22, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FBC02D'; ctx.beginPath(); ctx.arc(0, 2, 5, 0, Math.PI * 2); ctx.fill();
+  } else if (s.type === 'INTRUDER') {
+    ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(22, 0); ctx.lineTo(0, 22); ctx.lineTo(-22, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.moveTo(0, -10); ctx.lineTo(0, 10); ctx.stroke();
+  }
+  ctx.restore();
+  if (s.label) {
+    ctx.font = 'bold 20px sans-serif';
+    const w = ctx.measureText(s.label).width + 16;
+    ctx.fillStyle = 'rgba(10,16,12,0.82)';
+    ctx.fillRect(-w / 2, 26, w, 26);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.fillText(s.label, 0, 45);
+  }
+  ctx.restore();
+}
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,455 @@
+package vn.bdbp.huanluyenso.network
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import vn.bdbp.huanluyenso.chambia.data.ShootingRepository
+import vn.bdbp.huanluyenso.chambia.engine.ShootingAnalyzer
+import vn.bdbp.huanluyenso.data.WeaponRepository
+import vn.bdbp.huanluyenso.saban.data.ScenarioRepository
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.Locale
+
+data class OnlineSyncConfig(
+    val supabaseUrl: String = "",
+    val supabaseKey: String = "",
+    val passcode: String = "",
+    val includeGlb: Boolean = false,
+    val includeLibraryDocs: Boolean = false
+)
+
+object OnlineSyncManager {
+
+    const val ONLINE_WEB_BASE = "https://truong787833.github.io/HuanLuyenSoBDBP/"
+    private const val PREFS = "bdbp_online_sync_prefs"
+    private const val BUCKET = "huanluyen-assets"
+
+    fun loadConfig(context: Context): OnlineSyncConfig {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return OnlineSyncConfig(
+            supabaseUrl = p.getString("sb_url", "").orEmpty(),
+            supabaseKey = p.getString("sb_key", "").orEmpty(),
+            passcode = p.getString("passcode", "").orEmpty(),
+            includeGlb = p.getBoolean("inc_glb", false),
+            includeLibraryDocs = p.getBoolean("inc_lib", false)
+        )
+    }
+
+    fun saveConfig(context: Context, cfg: OnlineSyncConfig) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("sb_url", cfg.supabaseUrl.trim().trimEnd('/'))
+            .putString("sb_key", cfg.supabaseKey.trim())
+            .putString("passcode", cfg.passcode.trim())
+            .putBoolean("inc_glb", cfg.includeGlb)
+            .putBoolean("inc_lib", cfg.includeLibraryDocs)
+            .apply()
+    }
+
+    fun buildShareUrl(cfg: OnlineSyncConfig): String {
+        val u = cfg.supabaseUrl.trim().trimEnd('/')
+        val k = cfg.supabaseKey.trim()
+        if (u.isBlank() || k.isBlank()) return ONLINE_WEB_BASE
+        val eu = URLEncoder.encode(u, StandardCharsets.UTF_8.name())
+        val ek = URLEncoder.encode(k, StandardCharsets.UTF_8.name())
+        return "${ONLINE_WEB_BASE}?u=$eu&k=$ek"
+    }
+
+    private fun sha256Hex(input: String): String {
+        if (input.isBlank()) return ""
+        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(StandardCharsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    suspend fun syncAllToSupabase(
+        context: Context,
+        cfg: OnlineSyncConfig,
+        rootFolderPath: String,
+        onProgress: (String) -> Unit
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val baseUrl = cfg.supabaseUrl.trim().trimEnd('/')
+            val apiKey = cfg.supabaseKey.trim()
+            if (baseUrl.isBlank() || apiKey.isBlank()) {
+                return@withContext Result.failure(IllegalArgumentException("Vui lòng nhập Supabase URL và Anon Key."))
+            }
+
+            onProgress("Đang chuẩn bị dữ liệu Sa bàn...")
+            val sabanJson = buildSaBanJsonAndUploadMaps(context, baseUrl, apiKey)
+
+            onProgress("Đang chuẩn bị dữ liệu Chấm bia...")
+            val chambiaJson = buildChamBiaJson(context)
+
+            onProgress("Đang chuẩn bị dữ liệu Vũ khí 3D...")
+            val weaponsJson = buildWeapons3DJson(context, baseUrl, apiKey, cfg.includeGlb, onProgress)
+
+            val libJson = if (cfg.includeLibraryDocs && rootFolderPath.isNotBlank()) {
+                onProgress("Đang đồng bộ tài liệu học liệu...")
+                buildLibraryJson(File(rootFolderPath), baseUrl, apiKey, onProgress)
+            } else {
+                JSONArray()
+            }
+
+            onProgress("Đang cập nhật lên máy chủ Online...")
+            val payload = JSONObject().apply {
+                put("id", "default")
+                put("access_code_hash", sha256Hex(cfg.passcode.trim()))
+                put("saban_json", sabanJson)
+                put("chambia_json", chambiaJson)
+                put("weapons_3d_json", weaponsJson)
+                put("library_json", libJson)
+            }
+
+            val endpoint = URL("$baseUrl/rest/v1/huanluyen_sync_state")
+            val conn = (endpoint.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 20000
+                doOutput = true
+                setRequestProperty("apikey", apiKey)
+                setRequestProperty("Authorization", "Bearer $apiKey")
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+            }
+            conn.outputStream.use { it.write(payload.toString().toByteArray(StandardCharsets.UTF_8)) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val errBody = runCatching { conn.errorStream?.bufferedReader()?.readText() }.getOrNull().orEmpty()
+                conn.disconnect()
+                return@withContext Result.failure(IllegalStateException("Lỗi Supabase ($code): $errBody"))
+            }
+            conn.disconnect()
+
+            Result.success("Đồng bộ Online thành công!")
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun uploadBytesToBucket(
+        baseUrl: String,
+        apiKey: String,
+        objectPath: String,
+        mimeType: String,
+        bytes: ByteArray
+    ): String? {
+        val cleanPath = objectPath.trimStart('/')
+        val url = URL("$baseUrl/storage/v1/object/$BUCKET/$cleanPath")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 60000
+            doOutput = true
+            setRequestProperty("apikey", apiKey)
+            setRequestProperty("Authorization", "Bearer $apiKey")
+            setRequestProperty("Content-Type", mimeType)
+            setRequestProperty("x-upsert", "true")
+        }
+        conn.outputStream.use { it.write(bytes) }
+        val code = conn.responseCode
+        conn.disconnect()
+        return if (code in 200..299) {
+            "$baseUrl/storage/v1/object/public/$BUCKET/$cleanPath"
+        } else null
+    }
+
+    private fun buildSaBanJsonAndUploadMaps(
+        context: Context,
+        baseUrl: String,
+        apiKey: String
+    ): JSONObject {
+        val scenarios = ScenarioRepository.listScenarios(context)
+        val arr = JSONArray()
+        val mapsDir = File(context.filesDir, "custom_maps")
+
+        scenarios.forEach { scn ->
+            var customMapUrl = ""
+            if (scn.mapType.name == "CUSTOM_IMAGE" && !scn.customMapFileName.isNullOrBlank()) {
+                val mapFile = File(mapsDir, File(scn.customMapFileName).name)
+                if (mapFile.exists() && mapFile.length() <= 15 * 1024 * 1024) {
+                    val safeName = URLEncoder.encode(mapFile.name, "UTF-8").replace("+", "%20")
+                    val mime = if (mapFile.extension.lowercase() == "png") "image/png" else "image/jpeg"
+                    customMapUrl = uploadBytesToBucket(baseUrl, apiKey, "saban_maps/$safeName", mime, mapFile.readBytes())
+                        .orEmpty()
+                }
+            }
+
+            arr.put(JSONObject().apply {
+                put("id", scn.id)
+                put("name", scn.name)
+                put("mapType", scn.mapType.name)
+                put("customMapFileName", scn.customMapFileName ?: "")
+                if (customMapUrl.isNotEmpty()) put("customMapUrl", customMapUrl)
+                put("mapRealWidthMeters", scn.mapRealWidthMeters.toDouble())
+                put("phases", JSONArray().apply {
+                    scn.phases.forEach { ph ->
+                        put(JSONObject().apply {
+                            put("id", ph.id)
+                            put("title", ph.title)
+                            put("narration", ph.narration)
+                            put("symbols", JSONArray().apply {
+                                ph.symbols.forEach { s ->
+                                    put(JSONObject().apply {
+                                        put("id", s.id)
+                                        put("type", s.type.name)
+                                        put("label", s.label)
+                                        put("x", s.x.toDouble())
+                                        put("y", s.y.toDouble())
+                                        put("rotationDeg", s.rotationDeg.toDouble())
+                                        put("waypoints", JSONArray().apply {
+                                            s.pathWaypoints.forEach { (wx, wy) ->
+                                                put(JSONObject().apply {
+                                                    put("x", wx.toDouble())
+                                                    put("y", wy.toDouble())
+                                                })
+                                            }
+                                        })
+                                    })
+                                }
+                            })
+                            put("arrows", JSONArray().apply {
+                                ph.arrows.forEach { a ->
+                                    put(JSONObject().apply {
+                                        put("id", a.id)
+                                        put("isFriendly", a.isFriendly)
+                                        put("isDashed", a.isDashed)
+                                        put("points", JSONArray().apply {
+                                            a.points.forEach { (px, py) ->
+                                                put(JSONObject().apply {
+                                                    put("x", px.toDouble())
+                                                    put("y", py.toDouble())
+                                                })
+                                            }
+                                        })
+                                    })
+                                }
+                            })
+                            put("circles", JSONArray().apply {
+                                ph.circles.forEach { c ->
+                                    put(JSONObject().apply {
+                                        put("id", c.id)
+                                        put("centerX", c.centerX.toDouble())
+                                        put("centerY", c.centerY.toDouble())
+                                        put("radiusWorld", c.radiusWorld.toDouble())
+                                        put("isFriendly", c.isFriendly)
+                                    })
+                                }
+                            })
+                        })
+                    }
+                })
+            })
+        }
+        return JSONObject().put("scenarios", arr)
+    }
+
+    private fun buildChamBiaJson(context: Context): JSONObject {
+        val (soldiers, sessions) = ShootingRepository.loadData(context)
+        val sArr = JSONArray()
+        soldiers.forEach { sol ->
+            sArr.put(JSONObject().apply {
+                put("id", sol.id)
+                put("fullName", sol.fullName)
+                put("unitName", sol.unitName)
+            })
+        }
+        val sesArr = JSONArray()
+        sessions.forEach { ses ->
+            val rect = ShootingAnalyzer.getTargetImageRect(ses.targetType)
+            val diag = ShootingAnalyzer.analyzeClusterAndDiagnose(ses.targetType, ses.weaponType, ses.shots)
+            sesArr.put(JSONObject().apply {
+                put("id", ses.id)
+                put("soldierId", ses.soldierId)
+                put("soldierName", ses.soldierName)
+                put("unitName", ses.unitName)
+                put("targetType", ses.targetType.name)
+                put("targetShort", ses.targetSummary)
+                put("scoringModeLabel", ses.scoringMode.label)
+                put("hitCount", ses.totalHitCount)
+                put("plannedShots", ses.totalPlannedShotsCount)
+                put("weaponLabel", ses.weaponType.label)
+                put("totalScore", ses.totalScore)
+                put("maxScore", ses.maxScore)
+                put("grade", ses.grade.name)
+                put("gradeLabel", ses.grade.label)
+                put("diagnosisTitle", ses.diagnosisTitle)
+                put("clusterDiameterCm", ses.clusterDiameterCm.toDouble())
+                put("timestampMillis", ses.timestampMillis)
+                put("targets", JSONArray().apply {
+                    ses.effectiveTargets.forEach { rec ->
+                        val tRect = ShootingAnalyzer.getTargetImageRect(rec.targetType)
+                        val tDiag = ShootingAnalyzer.analyzeClusterAndDiagnose(rec.targetType, ses.weaponType, rec.shots)
+                        put(JSONObject().apply {
+                            put("targetType", rec.targetType.name)
+                            put("targetShort", rec.targetType.shortName)
+                            put("plannedShots", rec.plannedShots)
+                            put("totalScore", rec.totalScore)
+                            put("maxScore", rec.maxScore)
+                            put("hitCount", rec.hitCount)
+                            put("targetRect", JSONObject().apply {
+                                put("left", tRect.left.toDouble())
+                                put("top", tRect.top.toDouble())
+                                put("width", tRect.width.toDouble())
+                                put("height", tRect.height.toDouble())
+                            })
+                            put("shots", JSONArray().apply {
+                                rec.shots.forEach { h ->
+                                    put(JSONObject().apply {
+                                        put("x", h.x.toDouble())
+                                        put("y", h.y.toDouble())
+                                        put("score", h.score)
+                                    })
+                                }
+                            })
+                            if (tDiag != null) {
+                                put("diagnosis", JSONObject().apply {
+                                    put("title", tDiag.title)
+                                    put("directionLabel", tDiag.directionLabel)
+                                    put("mpiX", tDiag.mpiX.toDouble())
+                                    put("mpiY", tDiag.mpiY.toDouble())
+                                    put("clusterRadiusWorld", tDiag.clusterRadiusWorld.toDouble())
+                                    put("causes", JSONArray(tDiag.causes))
+                                    put("fixes", JSONArray(tDiag.fixes))
+                                })
+                            }
+                        })
+                    }
+                })
+                put("targetRect", JSONObject().apply {
+                    put("left", rect.left.toDouble())
+                    put("top", rect.top.toDouble())
+                    put("width", rect.width.toDouble())
+                    put("height", rect.height.toDouble())
+                })
+                put("shots", JSONArray().apply {
+                    ses.shots.forEach { h ->
+                        put(JSONObject().apply {
+                            put("x", h.x.toDouble())
+                            put("y", h.y.toDouble())
+                            put("score", h.score)
+                        })
+                    }
+                })
+                if (diag != null) {
+                    put("diagnosis", JSONObject().apply {
+                        put("title", diag.title)
+                        put("directionLabel", diag.directionLabel)
+                        put("mpiX", diag.mpiX.toDouble())
+                        put("mpiY", diag.mpiY.toDouble())
+                        put("clusterRadiusWorld", diag.clusterRadiusWorld.toDouble())
+                        put("causes", JSONArray(diag.causes))
+                        put("fixes", JSONArray(diag.fixes))
+                    })
+                }
+            })
+        }
+        return JSONObject().apply {
+            put("soldiers", sArr)
+            put("sessions", sesArr)
+        }
+    }
+
+    private fun buildWeapons3DJson(
+        context: Context,
+        baseUrl: String,
+        apiKey: String,
+        includeGlb: Boolean,
+        onProgress: (String) -> Unit
+    ): JSONArray {
+        val weapons = WeaponRepository.getBuiltInWeapons() + WeaponRepository.getCustomWeapons(context)
+        val arr = JSONArray()
+        weapons.forEach { w ->
+            var glbUrl = ""
+            if (includeGlb) {
+                val linkedUri = WeaponRepository.getLinkedGlbUri(context, w.id)
+                if (linkedUri != null) {
+                    runCatching {
+                        context.contentResolver.openInputStream(linkedUri)?.use { ins ->
+                            val bytes = ins.readBytes()
+                            if (bytes.size <= 25 * 1024 * 1024) {
+                                onProgress("Đang tải mô hình .glb: ${w.name}...")
+                                glbUrl = uploadBytesToBucket(
+                                    baseUrl,
+                                    apiKey,
+                                    "glb/${w.id}.glb",
+                                    "model/gltf-binary",
+                                    bytes
+                                ).orEmpty()
+                            }
+                        }
+                    }
+                }
+            }
+            arr.put(JSONObject().apply {
+                put("id", w.id)
+                put("name", w.name)
+                put("subtitle", w.subtitle)
+                put("category", w.category)
+                put("isCustomModel", false)
+                put("hasLinkedGlb", glbUrl.isNotEmpty())
+                put("linkedGlbUrl", glbUrl)
+                put("specs", JSONArray().apply {
+                    w.specs.forEach { s ->
+                        put(JSONObject().put("label", s.label).put("value", s.value))
+                    }
+                })
+                put("parts", JSONArray().apply {
+                    w.parts.forEach { p ->
+                        put(JSONObject()
+                            .put("id", p.id)
+                            .put("name", p.name)
+                            .put("functionDesc", p.functionDesc)
+                            .put("maintenanceNote", p.maintenanceNote))
+                    }
+                })
+                put("disassemblySteps", JSONArray(w.disassemblySteps))
+                put("safetyNotes", JSONArray(w.safetyNotes))
+            })
+        }
+        return arr
+    }
+
+    private fun buildLibraryJson(
+        rootDir: File,
+        baseUrl: String,
+        apiKey: String,
+        onProgress: (String) -> Unit
+    ): JSONArray {
+        val arr = JSONArray()
+        if (!rootDir.exists() || !rootDir.isDirectory) return arr
+        val files = rootDir.listFiles()
+            ?.filter { it.isFile && !it.name.startsWith(".") && it.length() in 1..(20L * 1024 * 1024) }
+            ?.sortedBy { it.name.lowercase(Locale.getDefault()) }
+            ?: emptyList()
+
+        files.take(25).forEach { f ->
+            onProgress("Đang tải tài liệu: ${f.name}...")
+            val ext = f.extension.lowercase(Locale.getDefault())
+            val safeName = URLEncoder.encode(f.name, "UTF-8").replace("+", "%20")
+            val mime = when (ext) {
+                "pdf" -> "application/pdf"
+                "mp4" -> "video/mp4"
+                "png" -> "image/png"
+                "jpg", "jpeg" -> "image/jpeg"
+                "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                else -> "application/octet-stream"
+            }
+            val url = uploadBytesToBucket(baseUrl, apiKey, "library/$safeName", mime, f.readBytes())
+            if (url != null) {
+                arr.put(JSONObject().apply {
+                    put("name", f.name)
+                    put("ext", ext.uppercase(Locale.US))
+                    put("sizeLabel", "%.1f MB".format(Locale.US, f.length() / (1024.0 * 1024.0)))
+                    put("url", url)
+                })
+            }
+        }
+        return arr
+    }
+}

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#090E0C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Huấn Luyện BĐBP">
+  <link rel="apple-touch-icon" href="./assets/bdbp_logo.png">
+  <link rel="icon" type="image/png" href="./assets/bdbp_logo.png">
+  <title>Huấn Luyện Số BĐBP (Online)</title>
+  <style>
+    :root {
+      --bg: #090E0C; --surface-1: #111916; --surface-2: #17231E;
+      --glass: rgba(9, 14, 12, 0.84); --text: #F2F7F4; --muted: #8FA398;
+      --primary: #10B981; --primary-glow: rgba(16, 185, 129, 0.16);
+      --gold: #FBC02D; --red: #EF4444;
+      --border: rgba(255, 255, 255, 0.08); --border-hi: rgba(255, 255, 255, 0.14);
+      --border-active: rgba(16, 185, 129, 0.50); --hover: #192620;
+      --grid-dot: rgba(16, 185, 129, 0.045);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    html[data-theme="light"] {
+      --bg: #F4F6F5; --surface-1: #FFFFFF; --surface-2: #EBF0ED;
+      --glass: rgba(244, 246, 245, 0.88); --text: #0F1714; --muted: #4C6055;
+      --primary: #059669; --primary-glow: rgba(5, 150, 105, 0.12);
+      --gold: #B45309; --red: #DC2626;
+      --border: rgba(15, 23, 20, 0.09); --border-hi: rgba(15, 23, 20, 0.15);
+      --border-active: #059669; --hover: #E5EDE9; --grid-dot: rgba(15, 23, 20, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: var(--font-sans); background-color: var(--bg);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 22px 22px; color: var(--text); line-height: 1.45;
+      min-height: 100vh; padding-bottom: 48px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 30; height: 56px;
+      background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: inherit; }
+    .logo-img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--gold); flex-shrink: 0; background: #0E3B14; }
+    .brand { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .online-pill {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; background: var(--primary-glow); color: var(--primary);
+      border: 1px solid var(--border-active);
+    }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .theme-btn {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--surface-1); color: var(--text);
+      border: 1px solid var(--border-hi); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .container { position: relative; z-index: 1; max-width: 1200px; margin: 16px auto 0; padding: 0 16px; }
+    .section-label {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.75px; color: var(--primary);
+      text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+    .bento-card {
+      position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+      gap: 14px; min-height: 154px; background: var(--surface-1); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; text-decoration: none; color: inherit;
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+    .bento-3d { background: linear-gradient(145deg, rgba(16, 185, 129, 0.13) 0%, var(--surface-1) 62%); border-color: rgba(16, 185, 129, 0.25); }
+    .bento-saban { background: linear-gradient(145deg, rgba(251, 192, 45, 0.11) 0%, var(--surface-1) 62%); border-color: rgba(251, 192, 45, 0.25); }
+    .bento-chambia { background: linear-gradient(145deg, rgba(239, 68, 68, 0.12) 0%, var(--surface-1) 62%); border-color: rgba(239, 68, 68, 0.25); }
+    .bento-card:active { transform: scale(0.97); }
+    .bento-top { display: flex; align-items: center; justify-content: space-between; }
+    .bento-icon { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+    .bento-tag { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .bento-title { font-size: 15.5px; font-weight: 800; }
+    .bento-desc { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .bento-cta { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
+    .search-box-wrap { position: relative; margin-bottom: 10px; }
+    #searchBox {
+      width: 100%; padding: 11px 14px; font-size: 14px; border: 1px solid var(--border-hi);
+      border-radius: 12px; background: var(--surface-1); color: var(--text); outline: none;
+    }
+    main { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      display: flex; align-items: center; gap: 12px; background: var(--surface-1);
+      border: 1px solid var(--border); border-radius: 15px; padding: 12px 14px;
+      text-decoration: none; color: inherit; min-height: 64px;
+    }
+    .icon {
+      width: 40px; height: 40px; border-radius: 11px; background: var(--surface-2);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--primary);
+    }
+    .info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .name { font-size: 14.5px; font-weight: 700; word-break: break-word; }
+    .meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .empty {
+      text-align: center; padding: 28px 16px; background: var(--surface-1);
+      border: 1px dashed var(--border-hi); border-radius: 16px; color: var(--muted); font-size: 13.5px;
+    }
+    .bottom-nav { display: none; }
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+      .bento-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 0 -16px 18px; padding: 0 16px 4px; scrollbar-width: none; }
+      .bento-grid::-webkit-scrollbar { display: none; }
+      .bento-card { flex: 0 0 82%; scroll-snap-align: start; min-height: 136px; }
+      .bottom-nav {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        display: grid; grid-template-columns: repeat(4, 1fr);
+        background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid var(--border-hi); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      }
+      .bnav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--muted); font-size: 10.5px; font-weight: 700; padding: 5px 4px; }
+      .bnav-item.active { color: var(--primary); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a class="brand-row" href="./index.html">
+        <img class="logo-img" src="./assets/bdbp_logo.png" alt="Logo BĐBP" />
+        <div class="brand">HUẤN LUYỆN SỐ BĐBP</div>
+        <span class="online-pill">ONLINE</span>
+      </a>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Chuyển Sáng/Tối"></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="section-label">
+      <span>Phân hệ thực hành trực tuyến</span>
+      <span id="syncTime" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Đang tải...</span>
+    </div>
+    <div class="bento-grid">
+      <a class="bento-card bento-3d" href="./3d.html">
+        <div class="bento-top">
+          <div class="bento-icon" style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#10B981;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </div>
+          <span class="bento-tag" style="background:rgba(16,185,129,0.18);color:#10B981;">15 loại • 3D</span>
+        </div>
+        <div>
+          <div class="bento-title">Vũ khí 3D</div>
+          <div class="bento-desc">Xoay 360°, tách lớp &amp; xem mô hình thật</div>
+        </div>
+        <div class="bento-cta" style="color:#10B981;">Truy cập →</div>
+      </a>
+
+      <a class="bento-card bento-saban" href="./saban.html">
+        <div class="bento-top">
+          <div class="bento-icon" style="background:rgba(251,192,45,0.16);border:1px solid rgba(251,192,45,0.4);color:#FBC02D;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          </div>
+          <span class="bento-tag" style="background:rgba(251,192,45,0.18);color:#FBC02D;">Mô phỏng</span>
+        </div>
+        <div>
+          <div class="bento-title">Sa bàn số</div>
+          <div class="bento-desc">Diễn biến, thuyết minh &amp; thực hành kéo thả</div>
+        </div>
+        <div class="bento-cta" style="color:#FBC02D;">Truy cập →</div>
+      </a>
+
+      <a class="bento-card bento-chambia" href="./chambia.html">
+        <div class="bento-top">
+          <div class="bento-icon" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#EF4444;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          </div>
+          <span class="bento-tag" style="background:rgba(239,68,68,0.18);color:#F87171;">7 bia chuẩn</span>
+        </div>
+        <div>
+          <div class="bento-title">Chấm bia &amp; Sửa lỗi xạ thủ</div>
+          <div class="bento-desc">Xem bảng điểm, mặt bia vừa bắn &amp; khắc phục lỗi</div>
+        </div>
+        <div class="bento-cta" style="color:#F87171;">Truy cập →</div>
+      </a>
+    </div>
+
+    <div id="kho-hoc-lieu" class="section-label">
+      <span>Kho học liệu đã đồng bộ</span>
+      <span id="itemCount" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);"></span>
+    </div>
+    <div class="search-box-wrap">
+      <input id="searchBox" type="search" placeholder="Tìm kiếm tài liệu, bài giảng đã đồng bộ..." autocomplete="off" />
+    </div>
+    <main id="fileList">
+      <div class="empty">Đang tải dữ liệu đồng bộ từ máy chủ...</div>
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="bnav-item active" href="./index.html"><span>Học liệu</span></a>
+    <a class="bnav-item" href="./3d.html"><span>Vũ khí 3D</span></a>
+    <a class="bnav-item" href="./saban.html"><span>Sa bàn</span></a>
+    <a class="bnav-item" href="./chambia.html"><span>Chấm bia</span></a>
+  </nav>
+
+  <script src="./js/supabase_client.js"></script>
+  <script>
+    (function () {
+      var sunSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+      var moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      function renderTheme(isLight) { var b = document.getElementById("themeBtn"); if (b) b.innerHTML = isLight ? moonSvg : sunSvg; }
+      var saved = localStorage.getItem("bdbp_web_theme") || "dark";
+      if (saved === "light") { document.documentElement.setAttribute("data-theme", "light"); renderTheme(true); } else { renderTheme(false); }
+      window.toggleTheme = function () {
+        var isLight = document.documentElement.getAttribute("data-theme") === "light";
+        if (isLight) { document.documentElement.removeAttribute("data-theme"); localStorage.setItem("bdbp_web_theme", "dark"); renderTheme(false); }
+        else { document.documentElement.setAttribute("data-theme", "light"); localStorage.setItem("bdbp_web_theme", "light"); renderTheme(true); }
+      };
+
+      var allFiles = [];
+      function esc(s) { return String(s || "").replace(/[&<>"']/g, function (m) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[m]; }); }
+      function norm(s) { return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"); }
+
+      function renderFiles() {
+        var q = norm((document.getElementById("searchBox").value || "").trim());
+        var list = allFiles.filter(function (f) { return !q || norm(f.name).indexOf(q) !== -1; });
+        document.getElementById("itemCount").textContent = list.length + " mục";
+        var el = document.getElementById("fileList");
+        if (!list.length) {
+          el.innerHTML = '<div class="empty">Chưa có tài liệu nào được đồng bộ từ App Admin (hoặc không khớp tìm kiếm).</div>';
+          return;
+        }
+        el.innerHTML = list.map(function (f) {
+          return '<a class="item" href="' + esc(f.url) + '" target="_blank" rel="noopener">' +
+            '<span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></span>' +
+            '<span class="info"><span class="name">' + esc(f.name) + '</span><span class="meta">' + esc(f.ext || "FILE") + ' • ' + esc(f.sizeLabel || "") + '</span></span>' +
+          '</a>';
+        }).join("");
+      }
+
+      document.getElementById("searchBox").addEventListener("input", renderFiles);
+
+      window.BdbpOnline.loadSyncState().then(function (state) {
+        window.BdbpOnline.ensureUnlocked(state, function (st) {
+          if (st.updated_at) {
+            document.getElementById("syncTime").textContent = "Cập nhật: " + new Date(st.updated_at).toLocaleString("vi-VN");
+          } else {
+            document.getElementById("syncTime").textContent = "Chưa có dữ liệu";
+          }
+          allFiles = st.library_json || [];
+          renderFiles();
+        });
+      }).catch(function (err) {
+        document.getElementById("syncTime").textContent = "Chưa kết nối";
+        document.getElementById("fileList").innerHTML = '<div class="empty">' +
+          (err.message === "CHUA_CAU_HINH"
+            ? 'Trang Web Online chưa nhận cấu hình Supabase. Vui lòng mở bằng đường link hoặc mã QR tạo từ nút <strong>Đồng bộ Online</strong> trong App Admin.'
+            : 'Không tải được dữ liệu Online: ' + esc(err.message)) +
+          '</div>';
+      });
+    })();
+  </script>
+</body>
+</html>
