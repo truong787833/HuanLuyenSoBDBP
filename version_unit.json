@@ -1,6 +1,6 @@
 {
-  "version": "1.5.3",
-  "buildNumber": 29,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.3/HuanLuyenSoBDBP-DonVi-v1.5.3.apk",
-  "releaseNotes": "Cập nhật App Đơn Vị v1.5.3: Đổi nhãn nút 'Kèm file .glb' thành 'Mô hình 3D thật' cho dễ hiểu khi thao tác."
+  "version": "1.5.4",
+  "buildNumber": 30,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.4/HuanLuyenSoBDBP-DonVi-v1.5.4.apk",
+  "releaseNotes": "Cập nhật App Đơn Vị v1.5.4: Gỡ bỏ tab Wi-Fi QR khỏi thanh điều hướng dưới cùng cho gọn giao diện."
 }

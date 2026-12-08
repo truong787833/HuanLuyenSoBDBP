@@ -236,7 +236,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
 
     Scaffold(
         topBar = {
-            if (!is3DFullscreen && selectedTab != 4 && selectedTab != 5) {
+            if (!is3DFullscreen && selectedTab != 3 && selectedTab != 4) {
                 TopAppBar(
                     navigationIcon = {
                         if (selectedWeapon != null) {
@@ -290,7 +290,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
             }
         },
         bottomBar = {
-            if (selectedWeapon == null && !(selectedTab == 4 && isSaBanFullscreen)) {
+            if (selectedWeapon == null && !(selectedTab == 3 && isSaBanFullscreen)) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 8.dp
@@ -327,20 +327,13 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                     NavigationBarItem(
                         selected = selectedTab == 3,
                         onClick = { selectedTab = 3 },
-                        icon = { Icon(Icons.Default.Wifi, contentDescription = null) },
-                        label = { Text("Wi-Fi", fontSize = 10.sp, maxLines = 1, softWrap = false) },
-                        colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 4,
-                        onClick = { selectedTab = 4 },
                         icon = { Icon(Icons.Default.Map, contentDescription = null) },
                         label = { Text("Sa bàn", fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = navColors
                     )
                     NavigationBarItem(
-                        selected = selectedTab == 5,
-                        onClick = { selectedTab = 5 },
+                        selected = selectedTab == 4,
+                        onClick = { selectedTab = 4 },
                         icon = { Icon(Icons.Default.GpsFixed, contentDescription = null) },
                         label = { Text("Chấm bia", fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = navColors
@@ -438,24 +431,7 @@ fun HuanLuyenSoApp(viewModel: MainViewModel = viewModel()) {
                             }
                         )
 
-                        3 -> WifiQrScreen(
-                            uiState = uiState,
-                            activeDisplayUrl = activeDisplayUrl,
-                            isServerRunning = serverState.isRunning,
-                            onSsidChange = { viewModel.updateWifiSsid(it) },
-                            onPasswordChange = { viewModel.updateWifiPassword(it) },
-                            onSecurityChange = { viewModel.updateWifiSecurity(it) },
-                            onSaveWifiQr = { viewModel.saveWifiQrToGallery() },
-                            onCopyUrl = { viewModel.copyUrlToClipboard(it) },
-                            onShowSubUrlQr = { title, path, prefix ->
-                                viewModel.showSubUrlQr(title, path, prefix)
-                            },
-                            onShowCustomUrlQr = { title, url, prefix ->
-                                viewModel.showCustomUrlQr(title, url, prefix)
-                            }
-                        )
-
-                        4 -> SaBanScreen(
+                        3 -> SaBanScreen(
                             onFullscreenChanged = { isSaBanFullscreen = it }
                         )
 
