@@ -65,33 +65,79 @@
     return Promise.resolve((h >>> 0).toString(16));
   }
 
+  function mergeMasterWeapons(unitWeapons, masterWeapons) {
+    if (!Array.isArray(masterWeapons) || !masterWeapons.length) return unitWeapons || [];
+    if (!Array.isArray(unitWeapons) || !unitWeapons.length) return masterWeapons;
+    var masterById = {};
+    masterWeapons.forEach(function (mw) {
+      if (mw && mw.id) masterById[mw.id] = mw;
+    });
+    return unitWeapons.map(function (uw) {
+      if (!uw || !uw.id) return uw;
+      var mw = masterById[uw.id];
+      if ((!uw.linkedGlbUrl || !String(uw.linkedGlbUrl).trim()) && mw && mw.linkedGlbUrl) {
+        return Object.assign({}, uw, {
+          hasLinkedGlb: true,
+          linkedGlbUrl: mw.linkedGlbUrl
+        });
+      }
+      return uw;
+    });
+  }
+
   function loadSyncState() {
     var cfg = getConfig();
     if (!cfg.url || !cfg.key) {
       return Promise.reject(new Error("CHUA_CAU_HINH"));
     }
+    var headers = {
+      "apikey": cfg.key,
+      "Authorization": "Bearer " + cfg.key
+    };
     var endpoint = cfg.url + "/rest/v1/huanluyen_sync_state?id=eq." + encodeURIComponent(cfg.rowId) + "&select=*";
-    return fetch(endpoint, {
-      headers: {
-        "apikey": cfg.key,
-        "Authorization": "Bearer " + cfg.key
-      },
-      cache: "no-store"
-    }).then(function (res) {
+    var fetchUnit = fetch(endpoint, { headers: headers, cache: "no-store" }).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
-    }).then(function (rows) {
+    });
+
+    if (cfg.rowId === "default") {
+      return fetchUnit.then(function (rows) {
+        if (!rows || !rows.length) {
+          return {
+            access_code_hash: "",
+            saban_json: { scenarios: [] },
+            chambia_json: { soldiers: [], sessions: [] },
+            weapons_3d_json: [],
+            library_json: [],
+            updated_at: null
+          };
+        }
+        return rows[0];
+      });
+    }
+
+    var masterEndpoint = cfg.url + "/rest/v1/huanluyen_sync_state?id=eq.default&select=weapons_3d_json";
+    var fetchMaster = fetch(masterEndpoint, { headers: headers, cache: "no-store" })
+      .then(function (res) { return res.ok ? res.json() : []; })
+      .catch(function () { return []; });
+
+    return Promise.all([fetchUnit, fetchMaster]).then(function (results) {
+      var rows = results[0];
+      var masterRows = results[1];
+      var masterWeapons = (masterRows && masterRows[0] && masterRows[0].weapons_3d_json) ? masterRows[0].weapons_3d_json : [];
       if (!rows || !rows.length) {
         return {
           access_code_hash: "",
           saban_json: { scenarios: [] },
           chambia_json: { soldiers: [], sessions: [] },
-          weapons_3d_json: [],
+          weapons_3d_json: masterWeapons,
           library_json: [],
           updated_at: null
         };
       }
-      return rows[0];
+      var row = rows[0];
+      row.weapons_3d_json = mergeMasterWeapons(row.weapons_3d_json, masterWeapons);
+      return row;
     });
   }
 

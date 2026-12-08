@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -191,6 +192,8 @@ fun UnitAccountCard(
     var confirmPwd by remember { mutableStateOf("") }
     var dialogErr by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
+    var isDownloading3D by remember { mutableStateOf(false) }
+    var download3DStatus by remember { mutableStateOf<String?>(null) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -243,6 +246,45 @@ fun UnitAccountCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Đăng xuất", maxLines = 1)
                 }
+            }
+            OutlinedButton(
+                onClick = {
+                    isDownloading3D = true
+                    download3DStatus = "Đang kết nối máy chủ..."
+                    scope.launch {
+                        val res = OnlineSyncManager.downloadMaster3DModelsForOffline(context) { msg ->
+                            download3DStatus = msg
+                        }
+                        isDownloading3D = false
+                        res.onSuccess { count ->
+                            download3DStatus = "Đã tải $count mô hình 3D thật về máy (dùng Offline & Wi-Fi nội bộ)."
+                            Toast.makeText(context, "Đã tải xong $count mô hình 3D!", Toast.LENGTH_SHORT).show()
+                        }.onFailure { err ->
+                            download3DStatus = err.message ?: "Không tải được mô hình 3D."
+                        }
+                    }
+                },
+                enabled = !isDownloading3D,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (isDownloading3D) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (isDownloading3D) "Đang tải bộ 3D..." else "Tải bộ 3D chuẩn về máy (dùng Offline)",
+                    maxLines = 1
+                )
+            }
+            if (!download3DStatus.isNullOrBlank()) {
+                Text(
+                    text = download3DStatus.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }

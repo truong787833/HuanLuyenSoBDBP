@@ -620,4 +620,104 @@ object OnlineSyncManager {
         }
         return arr
     }
+
+    /**
+     * Tải toàn bộ bộ mô hình `.glb` chuẩn từ App Chủ (`id=default`) về lưu cục bộ để App Đơn Vị
+     * dùng được ngay cả khi mất mạng hoặc phát Wi-Fi nội bộ Offline.
+     */
+    suspend fun downloadMaster3DModelsForOffline(
+        context: Context,
+        onProgress: (String) -> Unit
+    ): Result<Int> = withContext(Dispatchers.IO) {
+        try {
+            val cfg = loadConfig(context)
+            val baseUrl = cfg.supabaseUrl.trim().trimEnd('/')
+            val apiKey = cfg.supabaseKey.trim()
+            if (baseUrl.isBlank() || apiKey.isBlank()) {
+                return@withContext Result.failure(IllegalStateException("Thiếu cấu hình máy chủ."))
+            }
+
+            onProgress("Đang kiểm tra danh sách mô hình 3D từ App Chủ...")
+            val endpoint = URL("$baseUrl/rest/v1/huanluyen_sync_state?id=eq.default&select=weapons_3d_json")
+            val conn = (endpoint.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 20000
+                setRequestProperty("apikey", apiKey)
+                setRequestProperty("Authorization", "Bearer $apiKey")
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                conn.disconnect()
+                return@withContext Result.failure(IllegalStateException("Không đọc được dữ liệu máy chủ ($code)."))
+            }
+            val rows = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+            conn.disconnect()
+            if (rows.length() == 0) {
+                return@withContext Result.failure(IllegalStateException("App Chủ chưa đồng bộ bộ 3D nào lên máy chủ."))
+            }
+            val weapons = rows.getJSONObject(0).optJSONArray("weapons_3d_json") ?: JSONArray()
+            val items = buildList {
+                for (i in 0 until weapons.length()) {
+                    val w = weapons.optJSONObject(i) ?: continue
+                    val id = w.optString("id").trim()
+                    val name = w.optString("name", id).trim()
+                    val url = w.optString("linkedGlbUrl").trim()
+                    if (id.isNotEmpty() && url.startsWith("http")) {
+                        add(Triple(id, name, url))
+                    }
+                }
+            }
+            if (items.isEmpty()) {
+                return@withContext Result.failure(IllegalStateException("App Chủ chưa đồng bộ file .glb nào lên Web Online."))
+            }
+
+            val cacheDir = File(context.filesDir, "master_glb_cache").apply { if (!exists()) mkdirs() }
+            var count = 0
+            items.forEachIndexed { idx, (id, name, urlStr) ->
+                onProgress("Đang tải ${idx + 1}/${items.size}: $name...")
+                val outFile = File(cacheDir, "$id.glb")
+                val tmpFile = File(cacheDir, "$id.glb.part")
+                downloadFileFollowingRedirects(urlStr, tmpFile)
+                if (tmpFile.exists() && tmpFile.length() > 0L) {
+                    if (outFile.exists()) outFile.delete()
+                    if (tmpFile.renameTo(outFile)) {
+                        WeaponRepository.linkLocalGlbFile(context, id, outFile, "$name.glb")
+                        count++
+                    }
+                }
+            }
+            Result.success(count)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun downloadFileFollowingRedirects(startUrl: String, destFile: File) {
+        var current = startUrl
+        repeat(5) {
+            val c = (URL(current).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 20000
+                readTimeout = 180000
+            }
+            val status = c.responseCode
+            if (status in 300..399) {
+                val loc = c.getHeaderField("Location").orEmpty()
+                c.disconnect()
+                if (loc.isBlank()) throw IllegalStateException("Redirect URL rỗng.")
+                current = URL(URL(current), loc).toString()
+            } else if (status in 200..299) {
+                c.inputStream.use { ins ->
+                    destFile.outputStream().use { out -> ins.copyTo(out, 65536) }
+                }
+                c.disconnect()
+                return
+            } else {
+                c.disconnect()
+                throw IllegalStateException("Tải file thất bại (HTTP $status)")
+            }
+        }
+        throw IllegalStateException("Quá nhiều chuyển hướng khi tải file.")
+    }
 }

@@ -46,6 +46,13 @@ object WeaponRepository {
         }
     }
 
+    fun linkLocalGlbFile(context: Context, weaponId: String, file: File, displayName: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString("$KEY_LINKED_URI_PREFIX$weaponId", Uri.fromFile(file).toString())
+            .putString("$KEY_LINKED_NAME_PREFIX$weaponId", displayName)
+            .apply()
+    }
+
     fun getLinkedGlbUri(context: Context, weaponId: String): Uri? {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString("$KEY_LINKED_URI_PREFIX$weaponId", null) ?: return null
