@@ -15,7 +15,7 @@ jobs:
           SB_URL="https://sxwehlskiviuafkptaea.supabase.co"
           SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4d2VobHNraXZpdWFma3B0YWVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjA1NzgsImV4cCI6MjExMjI5NjU3OH0._BdzWpJkksLm4kVr7jlJ1Lr9n-FbBkFp6pFU_auNGZc"
           STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
-            "${SB_URL}/rest/v1/training_sessions?select=id&limit=1" \
+            "${SB_URL}/rest/v1/huanluyen_sync_state?select=id&limit=1" \
             -H "apikey: ${SB_KEY}" \
             -H "Authorization: Bearer ${SB_KEY}")
           echo "Supabase HTTP status: ${STATUS}"
