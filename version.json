@@ -1,6 +1,6 @@
 {
-  "version": "1.2.4",
-  "buildNumber": 9,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.4/HuanLuyenSoBDBP-v1.2.4.apk",
-  "releaseNotes": "Nâng cấp giao diện Web Portal v1.2.4: Bố trí 3 phân hệ (Vũ khí 3D, Sa bàn số, Chấm bia) dạng lưới Bento gọn đẹp, Header kính mờ có nút đổi Sáng/Đêm, bộ đếm số mục và chip lọc nhanh Thư mục / Video / Tài liệu."
+  "version": "1.2.5",
+  "buildNumber": 10,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.5/HuanLuyenSoBDBP-v1.2.5.apk",
+  "releaseNotes": "Nâng cấp giao diện Web v1.2.5: Gắn logo chính thức Bộ đội Biên phòng (/__logo.png) lên toàn bộ các trang web (Trang chủ, Vũ khí 3D, Sa bàn số, Chấm bia); làm nổi bật thẻ Bento với gradient xanh ngọc/vàng sao/đỏ, sửa lỗi nút Trang chủ bị mờ chữ do trình duyệt tự đảo màu tối."
 }

@@ -26,3 +26,5 @@
 - **2026-12-07 (v1.2.3 - Build 8):** Bổ sung khối **Chia sẻ liên kết nội bộ các phân hệ** (nút Sao chép & Mã QR riêng cho `/`, `/__3d`, `/__saban`, `/__chambia`) vào `WifiQrScreen.kt` (`Tab Wi-Fi`) cùng `showSubUrlQr` trong `MainViewModel.kt`.
 
 - **2026-12-08 (v1.2.4 - Build 9):** Thiết kế lại giao diện Web Portal (`HuanLuyenHttpServer.kt` trang `/`): phong cách **Obsidian Emerald Glass + Bento Grid** (3 thẻ phân hệ gọn đẹp có icon SVG riêng, Header kính mờ kèm nút đổi Sáng/Đêm lưu `localStorage`, thanh tìm kiếm không dấu + chip lọc nhanh `Tất cả / Thư mục / Video / Tài liệu` + bộ đếm mục).
+
+- **2026-12-08 (v1.2.5 - Build 10):** Đồng bộ giao diện Web trên cả 4 trang (`/`, `/__3d`, `/__saban`, `/__chambia`): thêm route `/__logo.png` phục vụ logo BĐBP chính thức (`R.drawable.bdbp_logo`), nâng cấp thẻ Bento có gradient nổi bật, khai báo `color-scheme: dark` và nút `← Trang chủ` viền xanh ngọc độ tương phản cao chống lỗi trình duyệt tự đảo màu.

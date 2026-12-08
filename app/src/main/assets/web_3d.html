@@ -3,28 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="dark">
   <title>Phòng Học Vũ Khí 3D - BĐBP</title>
   <style>
     :root {
-      --bg: #f2f6f2;
-      --card: #ffffff;
-      --text: #101911;
-      --muted: #4b5e4d;
-      --primary: #1B5E20;
-      --primary-dark: #0E3B14;
+      --bg: #070B09;
+      --card: #101915;
+      --surface-2: #17241E;
+      --text: #F4F7F5;
+      --muted: #98A99F;
+      --primary: #10B981;
+      --primary-dark: rgba(11, 18, 14, 0.90);
       --gold: #FBC02D;
-      --border: #d0ded1;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0c140e;
-        --card: #162218;
-        --text: #f1f5f1;
-        --muted: #a9bda9;
-        --primary: #2e7d32;
-        --primary-dark: #0e3b14;
-        --border: #2c3e2f;
-      }
+      --border: rgba(255, 255, 255, 0.10);
+      --border-hi: rgba(255, 255, 255, 0.18);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -35,9 +27,11 @@
     }
     header {
       background: var(--primary-dark);
-      color: #fff;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--text);
       padding: 12px 14px;
-      border-bottom: 4px solid var(--gold);
+      border-bottom: 1px solid var(--border-hi);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -46,19 +40,25 @@
       top: 0;
       z-index: 30;
     }
-    .brand { font-size: 16px; font-weight: 800; }
-    .sub { font-size: 12px; color: var(--gold); margin-top: 2px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-img {
+      width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--gold); flex-shrink: 0; background: #0E3B14;
+    }
+    .brand { font-size: 15px; font-weight: 800; color: var(--text); }
+    .sub { font-size: 11.5px; color: var(--gold); margin-top: 1px; font-weight: 600; }
     .btn-back {
-      background: var(--gold);
-      color: #123d15;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-weight: 800;
-      font-size: 13px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #10B981;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 700;
+      font-size: 12.5px;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .container { max-width: 960px; margin: 0 auto; padding: 12px; }
     .search-input {
@@ -210,11 +210,14 @@
 </head>
 <body>
   <header>
-    <div>
-      <div class="brand" id="hdr-title">★ PHÒNG HỌC VŨ KHÍ 3D - BĐBP</div>
-      <div class="sub" id="hdr-sub">Mô hình 3D 360° trực tiếp trên trình duyệt</div>
+    <div class="brand-row">
+      <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
+      <div style="min-width:0">
+        <div class="brand" id="hdr-title">PHÒNG HỌC VŨ KHÍ 3D - BĐBP</div>
+        <div class="sub" id="hdr-sub">Mô hình 3D 360° trực tiếp trên trình duyệt</div>
+      </div>
     </div>
-    <button type="button" class="btn-back" id="hdr-back" onclick="handleBackClick()">⬅ Tài liệu</button>
+    <button type="button" class="btn-back" id="hdr-back" onclick="handleBackClick()">← Tài liệu</button>
   </header>
 
   <!-- Danh sách vũ khí -->

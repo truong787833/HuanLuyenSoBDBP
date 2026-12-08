@@ -55,6 +55,7 @@ class HuanLuyenHttpServer(
 
         val rawUri = session.uri ?: "/"
         when {
+            rawUri == "/__logo.png" -> return serveBdbpLogo()
             rawUri == "/__pdf_page" -> return servePdfPageImage(session)
             rawUri == "/__3d" -> return serveWeb3DPage()
             rawUri == "/__3d_data.json" -> return serveWeb3DDataJson()
@@ -328,39 +329,40 @@ class HuanLuyenHttpServer(
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <meta name="color-scheme" content="dark light">
                 <title>Huấn Luyện Số BĐBP - ${escapeHtml(currentTitle)}</title>
                 <style>
                     :root {
                         --bg: #070B09;
-                        --surface-1: #0F1613;
-                        --surface-2: #16201B;
-                        --glass: rgba(15, 22, 19, 0.84);
-                        --text: #F1F5F3;
-                        --muted: #94A39B;
+                        --surface-1: #101915;
+                        --surface-2: #17241E;
+                        --glass: rgba(11, 18, 14, 0.88);
+                        --text: #F4F7F5;
+                        --muted: #98A99F;
                         --primary: #10B981;
-                        --primary-glow: rgba(16, 185, 129, 0.15);
-                        --gold: #D4AF37;
+                        --primary-glow: rgba(16, 185, 129, 0.18);
+                        --gold: #FBC02D;
                         --red: #EF4444;
-                        --border: rgba(255, 255, 255, 0.08);
-                        --border-hi: rgba(255, 255, 255, 0.16);
-                        --border-active: rgba(16, 185, 129, 0.48);
-                        --hover: #1C2922;
+                        --border: rgba(255, 255, 255, 0.10);
+                        --border-hi: rgba(255, 255, 255, 0.20);
+                        --border-active: rgba(16, 185, 129, 0.55);
+                        --hover: #1D2D25;
                     }
                     html[data-theme="light"] {
-                        --bg: #F4F7F5;
+                        --bg: #F2F6F3;
                         --surface-1: #FFFFFF;
-                        --surface-2: #EBF1ED;
-                        --glass: rgba(255, 255, 255, 0.88);
+                        --surface-2: #E8F0EB;
+                        --glass: rgba(255, 255, 255, 0.92);
                         --text: #0F1712;
-                        --muted: #4B5D52;
+                        --muted: #495B50;
                         --primary: #059669;
                         --primary-glow: rgba(5, 150, 105, 0.12);
                         --gold: #B8860B;
                         --red: #C62828;
-                        --border: #D8E2DC;
-                        --border-hi: #C0CFC6;
+                        --border: #D5E0D9;
+                        --border-hi: #B8C9BF;
                         --border-active: #059669;
-                        --hover: #E6EFE9;
+                        --hover: #E3EDE7;
                     }
                     * { box-sizing: border-box; margin: 0; padding: 0; }
                     body {
@@ -376,17 +378,17 @@ class HuanLuyenHttpServer(
                         position: fixed;
                         top: -120px;
                         left: -80px;
-                        width: 420px;
-                        height: 420px;
-                        background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+                        width: 440px;
+                        height: 440px;
+                        background: radial-gradient(circle, rgba(16, 185, 129, 0.20) 0%, transparent 70%);
                         pointer-events: none;
                         z-index: 0;
                     }
                     header {
                         background: var(--glass);
-                        backdrop-filter: blur(16px);
-                        -webkit-backdrop-filter: blur(16px);
-                        border-bottom: 1px solid var(--border);
+                        backdrop-filter: blur(18px);
+                        -webkit-backdrop-filter: blur(18px);
+                        border-bottom: 1px solid var(--border-hi);
                         position: sticky;
                         top: 0;
                         z-index: 20;
@@ -403,31 +405,29 @@ class HuanLuyenHttpServer(
                     .brand-row {
                         display: flex;
                         align-items: center;
-                        gap: 10px;
+                        gap: 11px;
                         min-width: 0;
                     }
-                    .brand-badge {
-                        width: 36px;
-                        height: 36px;
-                        border-radius: 11px;
-                        background: var(--primary-glow);
-                        border: 1px solid var(--border-active);
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        color: var(--gold);
-                        font-size: 18px;
+                    .logo-img {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 50%;
+                        object-fit: cover;
+                        border: 2px solid var(--gold);
+                        box-shadow: 0 0 12px rgba(251, 192, 45, 0.28);
                         flex-shrink: 0;
+                        background: #0E3B14;
                     }
                     .brand {
-                        font-size: 15px;
+                        font-size: 15.5px;
                         font-weight: 800;
                         letter-spacing: 0.3px;
                         color: var(--text);
                     }
                     .sub {
                         font-size: 11.5px;
-                        color: var(--muted);
+                        color: var(--gold);
+                        font-weight: 600;
                         margin-top: 1px;
                         white-space: nowrap;
                         overflow: hidden;
@@ -440,7 +440,7 @@ class HuanLuyenHttpServer(
                         border-radius: 999px;
                         padding: 7px 12px;
                         font-size: 12px;
-                        font-weight: 600;
+                        font-weight: 700;
                         cursor: pointer;
                         flex-shrink: 0;
                     }
@@ -448,16 +448,16 @@ class HuanLuyenHttpServer(
                         position: relative;
                         z-index: 1;
                         max-width: 860px;
-                        margin: 14px auto 0;
+                        margin: 16px auto 0;
                         padding: 0 16px;
                     }
                     .section-label {
                         font-size: 11px;
                         font-weight: 800;
-                        letter-spacing: 0.6px;
+                        letter-spacing: 0.7px;
                         color: var(--primary);
                         text-transform: uppercase;
-                        margin-bottom: 8px;
+                        margin-bottom: 10px;
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
@@ -465,8 +465,8 @@ class HuanLuyenHttpServer(
                     .bento-grid {
                         display: grid;
                         grid-template-columns: repeat(3, 1fr);
-                        gap: 10px;
-                        margin-bottom: 18px;
+                        gap: 11px;
+                        margin-bottom: 20px;
                     }
                     @media (max-width: 600px) {
                         .bento-grid {
@@ -480,19 +480,30 @@ class HuanLuyenHttpServer(
                         display: flex;
                         flex-direction: column;
                         justify-content: space-between;
-                        gap: 8px;
+                        gap: 10px;
                         background: var(--surface-1);
-                        border: 1px solid var(--border);
-                        border-radius: 18px;
-                        padding: 14px;
+                        border: 1px solid var(--border-hi);
+                        border-radius: 20px;
+                        padding: 15px;
                         text-decoration: none;
                         color: inherit;
-                        transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+                        transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+                    }
+                    .bento-3d {
+                        background: linear-gradient(145deg, rgba(16, 185, 129, 0.16) 0%, var(--surface-1) 68%);
+                        border-color: rgba(16, 185, 129, 0.35);
+                    }
+                    .bento-saban {
+                        background: linear-gradient(145deg, rgba(251, 192, 45, 0.14) 0%, var(--surface-1) 68%);
+                        border-color: rgba(251, 192, 45, 0.35);
+                    }
+                    .bento-chambia {
+                        background: linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(251, 192, 45, 0.06) 50%, var(--surface-1) 85%);
+                        border-color: rgba(239, 68, 68, 0.35);
                     }
                     .bento-card:hover, .bento-card:active {
-                        background: var(--hover);
-                        border-color: var(--border-active);
-                        transform: scale(0.98);
+                        transform: scale(0.975);
+                        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
                     }
                     .bento-top {
                         display: flex;
@@ -500,29 +511,29 @@ class HuanLuyenHttpServer(
                         justify-content: space-between;
                     }
                     .bento-icon {
-                        width: 36px;
-                        height: 36px;
-                        border-radius: 11px;
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 12px;
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        font-size: 18px;
                     }
                     .bento-tag {
                         font-size: 10px;
-                        font-weight: 700;
-                        padding: 3px 8px;
+                        font-weight: 800;
+                        padding: 3px 9px;
                         border-radius: 999px;
                     }
                     .bento-title {
-                        font-size: 14px;
-                        font-weight: 700;
+                        font-size: 14.5px;
+                        font-weight: 800;
                         color: var(--text);
                     }
                     .bento-desc {
                         font-size: 11.5px;
                         color: var(--muted);
-                        line-height: 1.35;
+                        line-height: 1.38;
+                        margin-top: 2px;
                     }
                     .search-box-wrap {
                         position: relative;
@@ -530,9 +541,9 @@ class HuanLuyenHttpServer(
                     }
                     #searchBox {
                         width: 100%;
-                        padding: 12px 16px;
+                        padding: 13px 16px;
                         font-size: 14.5px;
-                        border: 1px solid var(--border);
+                        border: 1px solid var(--border-hi);
                         border-radius: 14px;
                         background: var(--surface-2);
                         color: var(--text);
@@ -541,13 +552,13 @@ class HuanLuyenHttpServer(
                     }
                     #searchBox::placeholder { color: var(--muted); }
                     #searchBox:focus {
-                        border-color: var(--border-active);
+                        border-color: var(--primary);
                     }
                     .filter-row {
                         display: flex;
                         gap: 8px;
                         overflow-x: auto;
-                        padding-bottom: 10px;
+                        padding-bottom: 12px;
                         scrollbar-width: none;
                     }
                     .filter-row::-webkit-scrollbar { display: none; }
@@ -556,9 +567,9 @@ class HuanLuyenHttpServer(
                         color: var(--muted);
                         border: 1px solid var(--border);
                         border-radius: 999px;
-                        padding: 6px 12px;
+                        padding: 6px 13px;
                         font-size: 12px;
-                        font-weight: 600;
+                        font-weight: 700;
                         cursor: pointer;
                         white-space: nowrap;
                     }
@@ -595,11 +606,11 @@ class HuanLuyenHttpServer(
                         border-color: var(--border-hi);
                     }
                     .icon {
-                        width: 40px;
-                        height: 40px;
-                        border-radius: 11px;
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 12px;
                         background: var(--surface-2);
-                        border: 1px solid var(--border);
+                        border: 1px solid var(--border-hi);
                         display: flex;
                         align-items: center;
                         justify-content: center;
@@ -614,7 +625,7 @@ class HuanLuyenHttpServer(
                     }
                     .name {
                         font-size: 14.5px;
-                        font-weight: 600;
+                        font-weight: 700;
                         word-break: break-word;
                     }
                     .meta {
@@ -624,8 +635,8 @@ class HuanLuyenHttpServer(
                     }
                     .arrow {
                         font-size: 20px;
-                        color: var(--muted);
-                        font-weight: 700;
+                        color: var(--primary);
+                        font-weight: 800;
                         padding-left: 4px;
                     }
                     .empty {
@@ -644,7 +655,7 @@ class HuanLuyenHttpServer(
                 <header>
                     <div class="header-inner">
                         <div class="brand-row">
-                            <div class="brand-badge">★</div>
+                            <img class="logo-img" src="/__logo.png" alt="Logo BĐBP" />
                             <div style="min-width:0">
                                 <div class="brand">HUẤN LUYỆN SỐ BĐBP</div>
                                 <div class="sub">Đang xem: ${escapeHtml(currentTitle)}</div>
@@ -659,12 +670,12 @@ class HuanLuyenHttpServer(
                         <span>Phân hệ thực hành trực tuyến</span>
                     </div>
                     <div class="bento-grid">
-                        <a class="bento-card" href="/__3d">
+                        <a class="bento-card bento-3d" href="/__3d">
                             <div class="bento-top">
-                                <div class="bento-icon" style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);color:#10B981;">
+                                <div class="bento-icon" style="background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.45);color:#10B981;">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
                                 </div>
-                                <span class="bento-tag" style="background:rgba(16,185,129,0.14);color:#10B981;">15 loại • .glb</span>
+                                <span class="bento-tag" style="background:rgba(16,185,129,0.20);color:#10B981;">15 loại • .glb</span>
                             </div>
                             <div>
                                 <div class="bento-title">Vũ khí 3D</div>
@@ -672,12 +683,12 @@ class HuanLuyenHttpServer(
                             </div>
                         </a>
 
-                        <a class="bento-card" href="/__saban">
+                        <a class="bento-card bento-saban" href="/__saban">
                             <div class="bento-top">
-                                <div class="bento-icon" style="background:rgba(212,175,55,0.14);border:1px solid rgba(212,175,55,0.35);color:#D4AF37;">
+                                <div class="bento-icon" style="background:rgba(251,192,45,0.18);border:1px solid rgba(251,192,45,0.45);color:#FBC02D;">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
                                 </div>
-                                <span class="bento-tag" style="background:rgba(212,175,55,0.14);color:#D4AF37;">Mô phỏng</span>
+                                <span class="bento-tag" style="background:rgba(251,192,45,0.20);color:#FBC02D;">Mô phỏng</span>
                             </div>
                             <div>
                                 <div class="bento-title">Sa bàn số</div>
@@ -685,12 +696,12 @@ class HuanLuyenHttpServer(
                             </div>
                         </a>
 
-                        <a class="bento-card bento-wide" href="/__chambia">
+                        <a class="bento-card bento-chambia bento-wide" href="/__chambia">
                             <div class="bento-top">
-                                <div class="bento-icon" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#EF4444;">
+                                <div class="bento-icon" style="background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.45);color:#EF4444;">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
                                 </div>
-                                <span class="bento-tag" style="background:rgba(239,68,68,0.14);color:#EF4444;">7 bia chuẩn</span>
+                                <span class="bento-tag" style="background:rgba(239,68,68,0.20);color:#F87171;">7 bia chuẩn • Mở ngay →</span>
                             </div>
                             <div>
                                 <div class="bento-title">Chấm bia &amp; Sửa lỗi xạ thủ</div>
@@ -953,6 +964,15 @@ class HuanLuyenHttpServer(
             put("sessions", sesArr)
         }
         return newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", root.toString())
+    }
+
+    private fun serveBdbpLogo(): Response {
+        return try {
+            val stream = context.resources.openRawResource(R.drawable.bdbp_logo)
+            newChunkedResponse(Response.Status.OK, "image/png", stream)
+        } catch (_: Exception) {
+            notFoundResponse("logo")
+        }
     }
 
     private fun serveWebChamBiaImage(typeName: String): Response {
