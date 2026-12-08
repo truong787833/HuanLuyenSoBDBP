@@ -24,3 +24,5 @@
 - **2026-12-07 (v1.2.2 - Build 7):** Sửa `web_saban.html` (trình xem sa bàn phía người xem `/__saban`): bổ sung theo dõi đa điểm `activePointers` (Map theo `pointerId`) để thu phóng 2 ngón (Pinch-Zoom) neo đúng tâm ngón tay siêu mượt, thêm `clampPan()` khóa bản đồ không dịch chuyển ở mức 100% và giới hạn vùng vuốt trong khung bản đồ khi phóng to, giữ nguyên nút `−` / `100%` / `+`.
 
 - **2026-12-07 (v1.2.3 - Build 8):** Bổ sung khối **Chia sẻ liên kết nội bộ các phân hệ** (nút Sao chép & Mã QR riêng cho `/`, `/__3d`, `/__saban`, `/__chambia`) vào `WifiQrScreen.kt` (`Tab Wi-Fi`) cùng `showSubUrlQr` trong `MainViewModel.kt`.
+
+- **2026-12-08 (v1.2.4 - Build 9):** Thiết kế lại giao diện Web Portal (`HuanLuyenHttpServer.kt` trang `/`): phong cách **Obsidian Emerald Glass + Bento Grid** (3 thẻ phân hệ gọn đẹp có icon SVG riêng, Header kính mờ kèm nút đổi Sáng/Đêm lưu `localStorage`, thanh tìm kiếm không dấu + chip lọc nhanh `Tất cả / Thư mục / Video / Tài liệu` + bộ đếm mục).

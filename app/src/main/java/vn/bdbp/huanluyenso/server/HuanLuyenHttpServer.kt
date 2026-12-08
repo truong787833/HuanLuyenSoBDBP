@@ -328,29 +328,39 @@ class HuanLuyenHttpServer(
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Học Liệu Số BĐBP - ${escapeHtml(currentTitle)}</title>
+                <title>Huấn Luyện Số BĐBP - ${escapeHtml(currentTitle)}</title>
                 <style>
                     :root {
-                        --bg: #f4f6f4;
-                        --card: #ffffff;
-                        --text: #111811;
-                        --muted: #4b5c4d;
-                        --primary: #1B5E20;
-                        --accent: #FBC02D;
-                        --border: #d7e0d8;
-                        --hover: #e8f2e9;
+                        --bg: #070B09;
+                        --surface-1: #0F1613;
+                        --surface-2: #16201B;
+                        --glass: rgba(15, 22, 19, 0.84);
+                        --text: #F1F5F3;
+                        --muted: #94A39B;
+                        --primary: #10B981;
+                        --primary-glow: rgba(16, 185, 129, 0.15);
+                        --gold: #D4AF37;
+                        --red: #EF4444;
+                        --border: rgba(255, 255, 255, 0.08);
+                        --border-hi: rgba(255, 255, 255, 0.16);
+                        --border-active: rgba(16, 185, 129, 0.48);
+                        --hover: #1C2922;
                     }
-                    @media (prefers-color-scheme: dark) {
-                        :root {
-                            --bg: #0f1610;
-                            --card: #1a241c;
-                            --text: #f1f5f1;
-                            --muted: #a6b8a8;
-                            --primary: #2e7d32;
-                            --accent: #FBC02D;
-                            --border: #2c3d2f;
-                            --hover: #223125;
-                        }
+                    html[data-theme="light"] {
+                        --bg: #F4F7F5;
+                        --surface-1: #FFFFFF;
+                        --surface-2: #EBF1ED;
+                        --glass: rgba(255, 255, 255, 0.88);
+                        --text: #0F1712;
+                        --muted: #4B5D52;
+                        --primary: #059669;
+                        --primary-glow: rgba(5, 150, 105, 0.12);
+                        --gold: #B8860B;
+                        --red: #C62828;
+                        --border: #D8E2DC;
+                        --border-hi: #C0CFC6;
+                        --border-active: #059669;
+                        --hover: #E6EFE9;
                     }
                     * { box-sizing: border-box; margin: 0; padding: 0; }
                     body {
@@ -358,32 +368,206 @@ class HuanLuyenHttpServer(
                         background: var(--bg);
                         color: var(--text);
                         line-height: 1.45;
-                        padding-bottom: 32px;
+                        padding-bottom: 40px;
+                        min-height: 100vh;
+                        position: relative;
+                    }
+                    .ambient-glow {
+                        position: fixed;
+                        top: -120px;
+                        left: -80px;
+                        width: 420px;
+                        height: 420px;
+                        background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+                        pointer-events: none;
+                        z-index: 0;
                     }
                     header {
-                        background: var(--primary);
-                        color: #ffffff;
-                        padding: 16px;
-                        border-bottom: 4px solid var(--accent);
+                        background: var(--glass);
+                        backdrop-filter: blur(16px);
+                        -webkit-backdrop-filter: blur(16px);
+                        border-bottom: 1px solid var(--border);
                         position: sticky;
                         top: 0;
-                        z-index: 10;
+                        z-index: 20;
+                    }
+                    .header-inner {
+                        max-width: 860px;
+                        margin: 0 auto;
+                        padding: 12px 16px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 12px;
+                    }
+                    .brand-row {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        min-width: 0;
+                    }
+                    .brand-badge {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 11px;
+                        background: var(--primary-glow);
+                        border: 1px solid var(--border-active);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: var(--gold);
+                        font-size: 18px;
+                        flex-shrink: 0;
                     }
                     .brand {
-                        font-size: 18px;
-                        font-weight: 700;
+                        font-size: 15px;
+                        font-weight: 800;
                         letter-spacing: 0.3px;
+                        color: var(--text);
                     }
                     .sub {
-                        font-size: 13px;
-                        opacity: 0.92;
-                        margin-top: 4px;
-                        word-break: break-word;
+                        font-size: 11.5px;
+                        color: var(--muted);
+                        margin-top: 1px;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+                    .theme-btn {
+                        background: var(--surface-2);
+                        color: var(--text);
+                        border: 1px solid var(--border-hi);
+                        border-radius: 999px;
+                        padding: 7px 12px;
+                        font-size: 12px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        flex-shrink: 0;
+                    }
+                    .container {
+                        position: relative;
+                        z-index: 1;
+                        max-width: 860px;
+                        margin: 14px auto 0;
+                        padding: 0 16px;
+                    }
+                    .section-label {
+                        font-size: 11px;
+                        font-weight: 800;
+                        letter-spacing: 0.6px;
+                        color: var(--primary);
+                        text-transform: uppercase;
+                        margin-bottom: 8px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                    }
+                    .bento-grid {
+                        display: grid;
+                        grid-template-columns: repeat(3, 1fr);
+                        gap: 10px;
+                        margin-bottom: 18px;
+                    }
+                    @media (max-width: 600px) {
+                        .bento-grid {
+                            grid-template-columns: repeat(2, 1fr);
+                        }
+                        .bento-card.bento-wide {
+                            grid-column: span 2;
+                        }
+                    }
+                    .bento-card {
+                        display: flex;
+                        flex-direction: column;
+                        justify-content: space-between;
+                        gap: 8px;
+                        background: var(--surface-1);
+                        border: 1px solid var(--border);
+                        border-radius: 18px;
+                        padding: 14px;
+                        text-decoration: none;
+                        color: inherit;
+                        transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+                    }
+                    .bento-card:hover, .bento-card:active {
+                        background: var(--hover);
+                        border-color: var(--border-active);
+                        transform: scale(0.98);
+                    }
+                    .bento-top {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                    }
+                    .bento-icon {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 11px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 18px;
+                    }
+                    .bento-tag {
+                        font-size: 10px;
+                        font-weight: 700;
+                        padding: 3px 8px;
+                        border-radius: 999px;
+                    }
+                    .bento-title {
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: var(--text);
+                    }
+                    .bento-desc {
+                        font-size: 11.5px;
+                        color: var(--muted);
+                        line-height: 1.35;
+                    }
+                    .search-box-wrap {
+                        position: relative;
+                        margin-bottom: 10px;
+                    }
+                    #searchBox {
+                        width: 100%;
+                        padding: 12px 16px;
+                        font-size: 14.5px;
+                        border: 1px solid var(--border);
+                        border-radius: 14px;
+                        background: var(--surface-2);
+                        color: var(--text);
+                        outline: none;
+                        transition: border-color 0.15s ease;
+                    }
+                    #searchBox::placeholder { color: var(--muted); }
+                    #searchBox:focus {
+                        border-color: var(--border-active);
+                    }
+                    .filter-row {
+                        display: flex;
+                        gap: 8px;
+                        overflow-x: auto;
+                        padding-bottom: 10px;
+                        scrollbar-width: none;
+                    }
+                    .filter-row::-webkit-scrollbar { display: none; }
+                    .fchip {
+                        background: var(--surface-2);
+                        color: var(--muted);
+                        border: 1px solid var(--border);
+                        border-radius: 999px;
+                        padding: 6px 12px;
+                        font-size: 12px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        white-space: nowrap;
+                    }
+                    .fchip.active {
+                        background: var(--primary-glow);
+                        color: var(--primary);
+                        border-color: var(--border-active);
                     }
                     main {
-                        max-width: 820px;
-                        margin: 14px auto;
-                        padding: 0 12px;
                         display: flex;
                         flex-direction: column;
                         gap: 10px;
@@ -391,24 +575,35 @@ class HuanLuyenHttpServer(
                     .item {
                         display: flex;
                         align-items: center;
-                        gap: 14px;
-                        background: var(--card);
+                        gap: 12px;
+                        background: var(--surface-1);
                         border: 1px solid var(--border);
-                        border-radius: 12px;
-                        padding: 14px 16px;
+                        border-radius: 16px;
+                        padding: 12px 14px;
                         text-decoration: none;
                         color: inherit;
-                        min-height: 64px;
-                        transition: background 0.15s ease;
+                        min-height: 62px;
+                        transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
                     }
                     .item:active, .item:hover {
                         background: var(--hover);
+                        border-color: var(--border-active);
+                        transform: scale(0.99);
                     }
                     .back-item {
-                        border-left: 5px solid var(--accent);
+                        background: var(--surface-2);
+                        border-color: var(--border-hi);
                     }
                     .icon {
-                        font-size: 26px;
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 11px;
+                        background: var(--surface-2);
+                        border: 1px solid var(--border);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 20px;
                         flex-shrink: 0;
                     }
                     .info {
@@ -418,99 +613,168 @@ class HuanLuyenHttpServer(
                         min-width: 0;
                     }
                     .name {
-                        font-size: 16px;
+                        font-size: 14.5px;
                         font-weight: 600;
                         word-break: break-word;
                     }
                     .meta {
-                        font-size: 13px;
+                        font-size: 12px;
                         color: var(--muted);
                         margin-top: 2px;
                     }
                     .arrow {
-                        font-size: 22px;
+                        font-size: 20px;
                         color: var(--muted);
-                        font-weight: bold;
+                        font-weight: 700;
+                        padding-left: 4px;
                     }
                     .empty {
                         text-align: center;
-                        padding: 36px 16px;
-                        background: var(--card);
-                        border: 1px dashed var(--border);
-                        border-radius: 12px;
+                        padding: 32px 16px;
+                        background: var(--surface-1);
+                        border: 1px dashed var(--border-hi);
+                        border-radius: 16px;
                         color: var(--muted);
-                    }
-                    .search-wrap {
-                        max-width: 820px;
-                        margin: 12px auto 0;
-                        padding: 0 12px;
-                    }
-                    #searchBox {
-                        width: 100%;
-                        padding: 12px 14px;
-                        font-size: 16px;
-                        border: 1.5px solid var(--border);
-                        border-radius: 12px;
-                        background: var(--card);
-                        color: var(--text);
-                        outline: none;
-                    }
-                    #searchBox:focus {
-                        border-color: var(--primary);
+                        font-size: 13.5px;
                     }
                 </style>
             </head>
             <body>
+                <div class="ambient-glow"></div>
                 <header>
-                    <div class="brand">★ HỌC LIỆU SỐ BỘ ĐỘI BIÊN PHÒNG</div>
-                    <div class="sub">Đang xem: ${escapeHtml(currentTitle)}</div>
+                    <div class="header-inner">
+                        <div class="brand-row">
+                            <div class="brand-badge">★</div>
+                            <div style="min-width:0">
+                                <div class="brand">HUẤN LUYỆN SỐ BĐBP</div>
+                                <div class="sub">Đang xem: ${escapeHtml(currentTitle)}</div>
+                            </div>
+                        </div>
+                        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">☀ Sáng</button>
+                    </div>
                 </header>
-                <div class="search-wrap">
-                    <a class="item" style="margin-bottom:10px;border-left:5px solid #FBC02D;background:#124116;color:#ffffff" href="/__3d">
-                        <span class="icon">🎯</span>
-                        <span class="info">
-                            <span class="name" style="color:#FBC02D">PHÒNG HỌC VŨ KHÍ 3D (15 LOẠI)</span>
-                            <span class="meta" style="color:#e8f5e9">Xoay 360°, tách rời chi tiết &amp; xem mô hình thật (.glb)</span>
-                        </span>
-                        <span class="arrow" style="color:#FBC02D">›</span>
-                    </a>
-                    <a class="item" style="margin-bottom:10px;border-left:5px solid #FBC02D;background:#0E3B14;color:#ffffff" href="/__saban">
-                        <span class="icon">🗺️</span>
-                        <span class="info">
-                            <span class="name" style="color:#FBC02D">SA BÀN CHIẾN THUẬT SỐ</span>
-                            <span class="meta" style="color:#e8f5e9">Xem mô phỏng các phương án, nghe thuyết minh &amp; thực hành</span>
-                        </span>
-                        <span class="arrow" style="color:#FBC02D">›</span>
-                    </a>
-                    <a class="item" style="margin-bottom:10px;border-left:5px solid #FBC02D;background:#1B5E20;color:#ffffff" href="/__chambia">
-                        <span class="icon">🎯</span>
-                        <span class="info">
-                            <span class="name" style="color:#FBC02D">CHẤM BIA &amp; SỬA LỖI XẠ THỦ</span>
-                            <span class="meta" style="color:#e8f5e9">Xem bảng điểm, mặt bia vừa bắn &amp; cách khắc phục lỗi</span>
-                        </span>
-                        <span class="arrow" style="color:#FBC02D">›</span>
-                    </a>
-                    <input id="searchBox" type="search" placeholder="🔍 Tìm kiếm tài liệu, video..." autocomplete="off" />
+
+                <div class="container">
+                    <div class="section-label">
+                        <span>Phân hệ thực hành trực tuyến</span>
+                    </div>
+                    <div class="bento-grid">
+                        <a class="bento-card" href="/__3d">
+                            <div class="bento-top">
+                                <div class="bento-icon" style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);color:#10B981;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                                </div>
+                                <span class="bento-tag" style="background:rgba(16,185,129,0.14);color:#10B981;">15 loại • .glb</span>
+                            </div>
+                            <div>
+                                <div class="bento-title">Vũ khí 3D</div>
+                                <div class="bento-desc">Xoay 360°, tách lớp &amp; xem .glb thật</div>
+                            </div>
+                        </a>
+
+                        <a class="bento-card" href="/__saban">
+                            <div class="bento-top">
+                                <div class="bento-icon" style="background:rgba(212,175,55,0.14);border:1px solid rgba(212,175,55,0.35);color:#D4AF37;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                                </div>
+                                <span class="bento-tag" style="background:rgba(212,175,55,0.14);color:#D4AF37;">Mô phỏng</span>
+                            </div>
+                            <div>
+                                <div class="bento-title">Sa bàn số</div>
+                                <div class="bento-desc">Diễn biến, thuyết minh &amp; kéo thả</div>
+                            </div>
+                        </a>
+
+                        <a class="bento-card bento-wide" href="/__chambia">
+                            <div class="bento-top">
+                                <div class="bento-icon" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#EF4444;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                                </div>
+                                <span class="bento-tag" style="background:rgba(239,68,68,0.14);color:#EF4444;">7 bia chuẩn</span>
+                            </div>
+                            <div>
+                                <div class="bento-title">Chấm bia &amp; Sửa lỗi xạ thủ</div>
+                                <div class="bento-desc">Xem bảng điểm trực tuyến, mặt bia vừa bắn &amp; cách khắc phục lỗi</div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="section-label">
+                        <span>Kho học liệu &amp; Tài liệu</span>
+                        <span id="itemCount" style="color:var(--muted);font-variant-numeric:tabular-nums;"></span>
+                    </div>
+                    <div class="search-box-wrap">
+                        <input id="searchBox" type="search" placeholder="🔍 Tìm kiếm bài giảng, video, tài liệu..." autocomplete="off" />
+                    </div>
+                    <div class="filter-row" id="filterRow">
+                        <button class="fchip active" data-type="all" onclick="setTypeFilter('all', this)">Tất cả</button>
+                        <button class="fchip" data-type="folder" onclick="setTypeFilter('folder', this)">📁 Thư mục</button>
+                        <button class="fchip" data-type="video" onclick="setTypeFilter('video', this)">🎬 Video</button>
+                        <button class="fchip" data-type="doc" onclick="setTypeFilter('doc', this)">📄 Tài liệu</button>
+                    </div>
+
+                    <main id="fileList">
+                        $itemsHtml
+                    </main>
                 </div>
-                <main id="fileList">
-                    $itemsHtml
-                </main>
+
                 <script>
                     (function () {
+                        var savedTheme = localStorage.getItem('bdbp_web_theme') || 'dark';
+                        if (savedTheme === 'light') {
+                            document.documentElement.setAttribute('data-theme', 'light');
+                            document.getElementById('themeBtn').textContent = '🌙 Tối';
+                        }
+                        window.toggleTheme = function () {
+                            var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+                            if (isLight) {
+                                document.documentElement.removeAttribute('data-theme');
+                                localStorage.setItem('bdbp_web_theme', 'dark');
+                                document.getElementById('themeBtn').textContent = '☀ Sáng';
+                            } else {
+                                document.documentElement.setAttribute('data-theme', 'light');
+                                localStorage.setItem('bdbp_web_theme', 'light');
+                                document.getElementById('themeBtn').textContent = '🌙 Tối';
+                            }
+                        };
+
+                        var currentType = 'all';
                         var box = document.getElementById('searchBox');
-                        if (!box) return;
                         function norm(s) {
                             return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
                         }
-                        box.addEventListener('input', function () {
-                            var q = norm(box.value.trim());
+                        function detectType(el) {
+                            var meta = norm(el.querySelector('.meta') ? el.querySelector('.meta').textContent : '');
+                            var name = norm(el.querySelector('.name') ? el.querySelector('.name').textContent : '');
+                            if (meta.indexOf('thu muc') !== -1) return 'folder';
+                            if (/\.(mp4|mkv|webm|mov|avi)$/.test(name)) return 'video';
+                            return 'doc';
+                        }
+                        function applyFilters() {
+                            var q = box ? norm(box.value.trim()) : '';
                             var items = document.querySelectorAll('#fileList .item:not(.back-item)');
+                            var shown = 0;
                             items.forEach(function (el) {
                                 var nameEl = el.querySelector('.name');
                                 var name = norm(nameEl ? nameEl.textContent : '');
-                                el.style.display = (!q || name.indexOf(q) !== -1) ? 'flex' : 'none';
+                                var t = detectType(el);
+                                var matchText = (!q || name.indexOf(q) !== -1);
+                                var matchType = (currentType === 'all' || t === currentType);
+                                var ok = matchText && matchType;
+                                el.style.display = ok ? 'flex' : 'none';
+                                if (ok) shown++;
                             });
-                        });
+                            var countEl = document.getElementById('itemCount');
+                            if (countEl) countEl.textContent = shown + ' mục';
+                        }
+                        window.setTypeFilter = function (type, btn) {
+                            currentType = type;
+                            document.querySelectorAll('#filterRow .fchip').forEach(function (c) { c.classList.remove('active'); });
+                            if (btn) btn.classList.add('active');
+                            applyFilters();
+                        };
+                        if (box) box.addEventListener('input', applyFilters);
+                        applyFilters();
                     })();
                 </script>
             </body>

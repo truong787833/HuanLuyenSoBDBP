@@ -1,6 +1,6 @@
 {
-  "version": "1.2.3",
-  "buildNumber": 8,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.3/HuanLuyenSoBDBP-v1.2.3.apk",
-  "releaseNotes": "Cập nhật v1.2.3: Bổ sung tính năng Chia sẻ liên kết nội bộ & Tạo mã QR riêng cho từng phân hệ (Học liệu, Vũ khí 3D, Sa bàn, Chấm bia) ngay trong tab Wi-Fi để Cán bộ sao chép hoặc chiếu QR nhanh cho Chiến sĩ."
+  "version": "1.2.4",
+  "buildNumber": 9,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.4/HuanLuyenSoBDBP-v1.2.4.apk",
+  "releaseNotes": "Nâng cấp giao diện Web Portal v1.2.4: Bố trí 3 phân hệ (Vũ khí 3D, Sa bàn số, Chấm bia) dạng lưới Bento gọn đẹp, Header kính mờ có nút đổi Sáng/Đêm, bộ đếm số mục và chip lọc nhanh Thư mục / Video / Tài liệu."
 }
