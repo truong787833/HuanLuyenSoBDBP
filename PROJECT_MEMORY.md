@@ -41,3 +41,5 @@
   1. `MdnsAdvertiser.kt` + `CHANGE_WIFI_MULTICAST_STATE` trong `AndroidManifest.xml` + `HuanLuyenServerService.kt`: tự động quảng bá mDNS (`huanluyenso.local`) song song khi bật máy chủ HTTP, tự chọn đúng IPv4 cùng lớp mạng với máy truy cập.
   2. `HuanLuyenHttpServer.kt`: bổ sung route `/__manifest.json` và thẻ `<link rel="manifest">`, `apple-touch-icon`, `apple-mobile-web-app-*` hỗ trợ PWA ("Thêm vào Màn hình chính") trên Android & iPhone.
   3. `DashboardScreen.kt`, `WifiQrScreen.kt`, `MainViewModel.kt`, `MainActivity.kt`, `QrPreviewDialog.kt`: giữ nguyên IP gốc, hiển thị thêm tên miền cố định `huanluyenso.local` (nút Sao chép, tạo QR, chuyển nhanh `IP gốc` / `huanluyenso.local` cho từng phân hệ `/`, `/__3d`, `/__saban`, `/__chambia`), và bổ sung nút **Phóng to** toàn màn hình trong `QrPreviewDialog`.
+
+- **2026-12-08 (v1.2.9 - Build 14):** Vá `MdnsAdvertiser.kt`: ép gửi mDNS qua đúng từng cổng mạng cục bộ (`ap0`, `swlan0`, `wlan0`, bỏ qua 4G `rmnet`), bổ sung quảng bá định kỳ 5 giây/lần, gửi cả unicast + multicast khi trả lời và có fallback cổng tạm nếu cổng 5353 bị hệ thống chiếm giữ.

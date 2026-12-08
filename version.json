@@ -1,6 +1,6 @@
 {
-  "version": "1.2.8",
-  "buildNumber": 13,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.8/HuanLuyenSoBDBP-v1.2.8.apk",
-  "releaseNotes": "Nâng cấp v1.2.8: (1) Tích hợp tên miền nội bộ cố định http://huanluyenso.local:8080 (mDNS) chạy song song với IP gốc; (2) Hỗ trợ PWA (Thêm vào Màn hình chính) trên Android & iPhone; (3) Thêm nút Phóng to toàn màn hình cho mã QR và chuyển nhanh IP gốc / huanluyenso.local trên tab Wi-Fi."
+  "version": "1.2.9",
+  "buildNumber": 14,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.2.9/HuanLuyenSoBDBP-v1.2.9.apk",
+  "releaseNotes": "Sửa lỗi v1.2.9: Cải thiện bộ phát tên miền nội bộ huanluyenso.local (MdnsAdvertiser) ép gửi đúng qua từng cổng Wi-Fi/Hotspot (tránh đẩy nhầm ra 4G), gửi quảng bá định kỳ 5s/lần và thêm dự phòng khi cổng 5353 bị hệ thống giữ."
 }
