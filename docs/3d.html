@@ -682,10 +682,27 @@
       document.getElementById("explodeVal").textContent = "0%";
       updateRealGlbModeUi(USING_REAL_GLB);
       if (USING_REAL_GLB) {
-        btn.textContent = "⏳ Đang tải .glb thật...";
+        btn.textContent = "⏳ Đang mở mô hình thật...";
         btn.classList.add("active");
-        window.WeaponEngine.loadWeapon(CURR_WEAPON.id, CURR_WEAPON.linkedGlbUrl);
-        setTimeout(function () { btn.textContent = "🔄 Quay lại mô hình tách lớp"; }, 800);
+        window.WeaponEngine.loadWeapon(CURR_WEAPON.id, CURR_WEAPON.linkedGlbUrl, {
+          onProgress: function (pct, loadedMb, totalMb) {
+            if (!USING_REAL_GLB) return;
+            if (totalMb > 0) {
+              btn.textContent = "⏳ Đang tải .glb: " + pct + "% (" + loadedMb.toFixed(1) + "/" + totalMb.toFixed(1) + " MB)";
+            } else {
+              btn.textContent = "⏳ Đang tải .glb: " + loadedMb.toFixed(1) + " MB...";
+            }
+          },
+          onReady: function () {
+            if (USING_REAL_GLB) btn.textContent = "🔄 Quay lại mô hình tách lớp";
+          },
+          onError: function () {
+            USING_REAL_GLB = false;
+            updateRealGlbModeUi(false);
+            btn.classList.remove("active");
+            btn.textContent = "🎯 Lỗi tải .glb — thử lại";
+          }
+        });
       } else {
         btn.textContent = "🎯 Xem mô hình thật (.glb)";
         btn.classList.remove("active");

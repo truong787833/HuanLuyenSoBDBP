@@ -1230,22 +1230,124 @@
   animate();
 
   // API giao tiếp với Kotlin
+  const glbMemCache = new Map();
+
+  function openGlbIdb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("NO_IDB"));
+        return;
+      }
+      const req = window.indexedDB.open("bdbp_glb_cache_v1", 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("models")) {
+          db.createObjectStore("models");
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function idbGetGlb(url) {
+    return openGlbIdb().then((db) => new Promise((resolve) => {
+      try {
+        const tx = db.transaction("models", "readonly");
+        const req = tx.objectStore("models").get(url);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_e) {
+        resolve(null);
+      }
+    })).catch(() => null);
+  }
+
+  function idbPutGlb(url, buffer) {
+    return openGlbIdb().then((db) => new Promise((resolve) => {
+      try {
+        const tx = db.transaction("models", "readwrite");
+        tx.objectStore("models").put(buffer, url);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_e) {
+        resolve(false);
+      }
+    })).catch(() => false);
+  }
+
+  async function loadGlbArrayBuffer(glbUrl, onProgress) {
+    if (glbMemCache.has(glbUrl)) {
+      return { buffer: glbMemCache.get(glbUrl), fromCache: true };
+    }
+    const diskBuf = await idbGetGlb(glbUrl);
+    if (diskBuf && diskBuf.byteLength > 0) {
+      glbMemCache.set(glbUrl, diskBuf);
+      return { buffer: diskBuf, fromCache: true };
+    }
+
+    const res = await fetch(glbUrl);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const total = Number(res.headers.get("content-length") || 0);
+    if (!res.body || !res.body.getReader) {
+      const buf = await res.arrayBuffer();
+      glbMemCache.set(glbUrl, buf);
+      idbPutGlb(glbUrl, buf);
+      return { buffer: buf, fromCache: false };
+    }
+
+    const reader = res.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        loaded += value.byteLength;
+        if (onProgress) {
+          const pct = total > 0 ? Math.min(99, Math.round((loaded * 100) / total)) : 0;
+          onProgress(pct, loaded / (1024 * 1024), total / (1024 * 1024));
+        }
+      }
+    }
+    const merged = new Uint8Array(loaded);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    const buf = merged.buffer;
+    glbMemCache.set(glbUrl, buf);
+    idbPutGlb(glbUrl, buf);
+    return { buffer: buf, fromCache: false };
+  }
+
   window.WeaponEngine = {
-    loadWeapon: function (weaponId, glbUrl) {
+    loadWeapon: function (weaponId, glbUrl, hooks) {
+      const h = hooks || {};
       if (glbUrl && glbUrl.length > 0 && THREE.GLTFLoader) {
-        const loader = new THREE.GLTFLoader();
-        loader.load(
-          glbUrl,
-          function (gltf) {
-            setupLoadedGltf(gltf.scene);
-          },
-          undefined,
-          function () {
-            loadProceduralWeapon(weaponId);
-          }
-        );
+        loadGlbArrayBuffer(glbUrl, h.onProgress).then(({ buffer, fromCache }) => {
+          const loader = new THREE.GLTFLoader();
+          loader.parse(
+            buffer,
+            "",
+            function (gltf) {
+              setupLoadedGltf(gltf.scene);
+              if (h.onReady) h.onReady(fromCache);
+            },
+            function () {
+              loadProceduralWeapon(weaponId);
+              if (h.onError) h.onError();
+            }
+          );
+        }).catch(() => {
+          loadProceduralWeapon(weaponId);
+          if (h.onError) h.onError();
+        });
       } else {
         loadProceduralWeapon(weaponId);
+        if (h.onReady) h.onReady(true);
       }
     },
     setExplode: function (percent) {
