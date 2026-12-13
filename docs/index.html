@@ -61,26 +61,33 @@
     }
     .container { position: relative; z-index: 1; max-width: 1200px; margin: 16px auto 0; padding: 0 16px; }
     .section-label {
-      font-size: 11px; font-weight: 800; letter-spacing: 0.75px; color: var(--primary);
-      text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: var(--primary);
+      text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: nowrap;
     }
-    .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+    .section-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vn-clock {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted);
+      background: var(--surface-1); border: 1px solid var(--border-hi); border-radius: 999px;
+      padding: 3px 9px; white-space: nowrap; flex-shrink: 0; letter-spacing: 0; text-transform: none;
+    }
+    .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
     .bento-card {
       position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
-      gap: 14px; min-height: 154px; background: var(--surface-1); border: 1px solid var(--border);
-      border-radius: 18px; padding: 16px; text-decoration: none; color: inherit;
+      gap: 10px; min-height: 114px; background: var(--surface-1); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; text-decoration: none; color: inherit;
       transition: transform 160ms ease, border-color 160ms ease;
     }
     .bento-3d { background: linear-gradient(145deg, rgba(16, 185, 129, 0.13) 0%, var(--surface-1) 62%); border-color: rgba(16, 185, 129, 0.25); }
     .bento-saban { background: linear-gradient(145deg, rgba(251, 192, 45, 0.11) 0%, var(--surface-1) 62%); border-color: rgba(251, 192, 45, 0.25); }
     .bento-chambia { background: linear-gradient(145deg, rgba(239, 68, 68, 0.12) 0%, var(--surface-1) 62%); border-color: rgba(239, 68, 68, 0.25); }
     .bento-card:active { transform: scale(0.97); }
-    .bento-top { display: flex; align-items: center; justify-content: space-between; }
-    .bento-icon { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
-    .bento-tag { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
-    .bento-title { font-size: 15.5px; font-weight: 800; }
-    .bento-desc { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
-    .bento-cta { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
+    .bento-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .bento-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .bento-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .bento-title { font-size: 14.5px; font-weight: 800; line-height: 1.25; }
+    .bento-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .bento-cta { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; }
     .search-box-wrap { position: relative; margin-bottom: 10px; }
     #searchBox {
       width: 100%; padding: 11px 14px; font-size: 14px; border: 1px solid var(--border-hi);
@@ -106,9 +113,18 @@
     .bottom-nav { display: none; }
     @media (max-width: 767px) {
       body { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
-      .bento-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 0 -16px 18px; padding: 0 16px 4px; scrollbar-width: none; }
-      .bento-grid::-webkit-scrollbar { display: none; }
-      .bento-card { flex: 0 0 82%; scroll-snap-align: start; min-height: 136px; }
+      .section-label { font-size: 10px; letter-spacing: 0.3px; }
+      .vn-clock { font-size: 10px; padding: 2px 7px; }
+      .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+      .bento-card {
+        min-height: 0; padding: 11px 7px 10px; border-radius: 14px;
+        align-items: center; text-align: center; justify-content: flex-start; gap: 6px;
+      }
+      .bento-top { flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+      .bento-icon { width: 34px; height: 34px; border-radius: 10px; }
+      .bento-tag { font-size: 9px; padding: 1.5px 6px; }
+      .bento-title { font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+      .bento-desc, .bento-cta { display: none; }
       .bottom-nav {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
         display: grid; grid-template-columns: repeat(4, 1fr);
@@ -136,16 +152,16 @@
 
   <div class="container">
     <div class="section-label">
-      <span>Phân hệ thực hành trực tuyến</span>
-      <span id="syncTime" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Đang tải...</span>
+      <span class="section-title">Phân hệ thực hành</span>
+      <span id="vnClock" class="vn-clock">--:--:-- • --/--/----</span>
     </div>
     <div class="bento-grid">
       <a class="bento-card bento-3d" href="./3d.html">
         <div class="bento-top">
           <div class="bento-icon" style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#10B981;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
           </div>
-          <span class="bento-tag" style="background:rgba(16,185,129,0.18);color:#10B981;">15 loại • 3D</span>
+          <span class="bento-tag" style="background:rgba(16,185,129,0.18);color:#10B981;">15 loại</span>
         </div>
         <div>
           <div class="bento-title">Vũ khí 3D</div>
@@ -157,7 +173,7 @@
       <a class="bento-card bento-saban" href="./saban.html">
         <div class="bento-top">
           <div class="bento-icon" style="background:rgba(251,192,45,0.16);border:1px solid rgba(251,192,45,0.4);color:#FBC02D;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
           </div>
           <span class="bento-tag" style="background:rgba(251,192,45,0.18);color:#FBC02D;">Mô phỏng</span>
         </div>
@@ -171,13 +187,13 @@
       <a class="bento-card bento-chambia" href="./chambia.html">
         <div class="bento-top">
           <div class="bento-icon" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#EF4444;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
           </div>
           <span class="bento-tag" style="background:rgba(239,68,68,0.18);color:#F87171;">7 bia chuẩn</span>
         </div>
         <div>
-          <div class="bento-title">Chấm bia &amp; Sửa lỗi xạ thủ</div>
-          <div class="bento-desc">Xem bảng điểm, mặt bia vừa bắn &amp; khắc phục lỗi</div>
+          <div class="bento-title">Chấm bia</div>
+          <div class="bento-desc">Bảng điểm, mặt bia &amp; sửa lỗi xạ thủ</div>
         </div>
         <div class="bento-cta" style="color:#F87171;">Truy cập →</div>
       </a>
@@ -237,20 +253,34 @@
         }).join("");
       }
 
+      // Đồng hồ thời gian thực chuẩn ngày tháng năm theo múi giờ Việt Nam (UTC+7)
+      function updateVnClock() {
+        var el = document.getElementById("vnClock");
+        if (!el) return;
+        try {
+          var now = new Date();
+          var timeStr = new Intl.DateTimeFormat("vi-VN", {
+            timeZone: "Asia/Ho_Chi_Minh",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+          }).format(now);
+          var dateStr = new Intl.DateTimeFormat("vi-VN", {
+            timeZone: "Asia/Ho_Chi_Minh",
+            day: "2-digit", month: "2-digit", year: "numeric"
+          }).format(now);
+          el.textContent = timeStr + " • " + dateStr;
+        } catch (_) {}
+      }
+      updateVnClock();
+      setInterval(updateVnClock, 1000);
+
       document.getElementById("searchBox").addEventListener("input", renderFiles);
 
       window.BdbpOnline.loadSyncState().then(function (state) {
         window.BdbpOnline.ensureUnlocked(state, function (st) {
-          if (st.updated_at) {
-            document.getElementById("syncTime").textContent = "Cập nhật: " + new Date(st.updated_at).toLocaleString("vi-VN");
-          } else {
-            document.getElementById("syncTime").textContent = "Chưa có dữ liệu";
-          }
           allFiles = st.library_json || [];
           renderFiles();
         });
       }).catch(function (err) {
-        document.getElementById("syncTime").textContent = "Chưa kết nối";
         document.getElementById("fileList").innerHTML = '<div class="empty">' +
           (err.message === "CHUA_CAU_HINH"
             ? 'Trang Web Online chưa nhận cấu hình Supabase. Vui lòng mở bằng đường link hoặc mã QR tạo từ nút <strong>Đồng bộ Online</strong> trong App Admin.'
