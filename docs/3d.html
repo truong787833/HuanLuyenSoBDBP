@@ -447,7 +447,7 @@
 
     function getThumbCacheKey(w) {
       var glb = w.isCustomModel ? (w.customGlbUrl || "") : (w.linkedGlbUrl || "");
-      return "bdbp_3d_thumb_v1_" + w.id + "_" + (glb ? "glb" : "proc");
+      return "bdbp_3d_thumb_v2_" + w.id + "_" + (glb ? "glb" : "proc");
     }
 
     function applyThumbToDom(wId, dataUrl) {
@@ -484,10 +484,13 @@
             try { localStorage.setItem(getThumbCacheKey(w), dataUrl); } catch (_e) {}
             applyThumbToDom(w.id, dataUrl);
           }
-          setTimeout(next, 35);
+          setTimeout(next, 25);
         });
       }
-      if (pending.length > 0) setTimeout(next, 120);
+      if (pending.length > 0) {
+        setTimeout(next, 80);
+        if (pending.length > 1) setTimeout(next, 160);
+      }
     }
 
     function renderList() {

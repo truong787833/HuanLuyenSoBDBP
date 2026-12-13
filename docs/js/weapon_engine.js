@@ -1271,6 +1271,12 @@
       resetCamera();
     },
     renderThumbnail: function (weaponId, glbUrl, callback) {
+      var finished = false;
+      var finish = function (url) {
+        if (finished) return;
+        finished = true;
+        if (callback) callback(url || "");
+      };
       try {
         if (!window._bdbpThumbEnv) {
           const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -1293,36 +1299,54 @@
         }
         const env = window._bdbpThumbEnv;
         const snapshot = function (obj) {
-          const box = new THREE.Box3().setFromObject(obj);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-          const scale = 2.45 / maxDim;
-          const wrap = new THREE.Group();
-          obj.scale.multiplyScalar(scale);
-          obj.position.sub(center.multiplyScalar(scale));
-          wrap.add(obj);
-          env.scene.add(wrap);
-          env.renderer.render(env.scene, env.camera);
-          const url = env.renderer.domElement.toDataURL("image/png");
-          env.scene.remove(wrap);
-          if (callback) callback(url);
+          try {
+            const box = new THREE.Box3().setFromObject(obj);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+            const scale = 2.45 / maxDim;
+            const wrap = new THREE.Group();
+            obj.scale.multiplyScalar(scale);
+            obj.position.sub(center.multiplyScalar(scale));
+            wrap.add(obj);
+            env.scene.add(wrap);
+            env.renderer.render(env.scene, env.camera);
+            const url = env.renderer.domElement.toDataURL("image/jpeg", 0.82);
+            env.scene.remove(wrap);
+            finish(url);
+          } catch (_snapErr) {
+            finish("");
+          }
         };
         if (glbUrl && glbUrl.length > 0 && THREE.GLTFLoader) {
+          const fallbackTimer = setTimeout(function () {
+            if (!finished) snapshot(createProceduralRoot(weaponId));
+          }, 10000);
           const loader = new THREE.GLTFLoader();
           loader.load(
             glbUrl,
-            function (gltf) { snapshot(gltf.scene); },
+            function (gltf) {
+              clearTimeout(fallbackTimer);
+              if (finished) return;
+              try {
+                snapshot(gltf.scene);
+              } catch (_e) {
+                snapshot(createProceduralRoot(weaponId));
+              }
+            },
             undefined,
-            function () { snapshot(createProceduralRoot(weaponId)); }
+            function () {
+              clearTimeout(fallbackTimer);
+              if (!finished) snapshot(createProceduralRoot(weaponId));
+            }
           );
         } else {
           snapshot(createProceduralRoot(weaponId));
         }
       } catch (_e) {
-        if (callback) callback("");
+        finish("");
       }
     },
     disposeAll: function () {
