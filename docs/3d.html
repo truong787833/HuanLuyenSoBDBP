@@ -458,8 +458,7 @@
     };
 
     function getThumbCacheKey(w) {
-      var glb = w.isCustomModel ? (w.customGlbUrl || "") : (w.linkedGlbUrl || "");
-      return "bdbp_3d_thumb_v2_" + w.id + "_" + (glb ? "glb" : "proc");
+      return "bdbp_3d_thumb_v3_" + w.id;
     }
 
     function applyThumbToDom(wId, dataUrl) {
@@ -490,18 +489,17 @@
       function next() {
         if (idx >= pending.length) return;
         var w = pending[idx++];
-        var glb = w.isCustomModel ? (w.customGlbUrl || "") : (w.linkedGlbUrl || "");
-        window.WeaponEngine.renderThumbnail(w.id, glb, function (dataUrl) {
+        // Chỉ dựng ảnh xem trước 3D cục bộ (0 KB mạng), không tự tải ngầm .glb gây chậm và tốn 4G
+        window.WeaponEngine.renderThumbnail(w.id, "", function (dataUrl) {
           if (dataUrl) {
             try { localStorage.setItem(getThumbCacheKey(w), dataUrl); } catch (_e) {}
             applyThumbToDom(w.id, dataUrl);
           }
-          setTimeout(next, 25);
+          setTimeout(next, 12);
         });
       }
       if (pending.length > 0) {
-        setTimeout(next, 80);
-        if (pending.length > 1) setTimeout(next, 160);
+        setTimeout(next, 40);
       }
     }
 
