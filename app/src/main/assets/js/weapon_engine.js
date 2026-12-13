@@ -1096,12 +1096,74 @@
     return root;
   }
 
+  function buildUavJammer() {
+    const root = new THREE.Group();
+
+    const body = new THREE.Group();
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.95), MAT.olive);
+    body.add(housing);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.24, 0.085), MAT.steelDark);
+    grip.position.set(0, -0.18, -0.14);
+    grip.rotation.x = 0.24;
+    body.add(grip);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.025, 0.42), MAT.steelBright);
+    rail.position.set(0, 0.095, -0.05);
+    body.add(rail);
+    addPart(root, "uav_body", "Thân súng & Tay nắm công thái học", body, new THREE.Vector3(0, 0, 0));
+
+    const emitter = new THREE.Group();
+    const moduleBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.46), MAT.steelDark);
+    moduleBox.position.set(0, 0, 0.56);
+    emitter.add(moduleBox);
+    const fin1 = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.015, 0.40), MAT.steelBright);
+    fin1.position.set(0, 0.04, 0.56);
+    emitter.add(fin1);
+    addPart(root, "uav_emitter", "Khối phát nhiễu đa băng tần", emitter, new THREE.Vector3(0, 0.18, 0.55));
+
+    const antenna = new THREE.Group();
+    const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.42, 16), MAT.steelDark);
+    shroud.rotation.x = Math.PI / 2;
+    shroud.position.set(0, 0, 1.02);
+    antenna.add(shroud);
+    const coreRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.52, 10), MAT.brass);
+    coreRod.rotation.x = Math.PI / 2;
+    coreRod.position.set(0, 0, 1.08);
+    antenna.add(coreRod);
+    addPart(root, "uav_antenna", "Cụm ăng-ten định hướng", antenna, new THREE.Vector3(0, 0, 1.15));
+
+    const optic = new THREE.Group();
+    const sightBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.18, 12), MAT.steelDark);
+    sightBody.rotation.x = Math.PI / 2;
+    sightBody.position.set(0, 0.155, -0.04);
+    optic.add(sightBody);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.015, 12), MAT.brass);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(0, 0.155, 0.05);
+    optic.add(lens);
+    addPart(root, "uav_optic", "Kính ngắm điểm đỏ (Red Dot)", optic, new THREE.Vector3(0, 0.62, 0));
+
+    const battery = new THREE.Group();
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.28), MAT.steelBright);
+    pack.position.set(0, -0.14, -0.38);
+    battery.add(pack);
+    addPart(root, "uav_battery", "Khối pin Lithium rời", battery, new THREE.Vector3(0, -0.65, -0.15));
+
+    const stock = new THREE.Group();
+    const butt = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.20, 0.42), MAT.steelDark);
+    butt.position.set(0, -0.02, -0.68);
+    stock.add(butt);
+    addPart(root, "uav_stock", "Báng tì vai chống trượt", stock, new THREE.Vector3(0, 0, -0.85));
+
+    return root;
+  }
+
   function createProceduralRoot(weaponId) {
     switch (weaponId) {
       case "k54": return buildK54();
       case "stv215": return buildSTV215();
       case "luudan_f1": return buildF1();
       case "b41": return buildB41();
+      case "uav_jammer": return buildUavJammer();
       case "ckc": return buildCKC();
       case "rpk": return buildRPK();
       case "k57": return buildK57();

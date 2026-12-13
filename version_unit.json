@@ -1,6 +1,6 @@
 {
-  "version": "1.5.6",
-  "buildNumber": 32,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.6/HuanLuyenSoBDBP-DonVi-v1.5.6.apk",
-  "releaseNotes": "Cập nhật App Đơn Vị v1.5.6: Tự động đồng bộ nhanh tức thì lên Web Online ngay khi Lưu/Xóa kết quả Chấm bia hoặc Sa bàn."
+  "version": "1.5.7",
+  "buildNumber": 33,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.7/HuanLuyenSoBDBP-DonVi-v1.5.7.apk",
+  "releaseNotes": "Cập nhật App Đơn Vị v1.5.7: Bổ sung đầy đủ Súng chế áp UAV (Chống Flycam) kèm mô hình 3D tách lớp, thông số và quy tắc an toàn."
 }

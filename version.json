@@ -1,6 +1,6 @@
 {
-  "version": "1.5.6",
-  "buildNumber": 32,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.6/HuanLuyenSoBDBP-v1.5.6.apk",
-  "releaseNotes": "Cập nhật v1.5.6: Tự động đồng bộ nhanh tức thì lên Web Online ngay khi bấm Lưu/Xóa kết quả Chấm bia hoặc chỉnh sửa Sa bàn (chỉ mất ~1 giây, không phải quay ra bấm Đồng bộ lại)."
+  "version": "1.5.7",
+  "buildNumber": 33,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.7/HuanLuyenSoBDBP-v1.5.7.apk",
+  "releaseNotes": "Cập nhật v1.5.7: Bổ sung đầy đủ Súng chế áp UAV (Chống Flycam) gồm thông số kỹ chiến thuật, mô hình 3D tách lớp 6 bộ phận, quy trình tháo lắp/an toàn và câu hỏi trắc nghiệm; sẵn sàng gắn mô hình .glb thật."
 }

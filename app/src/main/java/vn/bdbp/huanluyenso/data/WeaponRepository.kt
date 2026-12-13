@@ -23,7 +23,8 @@ object WeaponRepository {
         stv215(),
         k54(),
         luuDanF1(),
-        b41()
+        b41(),
+        uavJammer()
     ) + WeaponCatalogExtra.getExtraWeapons()
 
     fun linkExternalGlbUri(context: Context, weaponId: String, uri: Uri): Result<String> {
@@ -556,6 +557,88 @@ object WeaponRepository {
                 listOf("120 mm", "180 mm", "260 mm", "400 mm"),
                 2,
                 "Đạn lõm PG-7V có sức xuyên giáp thép đồng nhất 260 mm."
+            )
+        )
+    )
+
+    private fun uavJammer() = WeaponInfo(
+        id = "uav_jammer",
+        name = "Súng chế áp UAV (Chống Flycam)",
+        subtitle = "Chế áp vô tuyến đa băng tần 0,9 / 1,5 / 2,4 / 5,8 GHz",
+        category = "Vũ khí công nghệ cao",
+        assetGlbPath = "https://appassets.androidplatform.net/assets/models/uav_jammer.glb",
+        parts = listOf(
+            WeaponPart("uav_antenna", "Cụm ăng-ten định hướng", "Phát chùm sóng định hướng về phía mục tiêu UAV/Flycam để cắt liên kết điều khiển và định vị vệ tinh.", "Tránh va đập mạnh làm cong vênh chấn tử; lau sạch bụi ẩm trước khi cất giữ."),
+            WeaponPart("uav_emitter", "Khối phát nhiễu đa băng tần", "Tạo và khuếch đại tín hiệu gây nhiễu trên các dải tần GPS/GNSS, 2,4 GHz và 5,8 GHz.", "Không che kín khe tản nhiệt khi phát liên tục; để nguội sau mỗi đợt chế áp dài."),
+            WeaponPart("uav_optic", "Kính ngắm điểm đỏ (Red Dot)", "Hỗ trợ lấy đường ngắm nhanh, bám bắt mục tiêu bay nhỏ ở cự ly xa.", "Lau mặt kính bằng khăn mềm chuyên dụng; tắt nguồn kính ngắm sau khi sử dụng."),
+            WeaponPart("uav_body", "Thân súng & Tay nắm công thái học", "Chứa mạch điều khiển, công tắc chọn băng tần và cò kích hoạt phát sóng.", "Kiểm tra độ kín gioăng chống nước; giữ khô ráo công tắc và cổng kết nối."),
+            WeaponPart("uav_battery", "Khối pin Lithium rời", "Cung cấp nguồn điện DC công suất cao cho toàn bộ mô-đun phát nhiễu.", "Tháo pin khỏi thân súng khi không sử dụng; sạc duy trì 50–80% nếu lưu kho dài ngày."),
+            WeaponPart("uav_stock", "Báng tì vai chống trượt", "Giúp xạ thủ giữ ổn định hướng chĩa ăng-ten khi bám theo mục tiêu bay cơ động.", "Kiểm tra chốt khóa báng chắc chắn trước khi cơ động tuần tra.")
+        ),
+        specs = listOf(
+            WeaponSpec("Cự ly chế áp hiệu quả", "1.000 – 2.000 m (tùy địa hình, thời tiết)"),
+            WeaponSpec("Băng tần chế áp", "900 MHz / 1,5 GHz (GPS) / 2,4 GHz / 5,8 GHz"),
+            WeaponSpec("Góc mở chùm sóng", "Khoảng 30° – 45° theo hướng ngắm"),
+            WeaponSpec("Trọng lượng sẵn sàng", "3,8 – 4,5 kg (kèm pin)"),
+            WeaponSpec("Thời gian hoạt động pin", "45 – 60 phút phát liên tục"),
+            WeaponSpec("Chế độ tác động", "Buộc UAV hạ cánh tại chỗ hoặc quay về điểm xuất phát")
+        ),
+        disassemblySteps = listOf(
+            "1. Đưa công tắc nguồn tổng và các nút băng tần về trạng thái TẮT (OFF).",
+            "2. Ấn chốt hãm và rút khối pin Lithium rời khỏi khoang chứa phía dưới/sau thân súng.",
+            "3. Tháo kính ngắm điểm đỏ khỏi ray gắn trên thân súng (nếu đóng hòm bảo quản).",
+            "4. Tháo cụm ăng-ten định hướng phía đầu súng (với loại ăng-ten tháo rời) và đậy nắp bảo vệ đầu nối RF."
+        ),
+        assemblySteps = listOf(
+            "1. Kiểm tra sạch đầu nối RF và lắp chặt cụm ăng-ten định hướng vào thân súng.",
+            "2. Gắn kính ngắm điểm đỏ lên ray, vặn chặt ốc hãm.",
+            "3. Lắp khối pin đã sạc đủ vào khoang pin đến khi nghe tiếng chốt khóa.",
+            "4. Bật công tắc nguồn kiểm tra đèn báo pin và đèn trạng thái từng băng tần trước khi làm nhiệm vụ."
+        ),
+        safetyNotes = listOf(
+            "Không chĩa trực tiếp đầu phát ăng-ten ở cự ly gần (< 2 m) vào người, thiết bị y tế hoặc thiết bị thông tin liên lạc đang hoạt động.",
+            "Không bấm cò phát khi chưa lắp ăng-ten hoặc đầu nối RF chưa siết chặt để tránh hỏng tầng công suất phát.",
+            "Chỉ sử dụng chế áp khi có lệnh hoặc đúng quy định xử lý mục tiêu bay xâm phạm."
+        ),
+        quizQuestions = listOf(
+            QuizQuestion(
+                "Súng chế áp UAV hoạt động dựa trên nguyên lý nào?",
+                listOf(
+                    "Bắn đạn lưới cơ khí tầm xa",
+                    "Phát sóng vô tuyến định hướng gây nhiễu kênh điều khiển và tín hiệu định vị vệ tinh của UAV",
+                    "Chiếu tia laser đốt cháy cánh quạt",
+                    "Phát xung âm thanh tần số thấp"
+                ),
+                1,
+                "Súng chế áp UAV phát sóng vô tuyến định hướng để cắt liên kết điều khiển (2,4 / 5,8 GHz) và tín hiệu định vị (GPS/GNSS)."
+            ),
+            QuizQuestion(
+                "Lưu ý an toàn bắt buộc trước khi bấm cò phát sóng trên súng chế áp UAV là gì?",
+                listOf(
+                    "Phải tháo khối pin ra trước",
+                    "Phải lắp chặt cụm ăng-ten và không chĩa gần (< 2 m) vào người hoặc thiết bị thông tin",
+                    "Chỉ bật mỗi băng tần 5,8 GHz",
+                    "Ngâm ăng-ten vào nước để làm mát"
+                ),
+                1,
+                "Phát sóng khi chưa lắp chặt ăng-ten dễ gây hỏng tầng công suất phát, đồng thời không chĩa gần vào người/thiết bị điện tử."
+            ),
+            QuizQuestion(
+                "Dải tần 1,5 GHz trên súng chế áp UAV dùng để chế áp tín hiệu nào?",
+                listOf("Tín hiệu truyền hình ảnh 5,8 GHz", "Tín hiệu định vị vệ tinh GPS / GNSS", "Sóng bộ đàm VHF", "Sóng Wi-Fi nội bộ"),
+                1,
+                "Dải tần ~1,5 GHz (1560–1620 MHz) dùng để chế áp tín hiệu định vị vệ tinh GPS/GLONASS/BeiDou."
+            ),
+            QuizQuestion(
+                "Khi bảo quản dài ngày, cần xử lý khối pin Lithium của súng chế áp UAV như thế nào?",
+                listOf(
+                    "Cắm nguyên trên súng và bật công tắc nguồn",
+                    "Tháo pin khỏi thân súng, sạc duy trì mức 50–80% và cất nơi khô ráo",
+                    "Xả cạn 0% rồi mới cất",
+                    "Phơi nắng trước khi lắp vào hòm"
+                ),
+                1,
+                "Tháo pin khỏi thân súng và duy trì dung lượng 50–80% giúp bảo vệ cell pin và an toàn phòng chống cháy nổ."
             )
         )
     )
