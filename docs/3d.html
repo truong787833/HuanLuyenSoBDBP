@@ -365,11 +365,13 @@
     </div>
 
     <div class="controls-panel">
-      <div class="slider-row">
-        <span>Tách rời chi tiết (Exploded View)</span>
-        <span id="explodeVal">0%</span>
+      <div id="explodeSection">
+        <div class="slider-row">
+          <span>Tách rời chi tiết (Exploded View)</span>
+          <span id="explodeVal">0%</span>
+        </div>
+        <input type="range" id="explodeSlider" min="0" max="100" value="0" />
       </div>
-      <input type="range" id="explodeSlider" min="0" max="100" value="0" />
       <div class="btn-row">
         <button class="ctrl-btn" onclick="reset3D()">↺ Đặt lại</button>
         <button class="ctrl-btn" id="btnRotate" onclick="toggleRotate()">⟳ Tự xoay</button>
@@ -594,6 +596,7 @@
       setTimeout(function () {
         window.dispatchEvent(new Event("resize"));
         var initUrl = CURR_WEAPON.isCustomModel ? CURR_WEAPON.customGlbUrl : "";
+        updateRealGlbModeUi(Boolean(CURR_WEAPON.isCustomModel));
         window.WeaponEngine.loadWeapon(CURR_WEAPON.id, initUrl);
       }, 60);
     };
@@ -659,12 +662,25 @@
       window.WeaponEngine.setWireframe(WIRE);
     };
 
+    function updateRealGlbModeUi(isRealGlb) {
+      var explodeSec = document.getElementById("explodeSection");
+      if (explodeSec) explodeSec.style.display = isRealGlb ? "none" : "";
+      if (isRealGlb) {
+        var card = document.getElementById("partCard");
+        if (card) card.style.display = "none";
+      }
+      if (window.WeaponEngine && window.WeaponEngine.setShowLabels) {
+        window.WeaponEngine.setShowLabels(!isRealGlb);
+      }
+    }
+
     window.toggleRealGlb = function () {
       if (!CURR_WEAPON || !CURR_WEAPON.linkedGlbUrl) return;
       USING_REAL_GLB = !USING_REAL_GLB;
       var btn = document.getElementById("btnRealGlb");
       document.getElementById("explodeSlider").value = 0;
       document.getElementById("explodeVal").textContent = "0%";
+      updateRealGlbModeUi(USING_REAL_GLB);
       if (USING_REAL_GLB) {
         btn.textContent = "⏳ Đang tải .glb thật...";
         btn.classList.add("active");
