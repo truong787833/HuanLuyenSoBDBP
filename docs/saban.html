@@ -79,16 +79,41 @@
   }
   .btn-back:active { transform: scale(0.96); }
   #listView { flex: 1; overflow-y: auto; padding: 14px 16px 86px; max-width: 1200px; width: 100%; margin: 0 auto; }
+  .scn-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 640px) { .scn-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+  @media (min-width: 1024px) { .scn-grid { grid-template-columns: repeat(3, 1fr); } }
   .scn-card {
-    background: var(--surface-1); border-radius: 16px; padding: 15px 16px; margin-bottom: 11px;
-    border: 1px solid var(--border); border-left: 4px solid var(--green);
-    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    min-height: 64px; transition: transform 120ms ease, border-color 120ms ease;
+    background: var(--surface-1); border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    cursor: pointer; display: flex; flex-direction: column;
+    transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
   }
-  .scn-card:hover { border-color: rgba(16, 185, 129, 0.45); }
-  .scn-card:active { transform: scale(0.97); }
-  .scn-name { font-weight: 700; font-size: 15px; color: var(--text); }
-  .scn-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .scn-card:hover { border-color: rgba(16, 185, 129, 0.55); box-shadow: 0 10px 26px rgba(16, 185, 129, 0.14); }
+  .scn-card:active { transform: scale(0.98); }
+  .scn-preview-box {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #102016; overflow: hidden; border-bottom: 1px solid var(--border);
+  }
+  .scn-preview-canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .scn-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(9, 14, 12, 0.78); backdrop-filter: blur(6px);
+    color: #FBC02D; border: 1px solid rgba(251, 192, 45, 0.38);
+    font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+  }
+  .scn-play-pill {
+    position: absolute; bottom: 10px; right: 10px;
+    background: var(--green); color: #052014;
+    font-size: 11.5px; font-weight: 800; padding: 5px 11px; border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  .scn-body { padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 5px; }
+  .scn-name { font-weight: 800; font-size: 15.5px; color: var(--text); line-height: 1.3; }
+  .scn-meta { font-size: 12px; color: var(--green); font-weight: 600; }
+  .scn-desc {
+    font-size: 12px; color: var(--muted); line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   #playerView { flex: 1; display: none; flex-direction: column; overflow: hidden; }
   .canvas-wrap { position: relative; flex: 1; background: #102016; overflow: hidden; touch-action: none; }
   canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -249,18 +274,92 @@ async function init() {
   }
 }
 
+function getMapTypeLabel(mapType) {
+  if (mapType === 'CUSTOM_IMAGE') return 'Bản đồ ảnh thực địa';
+  if (mapType === 'SEA_ISLAND') return 'Vùng biển đảo';
+  return 'Địa hình biên giới';
+}
+
+function renderScenarioPreview(scn, previewCanvas, loadedImg) {
+  if (!scn || !previewCanvas) return;
+  const pCtx = previewCanvas.getContext('2d');
+  if (!pCtx) return;
+  const savedCtx = ctx;
+  const savedScn = currentScn;
+  const savedImg = customMapImg;
+  try {
+    ctx = pCtx;
+    currentScn = scn;
+    customMapImg = loadedImg || null;
+    const cw = previewCanvas.width;
+    const ch = previewCanvas.height;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = '#102016';
+    ctx.fillRect(0, 0, cw, ch);
+    const scale = Math.max(cw / WORLD_W, ch / WORLD_H);
+    const ox = (cw - WORLD_W * scale) / 2;
+    const oy = (ch - WORLD_H * scale) / 2;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+    drawMapBase();
+    drawGrid();
+    const ph = (scn.phases && scn.phases[0]) ? scn.phases[0] : null;
+    if (ph) {
+      (ph.circles || []).forEach(c => drawCircle(c));
+      (ph.arrows || []).forEach(a => drawArrow(a, 1));
+      (ph.symbols || []).forEach(s => {
+        const wps = Array.isArray(s.waypoints) ? s.waypoints : [];
+        if (wps.length > 0) {
+          drawMotionRoute([{ x: s.x, y: s.y }, ...wps], isFriendlyType(s.type), 0.6);
+        }
+        drawSymbol(s, 0.95);
+      });
+    }
+    ctx.restore();
+  } finally {
+    ctx = savedCtx;
+    currentScn = savedScn;
+    customMapImg = savedImg;
+  }
+}
+
 function renderList() {
   const el = document.getElementById('scnList');
   if (!scenarios.length) { el.innerText = 'Chưa có phương án nào.'; return; }
-  el.innerHTML = scenarios.map((s, idx) => `
-    <div class="scn-card" onclick="openScenario(${idx})">
-      <div>
-        <div class="scn-name">${esc(s.name)}</div>
-        <div class="scn-meta">${s.phases.length} giai đoạn • Rộng ${Math.round(s.mapRealWidthMeters || 2000)} m</div>
+  el.innerHTML = '<div class="scn-grid">' + scenarios.map((s, idx) => {
+    const phases = Array.isArray(s.phases) ? s.phases : [];
+    const ph0 = phases[0] || {};
+    const symCount = Array.isArray(ph0.symbols) ? ph0.symbols.length : 0;
+    const widthM = Math.round(s.mapRealWidthMeters || 2000).toLocaleString('vi-VN');
+    const desc = (ph0.narration || ph0.title || '').trim();
+    return `
+      <div class="scn-card" onclick="openScenario(${idx})">
+        <div class="scn-preview-box">
+          <canvas id="scnPrev-${idx}" class="scn-preview-canvas" width="640" height="360"></canvas>
+          <span class="scn-badge">${getMapTypeLabel(s.mapType)}</span>
+          <span class="scn-play-pill">▶ Xem sa bàn</span>
+        </div>
+        <div class="scn-body">
+          <div class="scn-name">${esc(s.name)}</div>
+          <div class="scn-meta">${phases.length} giai đoạn • Rộng ${widthM} m${symCount ? ` • ${symCount} ký hiệu` : ''}</div>
+          ${desc ? `<div class="scn-desc">${esc(desc)}</div>` : ''}
+        </div>
       </div>
-      <span style="font-size:20px;color:#1B5E20">▶</span>
-    </div>
-  `).join('');
+    `;
+  }).join('') + '</div>';
+
+  scenarios.forEach((s, idx) => {
+    const cv = document.getElementById('scnPrev-' + idx);
+    if (!cv) return;
+    renderScenarioPreview(s, cv, null);
+    if (s.mapType === 'CUSTOM_IMAGE' && (s.customMapUrl || s.customMapFileName)) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => renderScenarioPreview(s, cv, img);
+      img.src = s.customMapUrl || ('./assets/' + encodeURIComponent(s.customMapFileName));
+    }
+  });
 }
 
 function openScenario(idx) {
