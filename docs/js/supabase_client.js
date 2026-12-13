@@ -85,11 +85,7 @@
     });
   }
 
-  function loadSyncState() {
-    var cfg = getConfig();
-    if (!cfg.url || !cfg.key) {
-      return Promise.reject(new Error("CHUA_CAU_HINH"));
-    }
+  function fetchFreshSyncState(cfg) {
     var headers = {
       "apikey": cfg.key,
       "Authorization": "Bearer " + cfg.key
@@ -100,8 +96,9 @@
       return res.json();
     });
 
+    var resultPromise;
     if (cfg.rowId === "default") {
-      return fetchUnit.then(function (rows) {
+      resultPromise = fetchUnit.then(function (rows) {
         if (!rows || !rows.length) {
           return {
             access_code_hash: "",
@@ -114,32 +111,89 @@
         }
         return rows[0];
       });
+    } else {
+      var masterEndpoint = cfg.url + "/rest/v1/huanluyen_sync_state?id=eq.default&select=weapons_3d_json";
+      var fetchMaster = fetch(masterEndpoint, { headers: headers, cache: "no-store" })
+        .then(function (res) { return res.ok ? res.json() : []; })
+        .catch(function () { return []; });
+
+      resultPromise = Promise.all([fetchUnit, fetchMaster]).then(function (results) {
+        var rows = results[0];
+        var masterRows = results[1];
+        var masterWeapons = (masterRows && masterRows[0] && masterRows[0].weapons_3d_json) ? masterRows[0].weapons_3d_json : [];
+        if (!rows || !rows.length) {
+          return {
+            access_code_hash: "",
+            saban_json: { scenarios: [] },
+            chambia_json: { soldiers: [], sessions: [] },
+            weapons_3d_json: masterWeapons,
+            library_json: [],
+            updated_at: null
+          };
+        }
+        var row = rows[0];
+        row.weapons_3d_json = mergeMasterWeapons(row.weapons_3d_json, masterWeapons);
+        return row;
+      });
     }
 
-    var masterEndpoint = cfg.url + "/rest/v1/huanluyen_sync_state?id=eq.default&select=weapons_3d_json";
-    var fetchMaster = fetch(masterEndpoint, { headers: headers, cache: "no-store" })
-      .then(function (res) { return res.ok ? res.json() : []; })
-      .catch(function () { return []; });
-
-    return Promise.all([fetchUnit, fetchMaster]).then(function (results) {
-      var rows = results[0];
-      var masterRows = results[1];
-      var masterWeapons = (masterRows && masterRows[0] && masterRows[0].weapons_3d_json) ? masterRows[0].weapons_3d_json : [];
-      if (!rows || !rows.length) {
-        return {
-          access_code_hash: "",
-          saban_json: { scenarios: [] },
-          chambia_json: { soldiers: [], sessions: [] },
-          weapons_3d_json: masterWeapons,
-          library_json: [],
-          updated_at: null
-        };
-      }
-      var row = rows[0];
-      row.weapons_3d_json = mergeMasterWeapons(row.weapons_3d_json, masterWeapons);
-      return row;
+    return resultPromise.then(function (state) {
+      try {
+        sessionStorage.setItem("bdbp_state_cache_" + cfg.rowId, JSON.stringify(state));
+      } catch (_e) {}
+      return state;
     });
   }
+
+  function loadSyncState(forceRefresh) {
+    var cfg = getConfig();
+    if (!cfg.url || !cfg.key) {
+      return Promise.reject(new Error("CHUA_CAU_HINH"));
+    }
+    var cacheKey = "bdbp_state_cache_" + cfg.rowId;
+    if (!forceRefresh) {
+      try {
+        var raw = sessionStorage.getItem(cacheKey);
+        if (raw) {
+          var cached = JSON.parse(raw);
+          // Làm mới ngầm trong nền để lần chuyển trang hoặc thao tác tiếp theo luôn có dữ liệu mới nhất
+          setTimeout(function () {
+            fetchFreshSyncState(cfg).then(function (fresh) {
+              if (fresh && cached && fresh.updated_at !== cached.updated_at) {
+                try {
+                  window.dispatchEvent(new CustomEvent("bdbp:state-updated", { detail: fresh }));
+                } catch (_e2) {}
+              }
+            }).catch(function () {});
+          }, 80);
+          return Promise.resolve(cached);
+        }
+      } catch (_e) {}
+    }
+    return fetchFreshSyncState(cfg);
+  }
+
+  // Prefetch các trang khi người dùng chạm vào nút điều hướng để chuyển trang tức thì
+  (function initNavPrefetch() {
+    var prefetched = {};
+    function prefetchUrl(href) {
+      if (!href || prefetched[href] || href.indexOf("http") === 0 && href.indexOf(location.origin) !== 0) return;
+      prefetched[href] = true;
+      var l = document.createElement("link");
+      l.rel = "prefetch";
+      l.href = href;
+      document.head.appendChild(l);
+    }
+    document.addEventListener("pointerdown", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (a) prefetchUrl(a.getAttribute("href"));
+    }, { passive: true });
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        ["./index.html", "./3d.html", "./saban.html", "./chambia.html"].forEach(prefetchUrl);
+      }, 600);
+    });
+  })();
 
   function ensureUnlocked(state, onUnlocked) {
     var cfg = getConfig();
