@@ -27,12 +27,24 @@
   );
   camera.position.set(2.8, 1.35, 3.3);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(container.clientWidth, container.clientHeight);
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  } catch (_e) {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "default" });
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.38;
+  renderer.domElement.addEventListener("webglcontextlost", function (e) {
+    e.preventDefault();
+  }, false);
+  renderer.domElement.addEventListener("webglcontextrestored", function () {
+    resizeViewer();
+    renderer.render(scene, camera);
+  }, false);
   container.insertBefore(renderer.domElement, pinsLayer);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -1222,13 +1234,20 @@
     }
   });
 
-  window.addEventListener("resize", () => {
+  function resizeViewer() {
     const w = container.clientWidth;
-    const h = Math.max(1, container.clientHeight);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-  });
+    const h = container.clientHeight;
+    if (w > 0 && h > 0) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+  }
+
+  window.addEventListener("resize", resizeViewer);
+  if (window.ResizeObserver) {
+    new ResizeObserver(resizeViewer).observe(container);
+  }
 
   function animate() {
     requestAnimationFrame(animate);
@@ -1334,6 +1353,12 @@
 
   window.WeaponEngine = {
     loadWeapon: function (weaponId, glbUrl, hooks) {
+      // Giải phóng WebGL renderer phụ của thumbnail để tránh tràn giới hạn WebGL context trên điện thoại
+      if (window._bdbpThumbEnv && window._bdbpThumbEnv.renderer) {
+        try { window._bdbpThumbEnv.renderer.dispose(); } catch (_e) {}
+        window._bdbpThumbEnv = null;
+      }
+      resizeViewer();
       const h = hooks || {};
       if (glbUrl && glbUrl.length > 0 && THREE.GLTFLoader) {
         loadGlbArrayBuffer(glbUrl, h.onProgress).then(({ buffer, fromCache }) => {

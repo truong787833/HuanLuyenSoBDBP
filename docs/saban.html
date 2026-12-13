@@ -533,22 +533,19 @@ function speakText(text) {
   return new Promise(resolve => {
     if (!ttsEnabled || !('speechSynthesis' in window) || !text.trim()) { resolve(); return; }
     try {
-      const voice = cachedViVoice || pickViVoice();
-      if (!voice) {
-        // Thiết bị chưa cài giọng Tiếng Việt -> không đọc giọng tiếng Anh méo chữ
-        resolve();
-        return;
-      }
-      window.speechSynthesis.cancel();
+      const synth = window.speechSynthesis;
+      if (synth.speaking || synth.pending) synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice;
-      u.lang = voice.lang || 'vi-VN';
+      const voice = cachedViVoice || pickViVoice();
+      if (voice) u.voice = voice;
+      u.lang = (voice && voice.lang) ? voice.lang : 'vi-VN';
       u.pitch = 1.0;
       u.rate = Math.max(0.6, Math.min(2.0, playbackSpeed));
       const timer = setTimeout(resolve, Math.max(5000, text.length * 130 / playbackSpeed));
       u.onend = () => { clearTimeout(timer); resolve(); };
       u.onerror = () => { clearTimeout(timer); resolve(); };
-      window.speechSynthesis.speak(u);
+      if (synth.paused) synth.resume();
+      synth.speak(u);
     } catch (_) { resolve(); }
   });
 }
