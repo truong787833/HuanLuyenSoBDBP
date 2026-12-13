@@ -4,8 +4,20 @@
   const container = document.getElementById("canvas-container");
   const pinsLayer = document.getElementById("pins-layer");
 
+  let grid = new THREE.GridHelper(10, 20, 0x7a9183, 0x9eb0a5);
+
+  function applyStudioTheme(isLight) {
+    scene.background = new THREE.Color(isLight ? 0xe3eae5 : 0x2c3832);
+    scene.remove(grid);
+    grid = isLight
+      ? new THREE.GridHelper(10, 20, 0x7b9485, 0xc3d0c8)
+      : new THREE.GridHelper(10, 20, 0x4e6b5b, 0x37483f);
+    grid.position.y = -1.15;
+    scene.add(grid);
+  }
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x121814);
+  const initialIsLight = document.documentElement.getAttribute("data-theme") === "light";
 
   const camera = new THREE.PerspectiveCamera(
     42,
@@ -20,7 +32,7 @@
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.38;
   container.insertBefore(renderer.domElement, pinsLayer);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -30,26 +42,23 @@
   controls.maxDistance = 12;
   controls.autoRotateSpeed = 2.0;
 
-  // Ánh sáng studio 3 điểm
-  const hemiLight = new THREE.HemisphereLight(0xdff0e0, 0x1b241d, 0.85);
+  // Ánh sáng studio sáng rõ để nổi chi tiết vũ khí tối màu
+  const hemiLight = new THREE.HemisphereLight(0xf4faf6, 0x3b4a40, 1.25);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
   keyLight.position.set(4, 6, 5);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xfbc02d, 0.55);
+  const rimLight = new THREE.DirectionalLight(0xfff4d2, 0.9);
   rimLight.position.set(-5, 3, -4);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0xc8e6c9, 0.45);
-  fillLight.position.set(0, -4, 3);
+  const fillLight = new THREE.DirectionalLight(0xe0f2e9, 0.8);
+  fillLight.position.set(-2, -2, 4);
   scene.add(fillLight);
 
-  // Lưới tọa độ chiến thuật
-  const grid = new THREE.GridHelper(10, 20, 0x2e7d32, 0x1e2c20);
-  grid.position.y = -1.15;
-  scene.add(grid);
+  applyStudioTheme(initialIsLight);
 
   let weaponRoot = null;
   let partEntries = []; // { id, name, group, basePos, explodeVec, pinEl, localAnchor }
@@ -1371,6 +1380,9 @@
     },
     resetView: function () {
       resetCamera();
+    },
+    setTheme: function (isLight) {
+      applyStudioTheme(Boolean(isLight));
     },
     renderThumbnail: function (weaponId, glbUrl, callback) {
       var finished = false;

@@ -417,8 +417,17 @@
       if (saved === 'light') { document.documentElement.setAttribute('data-theme', 'light'); renderTheme(true); } else { renderTheme(false); }
       window.toggleTheme = function () {
         var isLight = document.documentElement.getAttribute('data-theme') === 'light';
-        if (isLight) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('bdbp_web_theme', 'dark'); renderTheme(false); }
-        else { document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('bdbp_web_theme', 'light'); renderTheme(true); }
+        if (isLight) {
+          document.documentElement.removeAttribute('data-theme');
+          localStorage.setItem('bdbp_web_theme', 'dark');
+          renderTheme(false);
+          if (window.WeaponEngine && window.WeaponEngine.setTheme) window.WeaponEngine.setTheme(false);
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+          localStorage.setItem('bdbp_web_theme', 'light');
+          renderTheme(true);
+          if (window.WeaponEngine && window.WeaponEngine.setTheme) window.WeaponEngine.setTheme(true);
+        }
       };
     })();
     var ALL_WEAPONS = [];
