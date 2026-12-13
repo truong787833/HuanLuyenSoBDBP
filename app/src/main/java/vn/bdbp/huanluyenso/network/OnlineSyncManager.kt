@@ -168,6 +168,97 @@ object OnlineSyncManager {
         }
     }
 
+    /**
+     * Đồng bộ nhanh tức thì chỉ phần Chấm bia và/hoặc Sa bàn (vài KB JSON)
+     * mà không chạm vào file `.glb` hay tài liệu/video nặng.
+     */
+    suspend fun syncQuickSection(
+        context: Context,
+        syncChamBia: Boolean = false,
+        syncSaBan: Boolean = false
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            if (!syncChamBia && !syncSaBan) return@withContext Result.success(Unit)
+            val cfg = loadConfig(context)
+            val baseUrl = cfg.supabaseUrl.trim().trimEnd('/')
+            val apiKey = cfg.supabaseKey.trim()
+            if (baseUrl.isBlank() || apiKey.isBlank()) {
+                return@withContext Result.failure(IllegalStateException("Thiếu cấu hình Supabase."))
+            }
+
+            val rowId: String
+            val assetPrefix: String
+            if (!AppConfig.IS_MASTER_ADMIN) {
+                val session = UnitAuthManager.getSession(context)
+                    ?: return@withContext Result.failure(IllegalStateException("Chưa đăng nhập đơn vị."))
+                if (!UnitAuthManager.isUnitActive(baseUrl, apiKey, session.unitId)) {
+                    return@withContext Result.failure(IllegalStateException("Tài khoản đơn vị đã bị khóa."))
+                }
+                rowId = "unit_${session.unitId}"
+                assetPrefix = "units/${session.unitId}/"
+            } else {
+                rowId = "default"
+                assetPrefix = ""
+            }
+
+            val patchPayload = JSONObject().apply {
+                if (syncChamBia) put("chambia_json", buildChamBiaJson(context))
+                if (syncSaBan) put("saban_json", buildSaBanJsonAndUploadMaps(context, baseUrl, apiKey, assetPrefix))
+            }
+
+            val encId = URLEncoder.encode(rowId, StandardCharsets.UTF_8.name())
+            val patchConn = (URL("$baseUrl/rest/v1/huanluyen_sync_state?id=eq.$encId").openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                connectTimeout = 10000
+                readTimeout = 15000
+                doOutput = true
+                setRequestProperty("apikey", apiKey)
+                setRequestProperty("Authorization", "Bearer $apiKey")
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Prefer", "return=representation")
+            }
+            patchConn.outputStream.use { it.write(patchPayload.toString().toByteArray(StandardCharsets.UTF_8)) }
+            val patchCode = patchConn.responseCode
+            val patchResp = if (patchCode in 200..299) {
+                patchConn.inputStream.bufferedReader().use { it.readText() }.trim()
+            } else {
+                ""
+            }
+            patchConn.disconnect()
+
+            if (patchCode in 200..299 && patchResp != "[]" && patchResp.isNotEmpty()) {
+                return@withContext Result.success(Unit)
+            }
+
+            // Nếu dòng chưa tồn tại trên Supabase -> tạo mới qua UPSERT
+            val insertPayload = JSONObject().apply {
+                put("id", rowId)
+                put("access_code_hash", sha256Hex(cfg.passcode.trim()))
+                if (syncChamBia) put("chambia_json", patchPayload.getJSONObject("chambia_json"))
+                if (syncSaBan) put("saban_json", patchPayload.getJSONObject("saban_json"))
+            }
+            val postConn = (URL("$baseUrl/rest/v1/huanluyen_sync_state").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 10000
+                readTimeout = 15000
+                doOutput = true
+                setRequestProperty("apikey", apiKey)
+                setRequestProperty("Authorization", "Bearer $apiKey")
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+            }
+            postConn.outputStream.use { it.write(insertPayload.toString().toByteArray(StandardCharsets.UTF_8)) }
+            val postCode = postConn.responseCode
+            postConn.disconnect()
+            if (postCode !in 200..299) {
+                return@withContext Result.failure(IllegalStateException("Lỗi đồng bộ nhanh ($postCode)"))
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun uploadStreamToBucket(
         baseUrl: String,
         apiKey: String,

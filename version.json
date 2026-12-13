@@ -1,6 +1,6 @@
 {
-  "version": "1.5.5",
-  "buildNumber": 31,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.5/HuanLuyenSoBDBP-v1.5.5.apk",
-  "releaseNotes": "Cập nhật v1.5.5: Xóa vòng tròn vàng trên mặt bia chấm điểm (cả trên App và Web Online) nhưng vẫn giữ nguyên toàn bộ phần tính điểm chạm, xếp loại và chùm đạn."
+  "version": "1.5.6",
+  "buildNumber": 32,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.6/HuanLuyenSoBDBP-v1.5.6.apk",
+  "releaseNotes": "Cập nhật v1.5.6: Tự động đồng bộ nhanh tức thì lên Web Online ngay khi bấm Lưu/Xóa kết quả Chấm bia hoặc chỉnh sửa Sa bàn (chỉ mất ~1 giây, không phải quay ra bấm Đồng bộ lại)."
 }

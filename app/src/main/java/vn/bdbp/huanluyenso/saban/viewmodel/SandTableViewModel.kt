@@ -17,11 +17,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import vn.bdbp.huanluyenso.network.OnlineSyncManager
 import vn.bdbp.huanluyenso.saban.data.SaBanConfig
 import vn.bdbp.huanluyenso.saban.data.MapTileDownloader
 import vn.bdbp.huanluyenso.saban.data.ScenarioRepository
@@ -72,6 +75,16 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val _uiState = MutableStateFlow(SandTableUiState())
     val uiState: StateFlow<SandTableUiState> = _uiState.asStateFlow()
+
+    private var quickSyncJob: Job? = null
+
+    private fun scheduleQuickSaBanSync() {
+        quickSyncJob?.cancel()
+        quickSyncJob = viewModelScope.launch {
+            delay(800)
+            OnlineSyncManager.syncQuickSection(getApplication(), syncSaBan = true)
+        }
+    }
 
     init {
         OtaUpdater.cleanupOldOtaFiles(application)
@@ -143,6 +156,7 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         loadCustomMapBitmap(null)
+        scheduleQuickSaBanSync()
     }
 
     fun renameCurrentScenario(newName: String) {
@@ -167,6 +181,7 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         loadCustomMapBitmap(nextCurrent?.customMapFileName)
+        scheduleQuickSaBanSync()
     }
 
     private fun saveAndUpdateScenario(updated: TacticalScenario) {
@@ -178,6 +193,7 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
                 currentScenario = updated
             )
         }
+        scheduleQuickSaBanSync()
     }
 
     private fun updateCurrentPhase(transform: (ScenarioPhase) -> ScenarioPhase) {

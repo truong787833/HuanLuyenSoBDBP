@@ -28,6 +28,7 @@ import vn.bdbp.huanluyenso.R
 import vn.bdbp.huanluyenso.chambia.data.ChamBiaConfig
 import vn.bdbp.huanluyenso.chambia.data.ShootingRepository
 import vn.bdbp.huanluyenso.chambia.engine.ShootingAnalyzer
+import vn.bdbp.huanluyenso.network.OnlineSyncManager
 import vn.bdbp.huanluyenso.chambia.model.BulletHole
 import vn.bdbp.huanluyenso.chambia.model.DiagnosisResult
 import vn.bdbp.huanluyenso.chambia.model.OtaCheckState
@@ -345,6 +346,9 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
         )
         val updatedSessions = listOf(session) + state.sessions
         ShootingRepository.saveData(getApplication(), state.soldiers, updatedSessions)
+        viewModelScope.launch {
+            OnlineSyncManager.syncQuickSection(getApplication(), syncChamBia = true)
+        }
         val extraInfo = if (state.scoringMode == ScoringMode.HIT_COUNT) {
             "${state.totalHitCount}/${state.totalPlannedShots} trúng"
         } else {
@@ -379,6 +383,9 @@ class ShootingViewModel(application: Application) : AndroidViewModel(application
             val updated = state.sessions.filterNot { it.id == sessionId }
             ShootingRepository.saveData(getApplication(), state.soldiers, updated)
             state.copy(sessions = updated, bannerMessage = "Đã xóa lượt bắn khỏi lịch sử.")
+        }
+        viewModelScope.launch {
+            OnlineSyncManager.syncQuickSection(getApplication(), syncChamBia = true)
         }
     }
 
