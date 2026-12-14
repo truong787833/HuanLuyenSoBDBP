@@ -318,8 +318,6 @@
         '<polyline points="70,310 210,310 210,120 430,120 430,290 640,290 640,120" fill="none" stroke="#FBC02D" stroke-width="3.5" stroke-dasharray="12 8"/>' +
         '<rect x="594" y="74" width="92" height="72" rx="6" fill="rgba(16,185,129,0.22)" stroke="#10B981" stroke-width="3"/>' +
         '<text x="640" y="114" fill="#34D399" font-size="13.5" font-weight="800" text-anchor="middle">NHÀ XE</text>' +
-        '<rect x="85" y="294" width="52" height="32" rx="6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/>' +
-        '<text x="111" y="315" fill="#052014" font-size="12" font-weight="900" text-anchor="middle">XE</text>' +
         '<circle cx="172" cy="272" r="5" fill="#EF4444"/><circle cx="248" cy="158" r="5" fill="#EF4444"/>' +
         '<circle cx="392" cy="158" r="5" fill="#EF4444"/><circle cx="468" cy="252" r="5" fill="#EF4444"/>' +
         '<text x="120" y="362" fill="#FBC02D" font-size="13" font-weight="700">Khoang 1 (Tăng số 2)</text>' +
@@ -382,43 +380,47 @@
   function buildMotoFigure8Points() {
     var pts = [
       { x: 65, y: 194, label: "Bước 1/4: Vào cửa a (0,7m)" },
-      { x: 145, y: 194, label: "Bước 1/4: Tiến vào vòng số 8" }
+      { x: 148, y: 194, label: "Bước 1/4: Tiến vào vòng số 8" }
     ];
-    // Vòng cung trái O(265,220,r=121) từ góc 195 deg lên đỉnh 270 deg -> 0 deg (360)
     var r = 121;
-    for (var a = 195; a <= 355; a += 15) {
+    // Nửa trên vòng tròn trái O(265,220): từ 192° -> 335°
+    for (var a = 192; a <= 335; a += 10) {
       var rad = a * Math.PI / 180;
       pts.push({ x: 265 + r * Math.cos(rad), y: 220 + r * Math.sin(rad), label: "Bước 2/4: Ôm cua vòng tròn O (không chạm vạch)" });
     }
-    // Sang vòng tròn phải O'(495,220,r=121): từ góc 180 -> 0 -> -180 (ngược chiều kim đồng hồ tạo thành số 8)
-    for (var b = 180; b >= -170; b -= 15) {
+    // Giao điểm giữa 2 vòng tròn tại (380, 220) để chuyển tiếp mượt
+    pts.push({ x: 380, y: 220, label: "Bước 2/4: Chuyển hướng qua tâm giao nhau" });
+    // Trọn vòng tròn phải O'(495,220) ngược chiều kim đồng hồ: 155° -> -155°
+    for (var b = 155; b >= -155; b -= 10) {
       var rad2 = b * Math.PI / 180;
       pts.push({ x: 495 + r * Math.cos(rad2), y: 220 + r * Math.sin(rad2), label: "Bước 3/4: Vòng qua tâm O' tạo hình số 8" });
     }
-    // Quay lại nửa dưới vòng trái O từ 0 -> 165 deg rồi ra cửa b
-    for (var c = 10; c <= 165; c += 15) {
+    // Quay lại giao điểm (380, 220) sang nửa dưới vòng tròn trái O
+    pts.push({ x: 380, y: 220, label: "Bước 3/4: Trở về vòng tròn O" });
+    for (var c = 25; c <= 168; c += 10) {
       var rad3 = c * Math.PI / 180;
       pts.push({ x: 265 + r * Math.cos(rad3), y: 220 + r * Math.sin(rad3), label: "Bước 4/4: Hoàn thành vòng số 8, hướng về cửa ra" });
     }
-    pts.push({ x: 145, y: 250, label: "Bước 4/4: Thoát ra cửa b (0,9m)" });
-    pts.push({ x: 65, y: 250, label: "Hoàn thành bài thi Hình số 8!" });
+    pts.push({ x: 140, y: 250, label: "Bước 4/4: Thoát ra cửa b (0,9m)" });
+    pts.push({ x: 55, y: 250, label: "✓ Hoàn thành bài thi Hình số 8 — Đã dừng đúng vị trí!" });
     return pts;
   }
 
   var SIM_SCRIPTS = {
     a1_8: { type: "moto", durationMs: 11000, pts: buildMotoFigure8Points() },
     oto_zig: {
-      type: "oto", durationMs: 12000,
+      type: "oto", durationMs: 12500,
       pts: [
-        { x: 75, y: 310, label: "Bước 1/5: Vào Khoang 1 — Tăng lên số 2" },
+        { x: 95, y: 310, label: "Bước 1/5: Vào Khoang 1 — Tăng lên số 2" },
         { x: 210, y: 310, label: "Bước 1/5: Vào Khoang 1 — Tăng lên số 2" },
         { x: 210, y: 120, label: "Bước 2/5: Qua Khoang 2 tiến lên Khoang 3" },
         { x: 430, y: 120, label: "Bước 3/5: Đến Khoang 3 — Giảm về số 1" },
         { x: 430, y: 290, label: "Bước 3/5: Vào cua tiến về cửa Nhà xe" },
-        { x: 640, y: 290, label: "Bước 4/5: Tiến thẳng vào Nhà xe, dừng cân đối" },
-        { x: 640, y: 112, label: "Bước 4/5: Dừng cân đối trong Nhà xe", pause: true },
+        { x: 640, y: 290, label: "Bước 4/5: Tiến thẳng vào Nhà xe" },
+        { x: 640, y: 110, label: "Bước 4/5: Dừng cân đối trong Nhà xe" },
+        { x: 640, y: 110, angle: -90, dwell: 160, label: "Bước 4/5: Dừng cân đối trong Nhà xe (giữ phanh)" },
         { x: 640, y: 290, reverse: true, label: "Bước 5/5: Cài số lùi — Lùi về vị trí cũ" },
-        { x: 470, y: 290, label: "Hoàn thành: Rẽ trái ra ngoài!" }
+        { x: 460, y: 290, label: "✓ Hoàn thành: Rẽ trái ra ngoài — Đã dừng đúng vị trí!" }
       ]
     },
     oto_doc: {
@@ -429,7 +431,7 @@
         { x: 440, y: 155, reverse: true, label: "Bước 2/4: Đánh hết lái lùi vào cửa chuồng" },
         { x: 380, y: 255, reverse: true, label: "Bước 2/4: Lùi thẳng vào chuồng" },
         { x: 380, y: 205, label: "Bước 3/4: Tiến nhẹ chỉnh thẳng xe (lần 2)" },
-        { x: 380, y: 255, reverse: true, label: "Bước 4/4: Đỗ cân đối giữa chuồng — Hoàn thành!" }
+        { x: 380, y: 255, reverse: true, label: "✓ Hoàn thành: Đỗ cân đối giữa chuồng — Đã dừng đúng vị trí!" }
       ]
     },
     oto_ngang: {
@@ -437,9 +439,9 @@
       pts: [
         { x: 100, y: 148, label: "Bước 1/4: Tiến song song ngang xe trước (khoảng trống 7m)" },
         { x: 530, y: 148, label: "Bước 1/4: Dừng ngang vị trí chuẩn bị lùi" },
-        { x: 425, y: 278, reverse: true, label: "Bước 2/4: Lùi chéo 45° đưa đuôi vào chuồng (lần lùi 1)" },
-        { x: 445, y: 268, label: "Bước 3/4: Tiến lên chỉnh thẳng thân xe (lần tiến 2)" },
-        { x: 380, y: 280, reverse: true, label: "Bước 4/4: Lùi cân đối sát lề phải (2,9m × 6m) — Hoàn thành!" }
+        { x: 435, y: 281, reverse: true, label: "Bước 2/4: Lùi chéo 45° đưa đuôi vào chuồng (lần lùi 1)" },
+        { x: 455, y: 281, label: "Bước 3/4: Tiến lên chỉnh thẳng thân xe (lần tiến 2)" },
+        { x: 380, y: 281, reverse: true, label: "✓ Hoàn thành: Đỗ song song sát lề phải — Đã dừng đúng vị trí!" }
       ]
     },
     oto_vet: {
@@ -448,7 +450,7 @@
         { x: 105, y: 222, label: "Bước 1/3: Căn thẳng lái hướng vào vệt bánh xe" },
         { x: 220, y: 222, label: "Bước 2/3: Căn bánh phải lọt giữa hàng đinh (0,48m)" },
         { x: 540, y: 222, label: "Bước 2/3: Giữ đều tay lái, không đè vạch/chạm đinh" },
-        { x: 650, y: 222, label: "Bước 3/3: Thoát khỏi vệt bánh xe — Hoàn thành!" }
+        { x: 645, y: 222, label: "✓ Hoàn thành: Thoát khỏi vệt bánh xe — Đã dừng đúng vị trí!" }
       ]
     }
   };
@@ -481,24 +483,36 @@
     var total = 0;
     for (var i = 0; i < pts.length - 1; i++) {
       var d = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
-      segs.push(Math.max(d, 1));
-      total += Math.max(d, 1);
+      var w = pts[i + 1].dwell ? pts[i + 1].dwell : Math.max(d, 1);
+      segs.push(w);
+      total += w;
     }
-    var target = Math.max(0, Math.min(0.9999, t)) * total;
+    var clampedT = Math.max(0, Math.min(1, t));
+    var target = clampedT * total;
     var acc = 0;
+    var lastAng = 0;
     for (var j = 0; j < segs.length; j++) {
+      var p1 = pts[j], p2 = pts[j + 1];
+      var dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      var segAng = dist >= 0.01 ? (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI + (p2.reverse ? 180 : 0)) : (p2.angle !== undefined ? p2.angle : lastAng);
       if (acc + segs[j] >= target || j === segs.length - 1) {
-        var lt = (target - acc) / segs[j];
-        var p1 = pts[j], p2 = pts[j + 1];
+        var lt = segs[j] > 0 ? Math.min(1, (target - acc) / segs[j]) : 1;
         var x = p1.x + (p2.x - p1.x) * lt;
         var y = p1.y + (p2.y - p1.y) * lt;
-        var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
-        if (p2.reverse) ang += 180;
-        return { x: x, y: y, angle: ang, reverse: Boolean(p2.reverse), label: p2.label || "" };
+        return { x: x, y: y, angle: segAng, reverse: Boolean(p2.reverse), label: p2.label || "" };
       }
+      lastAng = segAng;
       acc += segs[j];
     }
     return { x: pts[0].x, y: pts[0].y, angle: 0, reverse: false, label: pts[0].label || "" };
+  }
+
+  function updateSimToggleBtnText() {
+    var btn = document.getElementById("atgtSimToggleBtn");
+    if (!btn) return;
+    if (simState.running) btn.textContent = "⏸ Dừng mô phỏng";
+    else if (simState.progress >= 1) btn.textContent = "▶ Chạy lại";
+    else btn.textContent = "▶ Tiếp tục";
   }
 
   function stepSimulation(ts) {
@@ -508,7 +522,11 @@
       if (!simState.lastTs) simState.lastTs = ts;
       var dt = Math.min(80, ts - simState.lastTs);
       simState.lastTs = ts;
-      simState.progress = (simState.progress + dt / script.durationMs) % 1;
+      simState.progress = simState.progress + dt / script.durationMs;
+      if (simState.progress >= 1) {
+        simState.progress = 1;
+        simState.running = false;
+      }
     } else {
       simState.lastTs = ts;
     }
@@ -522,6 +540,7 @@
     if (statusEl) statusEl.textContent = pose.label;
     var statusModal = document.getElementById("atgtSimStatusModal");
     if (statusModal) statusModal.textContent = pose.label;
+    updateSimToggleBtnText();
 
     if (simState.running) {
       simRafId = requestAnimationFrame(stepSimulation);
@@ -530,8 +549,10 @@
 
   function startSimulation(reset) {
     if (simRafId) cancelAnimationFrame(simRafId);
-    if (reset) simState.progress = 0;
-    simState.running = true;
+    if (reset) {
+      simState.progress = 0;
+      simState.running = true;
+    }
     simState.lastTs = 0;
     simRafId = requestAnimationFrame(stepSimulation);
   }
@@ -1261,9 +1282,12 @@
     },
 
     toggleSim: function () {
+      if (!simState.running && simState.progress >= 1) {
+        startSimulation(true);
+        return;
+      }
       simState.running = !simState.running;
-      var btn = document.getElementById("atgtSimToggleBtn");
-      if (btn) btn.textContent = simState.running ? "⏸ Dừng mô phỏng" : "▶ Chạy mô phỏng";
+      updateSimToggleBtnText();
       if (simState.running) {
         simState.lastTs = 0;
         simRafId = requestAnimationFrame(stepSimulation);
