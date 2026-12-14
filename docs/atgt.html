@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#090E0C">
   <title>Huấn Luyện &amp; Kiểm Tra ATGT - BĐBP</title>
@@ -56,16 +56,16 @@
 
     .container { max-width: 1200px; margin: 14px auto 0; padding: 0 14px; }
 
-    /* KPI Strip tổng quan đầu trang */
+    /* KPI Strip gọn 1 hàng */
     .atgt-kpi-strip {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px;
     }
     .atgt-kpi {
-      background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 2px;
+      background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 1px;
     }
-    .atgt-kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
-    .atgt-kpi-val { font-size: 19px; font-weight: 900; font-family: var(--font-mono); color: var(--primary); }
+    .atgt-kpi-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .atgt-kpi-val { font-size: 16px; font-weight: 900; font-family: var(--font-mono); color: var(--primary); }
 
     /* Thanh 4 Tab lớn có Icon */
     .atgt-tabs {
@@ -193,9 +193,9 @@
     .atgt-gen-result { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
     .atgt-mono { font-family: var(--font-mono); color: var(--primary); }
     .atgt-input {
-      width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 11px;
+      width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 11px;
       border: 1px solid var(--border-hi); background: var(--bg); color: var(--text);
-      font-size: 13.5px; outline: none;
+      font-size: 16px; outline: none;
     }
     .atgt-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
     .atgt-form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -265,6 +265,9 @@
     }
     dialog.atgt-dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); }
     dialog.atgt-presenter {
+      display: none;
+    }
+    dialog.atgt-presenter[open] {
       width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0;
       border: none; border-radius: 0; background: #070C0A; color: #F4F9F6; padding: 20px;
       display: flex; flex-direction: column; justify-content: space-between;
@@ -291,8 +294,14 @@
       .atgt-mode-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 767px) {
-      .atgt-kpi-strip { grid-template-columns: repeat(2, 1fr); }
-      .atgt-tabs { grid-template-columns: repeat(2, 1fr); }
+      .container { margin-top: 10px; padding: 0 10px; }
+      .atgt-kpi-strip { grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+      .atgt-kpi { padding: 7px 6px; text-align: center; border-radius: 10px; }
+      .atgt-kpi-lbl { font-size: 9.5px; }
+      .atgt-kpi-val { font-size: 14px; }
+      .atgt-tabs { grid-template-columns: repeat(2, 1fr); gap: 5px; padding: 4px; margin-bottom: 10px; }
+      .atgt-tab-btn { font-size: 12px; padding: 9px 6px; }
+      .atgt-card { padding: 13px 12px; border-radius: 15px; }
       .atgt-form-grid, .atgt-check-grid, .atgt-doc-grid, .atgt-soldier-cards { grid-template-columns: 1fr; }
       .atgt-pres-slide h2 { font-size: 22px; }
       .atgt-pres-slide p { font-size: 17px; }
@@ -336,7 +345,7 @@
         <img id="atgtLogo" class="logo-img" src="./assets/bdbp_logo.png" alt="Logo BĐBP" />
         <div style="min-width:0;">
           <div class="brand">HUẤN LUYỆN &amp; KIỂM TRA ATGT</div>
-          <div class="sub-brand">Phương tiện cá nhân • Đồn BP Cồn Cỏ</div>
+          <div class="sub-brand">Phương tiện cá nhân • Luật 36/2024 &amp; Phụ lục V</div>
         </div>
       </div>
       <div class="header-actions">
@@ -350,10 +359,22 @@
     <div id="atgtKpiStrip" class="atgt-kpi-strip"></div>
 
     <div class="atgt-tabs" role="tablist">
-      <button type="button" class="atgt-tab-btn active" data-tab="tab1" onclick="AtgtApp.switchTab('tab1')">📘 1. Ôn &amp; Thi thử</button>
-      <button type="button" class="atgt-tab-btn" data-tab="tab2" onclick="AtgtApp.switchTab('tab2')">🏍️ 2. Sa hình &amp; Chấm</button>
-      <button type="button" class="atgt-tab-btn" data-tab="tab3" onclick="AtgtApp.switchTab('tab3')">📋 3. Sổ &amp; Phụ lục V</button>
-      <button type="button" class="atgt-tab-btn" data-tab="tab4" onclick="AtgtApp.switchTab('tab4')">📽️ 4. Văn bản &amp; Chiếu</button>
+      <button type="button" class="atgt-tab-btn active" data-tab="tab1" onclick="AtgtApp.switchTab('tab1')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>1. Ôn &amp; Thi thử</span>
+      </button>
+      <button type="button" class="atgt-tab-btn" data-tab="tab2" onclick="AtgtApp.switchTab('tab2')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>2. Sa hình &amp; Chấm</span>
+      </button>
+      <button type="button" class="atgt-tab-btn" data-tab="tab3" onclick="AtgtApp.switchTab('tab3')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1"/></svg>
+        <span>3. Sổ &amp; Phụ lục V</span>
+      </button>
+      <button type="button" class="atgt-tab-btn" data-tab="tab4" onclick="AtgtApp.switchTab('tab4')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span>4. Văn bản &amp; Chiếu</span>
+      </button>
     </div>
 
     <div id="tab1" class="atgt-tab-pane active"><div id="atgtTab1"></div></div>
@@ -416,6 +437,14 @@
       <span id="atgtPresCounter" class="atgt-mono" style="font-size:15px;font-weight:800;">1 / 6</span>
       <button type="button" class="atgt-btn atgt-btn-primary" onclick="AtgtApp.stepPresenter(1)">Trang tiếp ▶</button>
     </div>
+  </dialog>
+
+  <dialog id="atgtDiagramDialog" class="atgt-presenter">
+    <div style="max-width:1100px;width:100%;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <strong id="atgtDiagModalTitle" style="font-size:16px;color:#FBC02D;">Sơ đồ Sa hình</strong>
+      <button type="button" class="atgt-btn atgt-btn-danger atgt-btn-sm" onclick="document.getElementById('atgtDiagramDialog').close()">✕ Đóng</button>
+    </div>
+    <div id="atgtDiagModalBody" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;overflow:auto;padding:10px 0;"></div>
   </dialog>
 
   <div id="atgtToast" class="atgt-toast" role="status" aria-live="polite"></div>

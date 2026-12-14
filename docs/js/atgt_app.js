@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  var LS_SOLDIERS = "bdbp_atgt_soldiers_v1";
-  var LS_RECORDS = "bdbp_atgt_records_v1";
+  var LS_SOLDIERS = "bdbp_atgt_soldiers_v2";
+  var LS_RECORDS = "bdbp_atgt_records_v2";
   var LS_CUSTOM_Q = "bdbp_atgt_questions_custom_v1";
 
   var DEFAULT_SOLDIERS = [
@@ -205,9 +205,10 @@
   var state = {
     activeTab: "tab1",
     questions: [],
-    soldiers: loadJsonLS(LS_SOLDIERS, function () { return DEFAULT_SOLDIERS.slice(); }),
-    records: loadJsonLS(LS_RECORDS, buildDefaultRecords),
-    exam: null, // { mode: 'study'|'moto'|'oto', items: [], currentIdx: 0, answers: {}, submitted: false, remainingSec: 900, timerId: null, passMin: 21 }
+    soldiers: loadJsonLS(LS_SOLDIERS, function () { return []; }),
+    records: loadJsonLS(LS_RECORDS, function () { return []; }),
+    exam: null, // { mode: 'study'|'moto'|'oto', items: [], currentIdx: 0, answers: {}, submitted: false, remainingSec: 900, timerId: null, passMin: 21, soldierId: '', candidateName: '' }
+    examCandidateId: "",
     activeDiagram: "a1_8",
     diagramZoom: 1,
     practiceSoldierId: "",
@@ -396,6 +397,19 @@
           '<div><strong>Cấu trúc mảng JSON để nạp 600 câu hỏi:</strong></div>' +
           '<pre class="atgt-pre">[{\n  "id": 1,\n  "category": "both", // "moto" | "oto" | "both"\n  "topic": "Quy tắc giao thông",\n  "question": "Nội dung câu hỏi...",\n  "options": ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"],\n  "answer": 1,\n  "explanation": "Giải thích đáp án..."\n}]</pre>' +
         '</div>' +
+        '<div class="atgt-gen-box" style="margin-top:12px;">' +
+          '<div style="font-weight:700;font-size:13px;margin-bottom:8px;">Người dự thi (dùng khi bấm Thi thử để lưu điểm vào Sổ):</div>' +
+          '<div class="atgt-form-grid">' +
+            '<select id="examSoldierSel" class="atgt-input" onchange="AtgtApp.onExamSoldierChange(this.value)">' +
+              '<option value="">-- Nhập tên mới bên cạnh --</option>' +
+              state.soldiers.map(function (s) {
+                var sel = state.examCandidateId === s.id ? " selected" : "";
+                return '<option value="' + esc(s.id) + '"' + sel + '>' + esc(s.fullName) + ' (' + esc(s.vehicleType) + ')</option>';
+              }).join("") +
+            '</select>' +
+            '<input id="examQuickName" type="text" class="atgt-input" placeholder="Hoặc gõ nhanh Họ tên quân nhân..." ' + (state.examCandidateId ? 'disabled' : '') + ' />' +
+          '</div>' +
+        '</div>' +
         '<div class="atgt-mode-grid">' +
           '<button class="atgt-mode-btn study" type="button" onclick="AtgtApp.startExam(\'study\')">' +
             '<span class="atgt-mode-badge blue">Học từng câu</span>' +
@@ -450,7 +464,8 @@
         html +=
           '<div class="atgt-result-banner ' + (passed ? "pass" : "fail") + '">' +
             '<div style="font-size:17px;font-weight:900;">' + (passed ? "🎉 KẾT QUẢ: ĐẠT" : "⚠️ KẾT QUẢ: CHƯA ĐẠT") + '</div>' +
-            '<div>Điểm số: <strong>' + score + '/' + exam.items.length + '</strong> (Chuẩn đạt: ≥ ' + exam.passMin + '/' + exam.items.length + ' điểm)</div>' +
+            '<div>Thí sinh: <strong>' + esc(exam.candidateName || "Chưa gắn tên") + '</strong> • Điểm số: <strong>' + score + '/' + exam.items.length + '</strong> (Chuẩn đạt: ≥ ' + exam.passMin + '/' + exam.items.length + ' điểm)</div>' +
+            (exam.soldierId ? '<div style="margin-top:4px;font-size:12.5px;">✓ Đã tự động ghi điểm lý thuyết vào Sổ Quản lý (Tab 3).</div>' : '') +
           '</div>';
       }
 
@@ -615,15 +630,11 @@
             '<div class="atgt-card-sub">' + esc(d.notes) + '</div>' +
           '</div>' +
           '<div class="atgt-zoom-bar">' +
-            '<span class="atgt-card-sub">Kéo ngang/dọc để soi kích thước</span>' +
-            '<div class="atgt-btn-row">' +
-              '<button type="button" class="atgt-btn atgt-btn-outline atgt-btn-sm" onclick="AtgtApp.zoomDiagram(-0.2)">➖</button>' +
-              '<span class="atgt-mono" style="font-size:12.5px;">' + Math.round(state.diagramZoom * 100) + '%</span>' +
-              '<button type="button" class="atgt-btn atgt-btn-outline atgt-btn-sm" onclick="AtgtApp.zoomDiagram(0.2)">➕</button>' +
-            '</div>' +
+            '<span class="atgt-card-sub">Sơ đồ vừa khung màn hình</span>' +
+            '<button type="button" class="atgt-btn atgt-btn-outline atgt-btn-sm" onclick="AtgtApp.openDiagramFullscreen()">🔍 Phóng to toàn màn hình</button>' +
           '</div>' +
           '<div class="atgt-diagram-wrap">' +
-            '<div class="atgt-diagram-inner" style="transform:scale(' + state.diagramZoom + ');transform-origin:top left;">' + d.svg + '</div>' +
+            '<div class="atgt-diagram-inner">' + d.svg + '</div>' +
           '</div>' +
         '</div>' +
 
@@ -757,11 +768,12 @@
           '</div>' +
           '<div class="atgt-btn-row">' +
             '<button type="button" class="atgt-btn atgt-btn-primary atgt-btn-sm" onclick="AtgtApp.openSoldierModal()">+ Thêm quân nhân</button>' +
+            '<button type="button" class="atgt-btn atgt-btn-ghost atgt-btn-sm" onclick="AtgtApp.loadSampleData()">📋 Nạp 4 mẫu thử</button>' +
             '<button type="button" class="atgt-btn atgt-btn-outline atgt-btn-sm" onclick="AtgtApp.backupJson()">💾 Sao lưu (.json)</button>' +
             '<label class="atgt-btn atgt-btn-ghost atgt-btn-sm" style="cursor:pointer;">📂 Khôi phục<input type="file" id="atgtRestoreInput" accept=".json,application/json" style="display:none" /></label>' +
           '</div>' +
         '</div>' +
-        '<div class="atgt-soldier-cards">' + (soldierCards || '<div class="atgt-card-sub">Chưa có quân nhân</div>') + '</div>' +
+        '<div class="atgt-soldier-cards">' + (soldierCards || '<div class="atgt-card-sub" style="padding:12px 0;">Chưa có quân nhân nào. Bấm <strong>+ Thêm quân nhân</strong> hoặc <strong>Nạp 4 mẫu thử</strong> để xem nhanh.</div>') + '</div>' +
       '</div>' +
 
       '<div class="atgt-card" id="atgtPrintArea">' +
@@ -936,6 +948,34 @@
         }
       }
 
+      var candId = state.examCandidateId || "";
+      var candName = "";
+      if (mode !== "study") {
+        var quickInp = document.getElementById("examQuickName");
+        var quickName = quickInp ? quickInp.value.trim() : "";
+        if (!candId && quickName) {
+          var vType = mode === "moto" ? "Xe mô tô" : "Xe ô tô";
+          var newSol = {
+            id: "s_" + Date.now(),
+            fullName: quickName,
+            rankUnit: "Đơn vị",
+            vehicleType: vType,
+            licenseNo: "",
+            username: generateTtkdUsername(quickName),
+            password: "12345"
+          };
+          state.soldiers.push(newSol);
+          saveJsonLS(LS_SOLDIERS, state.soldiers);
+          candId = newSol.id;
+          state.examCandidateId = candId;
+          candName = quickName;
+          renderKpiStrip();
+        } else if (candId) {
+          var foundSol = state.soldiers.find(function (s) { return s.id === candId; });
+          candName = foundSol ? foundSol.fullName : "";
+        }
+      }
+
       state.exam = {
         mode: mode,
         items: items,
@@ -944,6 +984,8 @@
         submitted: false,
         remainingSec: minutes * 60,
         passMin: passMin,
+        soldierId: candId,
+        candidateName: candName,
         timerId: null
       };
 
@@ -980,11 +1022,54 @@
       renderTab1();
     },
 
+    onExamSoldierChange: function (solId) {
+      state.examCandidateId = solId;
+      var qInp = document.getElementById("examQuickName");
+      if (qInp) {
+        qInp.disabled = Boolean(solId);
+        if (solId) qInp.value = "";
+      }
+    },
+
     submitExam: function () {
       if (!state.exam) return;
       state.exam.submitted = true;
       if (state.exam.timerId) clearInterval(state.exam.timerId);
+      if (state.exam.mode !== "study" && state.exam.soldierId) {
+        var sc = 0;
+        state.exam.items.forEach(function (it, i) { if (state.exam.answers[i] === it.answer) sc++; });
+        var passed = sc >= state.exam.passMin;
+        var now = new Date();
+        var dateStr = String(now.getDate()).padStart(2, "0") + "/" +
+          String(now.getMonth() + 1).padStart(2, "0") + "/" + now.getFullYear();
+        state.records.unshift({
+          id: "rec_" + Date.now(),
+          soldierId: state.exam.soldierId,
+          vehicleType: state.exam.mode === "moto" ? "Xe mô tô" : "Xe ô tô",
+          month: now.getMonth() + 1,
+          year: now.getFullYear(),
+          testDate: dateStr,
+          method: "Thi thử Lý thuyết",
+          theoryScore: sc + "/" + state.exam.items.length,
+          practiceResult: passed ? "Đạt (LT)" : "Chưa đạt (LT)",
+          note: "Thi thử trên phần mềm"
+        });
+        saveJsonLS(LS_RECORDS, state.records);
+        renderKpiStrip();
+      }
       renderTab1();
+    },
+
+    loadSampleData: function () {
+      state.soldiers = DEFAULT_SOLDIERS.slice();
+      state.records = buildDefaultRecords();
+      saveJsonLS(LS_SOLDIERS, state.soldiers);
+      saveJsonLS(LS_RECORDS, state.records);
+      renderKpiStrip();
+      renderTab3();
+      renderTab2();
+      renderTab1();
+      showToast("Đã nạp 4 hồ sơ mẫu minh họa!");
     },
 
     closeExam: function () {
@@ -1035,6 +1120,16 @@
         state.diagramZoom = 1;
       }
       window.AtgtApp.switchTab("tab2");
+    },
+
+    openDiagramFullscreen: function () {
+      var d = DIAGRAMS[state.activeDiagram] || DIAGRAMS.a1_8;
+      var dlg = document.getElementById("atgtDiagramDialog");
+      var title = document.getElementById("atgtDiagModalTitle");
+      var body = document.getElementById("atgtDiagModalBody");
+      if (title) title.textContent = d.title + " — " + d.specs;
+      if (body) body.innerHTML = '<div style="width:100%;max-width:1080px;">' + d.svg + '</div>';
+      if (dlg) dlg.showModal();
     },
 
     zoomDiagram: function (delta) {
