@@ -280,31 +280,31 @@
     a1_8: {
       title: "Xe mô tô — Hình số 8 hạng A1",
       specs: "R1 = 3,0 m • Ro = 2,3 m • OO' = 5,7 m • Tâm vòng tròn → cung uốn = 5,3 m • Lối vào a = 0,7 m • Lối ra b = 0,9 m",
-      notes: "Đi theo mũi tên (vòng 1 vòng nửa số 8 rồi rẽ ra cửa b), không chạm vạch giới hạn, không chống chân, không tắt máy.",
+      notes: "Vào cửa a → ôm nửa trên vòng O → vòng trọn vòng O' → quay lại nửa dưới vòng O → thoát ra cửa b, không chạm vạch, không chống chân.",
       svg: '<svg viewBox="0 0 760 440" class="sahinh-svg" role="img" aria-label="Sơ đồ sa hình số 8 hạng A1">' +
         '<defs><marker id="arrG" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/></marker></defs>' +
         '<rect x="10" y="10" width="740" height="420" rx="18" fill="#101E17" stroke="#2D4A3A" stroke-width="2"/>' +
-        '<g stroke="rgba(255,255,255,0.06)" stroke-width="1"><path d="M10 110 H750 M10 220 H750 M10 330 H750 M190 10 V430 M380 10 V430 M570 10 V430"/></g>' +
-        '<circle cx="265" cy="220" r="140" fill="rgba(251,192,45,0.05)" stroke="#FBC02D" stroke-width="4.5"/>' +
-        '<circle cx="265" cy="220" r="102" fill="#101E17" stroke="#10B981" stroke-width="3.5" stroke-dasharray="10 6"/>' +
-        '<circle cx="495" cy="220" r="140" fill="rgba(251,192,45,0.05)" stroke="#FBC02D" stroke-width="4.5"/>' +
-        '<circle cx="495" cy="220" r="102" fill="#101E17" stroke="#10B981" stroke-width="3.5" stroke-dasharray="10 6"/>' +
-        '<path d="M100 196 H165 C195 196 225 100 295 100 C370 100 410 340 495 340 C570 340 615 280 615 220" fill="none" stroke="#34D399" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#arrG)"/>' +
-        '<rect x="36" y="178" width="112" height="32" rx="6" fill="#183628" stroke="#10B981" stroke-width="2.5"/>' +
-        '<text x="92" y="199" fill="#F2F7F4" font-size="13" font-weight="800" text-anchor="middle">VÀO (a = 0,7m)</text>' +
-        '<rect x="36" y="232" width="112" height="38" rx="6" fill="#2F2312" stroke="#FBC02D" stroke-width="2.5"/>' +
-        '<text x="92" y="256" fill="#FBC02D" font-size="13" font-weight="800" text-anchor="middle">RA (b = 0,9m)</text>' +
-        '<circle cx="265" cy="220" r="5" fill="#EF4444"/><text x="253" y="242" fill="#F87171" font-size="14" font-weight="900">O</text>' +
-        '<circle cx="495" cy="220" r="5" fill="#EF4444"/><text x="502" y="242" fill="#F87171" font-size="14" font-weight="900">O\'</text>' +
-        '<line x1="265" y1="220" x2="495" y2="220" stroke="#F87171" stroke-width="2" stroke-dasharray="6 4"/>' +
-        '<rect x="330" y="207" width="100" height="22" rx="6" fill="#0B130F"/><text x="380" y="223" fill="#FCA5A5" font-size="13" font-weight="800" text-anchor="middle">OO\' = 5,7 m</text>' +
-        '<line x1="265" y1="220" x2="265" y2="80" stroke="#FBC02D" stroke-width="2"/>' +
-        '<text x="274" y="102" fill="#FBC02D" font-size="13" font-weight="800">R1 = 3,0 m</text>' +
-        '<line x1="495" y1="220" x2="567" y2="148" stroke="#10B981" stroke-width="2"/>' +
-        '<text x="528" y="142" fill="#34D399" font-size="13" font-weight="800">Ro = 2,3 m</text>' +
-        '<circle cx="380" cy="48" r="4" fill="#60A5FA"/>' +
-        '<line x1="265" y1="220" x2="380" y2="48" stroke="#60A5FA" stroke-width="1.8" stroke-dasharray="5 4"/>' +
-        '<text x="392" y="54" fill="#93C5FD" font-size="12.5" font-weight="800">Tâm cung uốn: 5,3 m</text>' +
+        '<g stroke="rgba(255,255,255,0.06)" stroke-width="1"><path d="M10 110 H750 M10 220 H750 M10 330 H750 M190 10 V430 M380.5 10 V430 M570 10 V430"/></g>' +
+        '<path d="M 46 178 H 129.9 A 132 132 0 0 1 326 108.7 A 101.2 101.2 0 0 0 435 108.7 A 132 132 0 1 1 435 331.3 A 101.2 101.2 0 0 0 326 331.3 A 132 132 0 0 1 133.2 271 H 46" fill="rgba(251,192,45,0.07)" stroke="#FBC02D" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M 46 209 H 123.5 A 132 132 0 0 1 123.5 231 H 46" fill="#101E17" stroke="#FBC02D" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="255" cy="220" r="101.2" fill="#101E17" stroke="#10B981" stroke-width="3.5" stroke-dasharray="10 6"/>' +
+        '<circle cx="506" cy="220" r="101.2" fill="#101E17" stroke="#10B981" stroke-width="3.5" stroke-dasharray="10 6"/>' +
+        '<path d="M 66 193.5 H 141 A 116.6 116.6 0 0 1 361 171 L 400 269 A 116.6 116.6 0 1 0 400 171 L 361 269 A 116.6 116.6 0 0 1 142 251 H 64" fill="none" stroke="#34D399" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrG)"/>' +
+        '<rect x="26" y="142" width="96" height="26" rx="5" fill="#183628" stroke="#10B981" stroke-width="2"/>' +
+        '<text x="74" y="159" fill="#F2F7F4" font-size="11.5" font-weight="800" text-anchor="middle">VÀO (a = 0,7m)</text>' +
+        '<rect x="26" y="280" width="96" height="26" rx="5" fill="#2F2312" stroke="#FBC02D" stroke-width="2"/>' +
+        '<text x="74" y="297" fill="#FBC02D" font-size="11.5" font-weight="800" text-anchor="middle">RA (b = 0,9m)</text>' +
+        '<circle cx="255" cy="220" r="5" fill="#EF4444"/><text x="242" y="242" fill="#F87171" font-size="14" font-weight="900">O</text>' +
+        '<circle cx="506" cy="220" r="5" fill="#EF4444"/><text x="513" y="242" fill="#F87171" font-size="14" font-weight="900">O\'</text>' +
+        '<line x1="255" y1="220" x2="506" y2="220" stroke="#F87171" stroke-width="2" stroke-dasharray="6 4"/>' +
+        '<rect x="330.5" y="209" width="100" height="22" rx="6" fill="#0B130F"/><text x="380.5" y="224" fill="#FCA5A5" font-size="12.5" font-weight="800" text-anchor="middle">OO\' = 5,7 m</text>' +
+        '<line x1="255" y1="220" x2="255" y2="88" stroke="#FBC02D" stroke-width="2"/>' +
+        '<text x="263" y="108" fill="#FBC02D" font-size="12.5" font-weight="800">R1 = 3,0 m</text>' +
+        '<line x1="506" y1="220" x2="577" y2="149" stroke="#10B981" stroke-width="2"/>' +
+        '<text x="536" y="142" fill="#34D399" font-size="12.5" font-weight="800">Ro = 2,3 m</text>' +
+        '<circle cx="380.5" cy="23.5" r="4" fill="#60A5FA"/>' +
+        '<line x1="255" y1="220" x2="380.5" y2="23.5" stroke="#60A5FA" stroke-width="1.8" stroke-dasharray="5 4"/>' +
+        '<text x="392" y="34" fill="#93C5FD" font-size="12" font-weight="800">Tâm cung uốn: 5,3 m</text>' +
         '<g class="sim-vehicle-host"></g>' +
         '</svg>'
     },
@@ -379,30 +379,30 @@
   // ==================== MÔ PHỎNG CHUYỂN ĐỘNG SA HÌNH ====================
   function buildMotoFigure8Points() {
     var pts = [
-      { x: 65, y: 194, label: "Bước 1/4: Vào cửa a (0,7m)" },
-      { x: 148, y: 194, label: "Bước 1/4: Tiến vào vòng số 8" }
+      { x: 64, y: 193.5, label: "Bước 1/4: Vào cửa a (0,7m)" },
+      { x: 141, y: 193.5, label: "Bước 1/4: Tiến vào vòng số 8" }
     ];
-    var r = 121;
-    // Nửa trên vòng tròn trái O(265,220): từ 192° -> 335°
-    for (var a = 192; a <= 335; a += 10) {
+    var r = 116.6;
+    // Nửa trên vòng tròn trái O(255,220): từ 193° -> 335°
+    for (var a = 193; a <= 335; a += 10) {
       var rad = a * Math.PI / 180;
-      pts.push({ x: 265 + r * Math.cos(rad), y: 220 + r * Math.sin(rad), label: "Bước 2/4: Ôm cua vòng tròn O (không chạm vạch)" });
+      pts.push({ x: 255 + r * Math.cos(rad), y: 220 + r * Math.sin(rad), label: "Bước 2/4: Ôm cua vòng tròn O (không chạm vạch)" });
     }
-    // Giao điểm giữa 2 vòng tròn tại (380, 220) để chuyển tiếp mượt
-    pts.push({ x: 380, y: 220, label: "Bước 2/4: Chuyển hướng qua tâm giao nhau" });
-    // Trọn vòng tròn phải O'(495,220) ngược chiều kim đồng hồ: 155° -> -155°
+    // Giao điểm giữa 2 vòng tròn tại (380.5, 220) để chuyển tiếp mượt
+    pts.push({ x: 380.5, y: 220, label: "Bước 2/4: Chuyển hướng qua tâm giao nhau" });
+    // Trọn vòng tròn phải O'(506,220) ngược chiều kim đồng hồ: 155° -> -155°
     for (var b = 155; b >= -155; b -= 10) {
       var rad2 = b * Math.PI / 180;
-      pts.push({ x: 495 + r * Math.cos(rad2), y: 220 + r * Math.sin(rad2), label: "Bước 3/4: Vòng qua tâm O' tạo hình số 8" });
+      pts.push({ x: 506 + r * Math.cos(rad2), y: 220 + r * Math.sin(rad2), label: "Bước 3/4: Vòng qua tâm O' tạo hình số 8" });
     }
-    // Quay lại giao điểm (380, 220) sang nửa dưới vòng tròn trái O
-    pts.push({ x: 380, y: 220, label: "Bước 3/4: Trở về vòng tròn O" });
-    for (var c = 25; c <= 168; c += 10) {
+    // Quay lại giao điểm (380.5, 220) sang nửa dưới vòng tròn trái O
+    pts.push({ x: 380.5, y: 220, label: "Bước 3/4: Trở về vòng tròn O" });
+    for (var c = 25; c <= 165; c += 10) {
       var rad3 = c * Math.PI / 180;
-      pts.push({ x: 265 + r * Math.cos(rad3), y: 220 + r * Math.sin(rad3), label: "Bước 4/4: Hoàn thành vòng số 8, hướng về cửa ra" });
+      pts.push({ x: 255 + r * Math.cos(rad3), y: 220 + r * Math.sin(rad3), label: "Bước 4/4: Hoàn thành vòng số 8, hướng về cửa ra" });
     }
-    pts.push({ x: 140, y: 250, label: "Bước 4/4: Thoát ra cửa b (0,9m)" });
-    pts.push({ x: 55, y: 250, label: "✓ Hoàn thành bài thi Hình số 8 — Đã dừng đúng vị trí!" });
+    pts.push({ x: 142, y: 251, label: "Bước 4/4: Thoát ra cửa b (0,9m)" });
+    pts.push({ x: 58, y: 251, label: "✓ Hoàn thành bài thi Hình số 8 — Đã dừng đúng vị trí!" });
     return pts;
   }
 
