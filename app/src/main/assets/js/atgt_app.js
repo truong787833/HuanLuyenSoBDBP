@@ -305,6 +305,7 @@
         '<circle cx="380" cy="48" r="4" fill="#60A5FA"/>' +
         '<line x1="265" y1="220" x2="380" y2="48" stroke="#60A5FA" stroke-width="1.8" stroke-dasharray="5 4"/>' +
         '<text x="392" y="54" fill="#93C5FD" font-size="12.5" font-weight="800">Tâm cung uốn: 5,3 m</text>' +
+        '<g class="sim-vehicle-host"></g>' +
         '</svg>'
     },
     oto_zig: {
@@ -324,6 +325,7 @@
         '<text x="120" y="362" fill="#FBC02D" font-size="13" font-weight="700">Khoang 1 (Tăng số 2)</text>' +
         '<text x="320" y="72" fill="#F2F7F4" font-size="13" font-weight="800" text-anchor="middle">Rộng 1,5a • Dài 1,5b • Cọc tiêu đỏ</text>' +
         '<text x="490" y="356" fill="#FCA5A5" font-size="13" font-weight="700">Khoang 3 (Về số 1) → Lùi về → Rẽ trái ra</text>' +
+        '<g class="sim-vehicle-host"></g>' +
         '</svg>'
     },
     oto_doc: {
@@ -341,6 +343,7 @@
         '<text x="220" y="103" fill="#93C5FD" font-size="13" font-weight="700">Tiến qua cửa chuồng → Lùi vào</text>' +
         '<text x="520" y="252" fill="#FBC02D" font-size="13.5" font-weight="800">Rộng 1,5a</text>' +
         '<text x="520" y="276" fill="#FBC02D" font-size="13.5" font-weight="800">Dài 1,5b</text>' +
+        '<g class="sim-vehicle-host"></g>' +
         '</svg>'
     },
     oto_ngang: {
@@ -356,6 +359,7 @@
         '<line x1="60" y1="150" x2="245" y2="150" stroke="#93C5FD" stroke-width="2.5" stroke-dasharray="6 4"/>' +
         '<text x="152" y="138" fill="#93C5FD" font-size="13" font-weight="800" text-anchor="middle">Khoảng trống 7,0 m</text>' +
         '<text x="380" y="55" fill="#FBC02D" font-size="13.5" font-weight="700" text-anchor="middle">Cho phép tối đa 2 lần tiến, 2 lần lùi • Tối đa 5 phút</text>' +
+        '<g class="sim-vehicle-host"></g>' +
         '</svg>'
     },
     oto_vet: {
@@ -369,9 +373,168 @@
         '<line x1="210" y1="236" x2="550" y2="236" stroke="#EF4444" stroke-width="3" stroke-dasharray="10 8"/>' +
         '<text x="380" y="185" fill="#FBC02D" font-size="14" font-weight="800" text-anchor="middle">Độ dài vệt: 5,0 m • Rộng hàng đinh: 0,48 m</text>' +
         '<text x="380" y="340" fill="#FCA5A5" font-size="13.5" font-weight="700" text-anchor="middle">Căn bánh phải đi lọt giữa hai mép hàng đinh — không đè vạch, không chạm đinh</text>' +
+        '<g class="sim-vehicle-host"></g>' +
         '</svg>'
     }
   };
+
+  // ==================== MÔ PHỎNG CHUYỂN ĐỘNG SA HÌNH ====================
+  function buildMotoFigure8Points() {
+    var pts = [
+      { x: 65, y: 194, label: "Bước 1/4: Vào cửa a (0,7m)" },
+      { x: 145, y: 194, label: "Bước 1/4: Tiến vào vòng số 8" }
+    ];
+    // Vòng cung trái O(265,220,r=121) từ góc 195 deg lên đỉnh 270 deg -> 0 deg (360)
+    var r = 121;
+    for (var a = 195; a <= 355; a += 15) {
+      var rad = a * Math.PI / 180;
+      pts.push({ x: 265 + r * Math.cos(rad), y: 220 + r * Math.sin(rad), label: "Bước 2/4: Ôm cua vòng tròn O (không chạm vạch)" });
+    }
+    // Sang vòng tròn phải O'(495,220,r=121): từ góc 180 -> 0 -> -180 (ngược chiều kim đồng hồ tạo thành số 8)
+    for (var b = 180; b >= -170; b -= 15) {
+      var rad2 = b * Math.PI / 180;
+      pts.push({ x: 495 + r * Math.cos(rad2), y: 220 + r * Math.sin(rad2), label: "Bước 3/4: Vòng qua tâm O' tạo hình số 8" });
+    }
+    // Quay lại nửa dưới vòng trái O từ 0 -> 165 deg rồi ra cửa b
+    for (var c = 10; c <= 165; c += 15) {
+      var rad3 = c * Math.PI / 180;
+      pts.push({ x: 265 + r * Math.cos(rad3), y: 220 + r * Math.sin(rad3), label: "Bước 4/4: Hoàn thành vòng số 8, hướng về cửa ra" });
+    }
+    pts.push({ x: 145, y: 250, label: "Bước 4/4: Thoát ra cửa b (0,9m)" });
+    pts.push({ x: 65, y: 250, label: "Hoàn thành bài thi Hình số 8!" });
+    return pts;
+  }
+
+  var SIM_SCRIPTS = {
+    a1_8: { type: "moto", durationMs: 11000, pts: buildMotoFigure8Points() },
+    oto_zig: {
+      type: "oto", durationMs: 12000,
+      pts: [
+        { x: 75, y: 310, label: "Bước 1/5: Vào Khoang 1 — Tăng lên số 2" },
+        { x: 210, y: 310, label: "Bước 1/5: Vào Khoang 1 — Tăng lên số 2" },
+        { x: 210, y: 120, label: "Bước 2/5: Qua Khoang 2 tiến lên Khoang 3" },
+        { x: 430, y: 120, label: "Bước 3/5: Đến Khoang 3 — Giảm về số 1" },
+        { x: 430, y: 290, label: "Bước 3/5: Vào cua tiến về cửa Nhà xe" },
+        { x: 640, y: 290, label: "Bước 4/5: Tiến thẳng vào Nhà xe, dừng cân đối" },
+        { x: 640, y: 112, label: "Bước 4/5: Dừng cân đối trong Nhà xe", pause: true },
+        { x: 640, y: 290, reverse: true, label: "Bước 5/5: Cài số lùi — Lùi về vị trí cũ" },
+        { x: 470, y: 290, label: "Hoàn thành: Rẽ trái ra ngoài!" }
+      ]
+    },
+    oto_doc: {
+      type: "oto", durationMs: 10500,
+      pts: [
+        { x: 100, y: 115, label: "Bước 1/4: Tiến thẳng qua cửa chuồng" },
+        { x: 490, y: 115, label: "Bước 1/4: Dừng căn gương ngang vạch chuẩn" },
+        { x: 440, y: 155, reverse: true, label: "Bước 2/4: Đánh hết lái lùi vào cửa chuồng" },
+        { x: 380, y: 255, reverse: true, label: "Bước 2/4: Lùi thẳng vào chuồng" },
+        { x: 380, y: 205, label: "Bước 3/4: Tiến nhẹ chỉnh thẳng xe (lần 2)" },
+        { x: 380, y: 255, reverse: true, label: "Bước 4/4: Đỗ cân đối giữa chuồng — Hoàn thành!" }
+      ]
+    },
+    oto_ngang: {
+      type: "oto", durationMs: 11000,
+      pts: [
+        { x: 100, y: 148, label: "Bước 1/4: Tiến song song ngang xe trước (khoảng trống 7m)" },
+        { x: 530, y: 148, label: "Bước 1/4: Dừng ngang vị trí chuẩn bị lùi" },
+        { x: 425, y: 278, reverse: true, label: "Bước 2/4: Lùi chéo 45° đưa đuôi vào chuồng (lần lùi 1)" },
+        { x: 445, y: 268, label: "Bước 3/4: Tiến lên chỉnh thẳng thân xe (lần tiến 2)" },
+        { x: 380, y: 280, reverse: true, label: "Bước 4/4: Lùi cân đối sát lề phải (2,9m × 6m) — Hoàn thành!" }
+      ]
+    },
+    oto_vet: {
+      type: "oto", durationMs: 7500,
+      pts: [
+        { x: 105, y: 222, label: "Bước 1/3: Căn thẳng lái hướng vào vệt bánh xe" },
+        { x: 220, y: 222, label: "Bước 2/3: Căn bánh phải lọt giữa hàng đinh (0,48m)" },
+        { x: 540, y: 222, label: "Bước 2/3: Giữ đều tay lái, không đè vạch/chạm đinh" },
+        { x: 650, y: 222, label: "Bước 3/3: Thoát khỏi vệt bánh xe — Hoàn thành!" }
+      ]
+    }
+  };
+
+  function getVehicleGraphic(vType, isReverse) {
+    if (vType === "moto") {
+      return '<g>' +
+        '<rect x="-18" y="-7" width="36" height="14" rx="6" fill="#10B981" stroke="#FFFFFF" stroke-width="1.8"/>' +
+        '<rect x="6" y="-11" width="5" height="22" rx="2" fill="#FBC02D"/>' +
+        '<circle cx="15" cy="0" r="3.5" fill="#FEF08A"/>' +
+        '<circle cx="0" cy="0" r="5" fill="#052014" stroke="#FFFFFF" stroke-width="1.5"/>' +
+        '</g>';
+    }
+    var tailCol = isReverse ? "#FFFFFF" : "#EF4444";
+    return '<g>' +
+      '<rect x="-28" y="-15" width="56" height="30" rx="7" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/>' +
+      '<rect x="6" y="-11" width="12" height="22" rx="3" fill="#0F172A"/>' +
+      '<rect x="-18" y="-11" width="14" height="22" rx="2" fill="#0284C7"/>' +
+      '<circle cx="26" cy="-10" r="2.6" fill="#FEF08A"/><circle cx="26" cy="10" r="2.6" fill="#FEF08A"/>' +
+      '<circle cx="-26" cy="-10" r="2.8" fill="' + tailCol + '"/><circle cx="-26" cy="10" r="2.8" fill="' + tailCol + '"/>' +
+      '</g>';
+  }
+
+  var simRafId = null;
+  var simState = { running: true, progress: 0, lastTs: 0 };
+
+  function sampleScriptAt(script, t) {
+    var pts = script.pts;
+    var segs = [];
+    var total = 0;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var d = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      segs.push(Math.max(d, 1));
+      total += Math.max(d, 1);
+    }
+    var target = Math.max(0, Math.min(0.9999, t)) * total;
+    var acc = 0;
+    for (var j = 0; j < segs.length; j++) {
+      if (acc + segs[j] >= target || j === segs.length - 1) {
+        var lt = (target - acc) / segs[j];
+        var p1 = pts[j], p2 = pts[j + 1];
+        var x = p1.x + (p2.x - p1.x) * lt;
+        var y = p1.y + (p2.y - p1.y) * lt;
+        var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+        if (p2.reverse) ang += 180;
+        return { x: x, y: y, angle: ang, reverse: Boolean(p2.reverse), label: p2.label || "" };
+      }
+      acc += segs[j];
+    }
+    return { x: pts[0].x, y: pts[0].y, angle: 0, reverse: false, label: pts[0].label || "" };
+  }
+
+  function stepSimulation(ts) {
+    var script = SIM_SCRIPTS[state.activeDiagram];
+    if (!script) return;
+    if (simState.running) {
+      if (!simState.lastTs) simState.lastTs = ts;
+      var dt = Math.min(80, ts - simState.lastTs);
+      simState.lastTs = ts;
+      simState.progress = (simState.progress + dt / script.durationMs) % 1;
+    } else {
+      simState.lastTs = ts;
+    }
+
+    var pose = sampleScriptAt(script, simState.progress);
+    document.querySelectorAll(".sim-vehicle-host").forEach(function (host) {
+      host.setAttribute("transform", "translate(" + pose.x.toFixed(1) + "," + pose.y.toFixed(1) + ") rotate(" + pose.angle.toFixed(1) + ")");
+      host.innerHTML = getVehicleGraphic(script.type, pose.reverse);
+    });
+    var statusEl = document.getElementById("atgtSimStatus");
+    if (statusEl) statusEl.textContent = pose.label;
+    var statusModal = document.getElementById("atgtSimStatusModal");
+    if (statusModal) statusModal.textContent = pose.label;
+
+    if (simState.running) {
+      simRafId = requestAnimationFrame(stepSimulation);
+    }
+  }
+
+  function startSimulation(reset) {
+    if (simRafId) cancelAnimationFrame(simRafId);
+    if (reset) simState.progress = 0;
+    simState.running = true;
+    simState.lastTs = 0;
+    simRafId = requestAnimationFrame(stepSimulation);
+  }
 
   // ==================== TAB 1: ÔN TẬP & THI THỬ ====================
   function renderTab1() {
@@ -630,9 +793,13 @@
             '<div class="atgt-card-sub">' + esc(d.notes) + '</div>' +
           '</div>' +
           '<div class="atgt-zoom-bar">' +
-            '<span class="atgt-card-sub">Sơ đồ vừa khung màn hình</span>' +
-            '<button type="button" class="atgt-btn atgt-btn-outline atgt-btn-sm" onclick="AtgtApp.openDiagramFullscreen()">🔍 Phóng to toàn màn hình</button>' +
+            '<div class="atgt-btn-row">' +
+              '<button type="button" id="atgtSimToggleBtn" class="atgt-btn atgt-btn-primary atgt-btn-sm" onclick="AtgtApp.toggleSim()">⏸ Dừng mô phỏng</button>' +
+              '<button type="button" class="atgt-btn atgt-btn-outline atgt-btn-sm" onclick="AtgtApp.replaySim()">↺ Chạy lại</button>' +
+            '</div>' +
+            '<button type="button" class="atgt-btn atgt-btn-outline atgt-btn-sm" onclick="AtgtApp.openDiagramFullscreen()">🔍 Toàn màn hình</button>' +
           '</div>' +
+          '<div id="atgtSimStatus" class="atgt-card-sub" style="color:var(--gold);font-weight:700;margin-bottom:6px;min-height:18px;">Đang chạy mô phỏng chuyển động...</div>' +
           '<div class="atgt-diagram-wrap">' +
             '<div class="atgt-diagram-inner">' + d.svg + '</div>' +
           '</div>' +
@@ -908,7 +1075,7 @@
       document.querySelectorAll(".atgt-tab-pane").forEach(function (p) {
         p.classList.toggle("active", p.id === tabId);
       });
-      if (tabId === "tab2") renderTab2();
+      if (tabId === "tab2") { renderTab2(); startSimulation(true); }
       if (tabId === "tab3") renderTab3();
       if (tabId === "tab4") renderTab4();
     },
@@ -1090,6 +1257,23 @@
       state.activeDiagram = key;
       state.diagramZoom = 1;
       renderTab2();
+      startSimulation(true);
+    },
+
+    toggleSim: function () {
+      simState.running = !simState.running;
+      var btn = document.getElementById("atgtSimToggleBtn");
+      if (btn) btn.textContent = simState.running ? "⏸ Dừng mô phỏng" : "▶ Chạy mô phỏng";
+      if (simState.running) {
+        simState.lastTs = 0;
+        simRafId = requestAnimationFrame(stepSimulation);
+      }
+    },
+
+    replaySim: function () {
+      startSimulation(true);
+      var btn = document.getElementById("atgtSimToggleBtn");
+      if (btn) btn.textContent = "⏸ Dừng mô phỏng";
     },
 
     onPracticeSoldierChange: function (soldierId) {
@@ -1100,6 +1284,7 @@
         state.diagramZoom = 1;
       }
       renderTab2();
+      startSimulation(true);
     },
 
     onPracticeExerciseChange: function (selEl) {
@@ -1109,6 +1294,7 @@
         state.activeDiagram = diag;
         state.diagramZoom = 1;
         renderTab2();
+        startSimulation(true);
       }
     },
 
@@ -1128,8 +1314,14 @@
       var title = document.getElementById("atgtDiagModalTitle");
       var body = document.getElementById("atgtDiagModalBody");
       if (title) title.textContent = d.title + " — " + d.specs;
-      if (body) body.innerHTML = '<div style="width:100%;max-width:1080px;">' + d.svg + '</div>';
+      if (body) {
+        body.innerHTML = '<div style="width:100%;max-width:1080px;">' +
+          '<div id="atgtSimStatusModal" style="color:#FBC02D;font-weight:800;font-size:15px;margin-bottom:8px;text-align:center;"></div>' +
+          d.svg +
+        '</div>';
+      }
       if (dlg) dlg.showModal();
+      startSimulation(false);
     },
 
     zoomDiagram: function (delta) {
