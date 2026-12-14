@@ -9,39 +9,39 @@
   <link rel="stylesheet" href="./css/web_ux.css" />
   <style>
     :root {
-      --bg: #090E0C; --surface-1: #111916; --surface-2: #17231E;
-      --glass: rgba(9, 14, 12, 0.86); --text: #F2F7F4; --muted: #8FA398;
+      --bg: #090E0C; --surface-1: #111916; --surface-2: #17231E; --surface-3: #1E2E27;
+      --glass: rgba(9, 14, 12, 0.88); --text: #F2F7F4; --muted: #8FA398;
       --primary: #10B981; --primary-glow: rgba(16, 185, 129, 0.16);
-      --gold: #FBC02D; --red: #EF4444;
-      --border: rgba(255, 255, 255, 0.08); --border-hi: rgba(255, 255, 255, 0.14);
-      --border-active: rgba(16, 185, 129, 0.50);
+      --gold: #FBC02D; --red: #EF4444; --blue: #38BDF8;
+      --border: rgba(255, 255, 255, 0.09); --border-hi: rgba(255, 255, 255, 0.16);
+      --border-active: rgba(16, 185, 129, 0.52);
       --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     html[data-theme="light"] {
-      --bg: #F4F6F5; --surface-1: #FFFFFF; --surface-2: #EBF0ED;
-      --glass: rgba(244, 246, 245, 0.90); --text: #0F1714; --muted: #4C6055;
+      --bg: #F3F6F4; --surface-1: #FFFFFF; --surface-2: #EBF1ED; --surface-3: #DFE8E2;
+      --glass: rgba(243, 246, 244, 0.92); --text: #0F1714; --muted: #4C6055;
       --primary: #059669; --primary-glow: rgba(5, 150, 105, 0.12);
-      --gold: #B45309; --red: #DC2626;
-      --border: rgba(15, 23, 20, 0.10); --border-hi: rgba(15, 23, 20, 0.16);
+      --gold: #B45309; --red: #DC2626; --blue: #0284C7;
+      --border: rgba(15, 23, 20, 0.10); --border-hi: rgba(15, 23, 20, 0.18);
       --border-active: #059669;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: var(--font-sans); background: var(--bg); color: var(--text);
-      line-height: 1.45; min-height: 100vh; padding-bottom: 84px;
+      line-height: 1.48; min-height: 100vh; padding-bottom: 88px;
     }
     header {
-      position: sticky; top: 0; z-index: 30; height: 56px;
+      position: sticky; top: 0; z-index: 30; height: 58px;
       background: var(--glass); border-bottom: 1px solid var(--border);
     }
     .header-inner {
       max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .brand-row { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .logo-img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--gold); flex-shrink: 0; background: #0E3B14; }
-    .brand { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--gold); flex-shrink: 0; background: #0E3B14; }
+    .brand { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sub-brand { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .theme-btn {
@@ -50,51 +50,72 @@
     }
     .btn-back {
       background: var(--primary-glow); color: var(--primary); border: 1px solid var(--border-active);
-      border-radius: 10px; height: 36px; padding: 0 10px; font-weight: 700; font-size: 12.5px;
+      border-radius: 10px; height: 36px; padding: 0 11px; font-weight: 700; font-size: 12.5px;
       text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap;
     }
 
-    .container { max-width: 1200px; margin: 12px auto 0; padding: 0 14px; }
-    .atgt-tabs {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    .container { max-width: 1200px; margin: 14px auto 0; padding: 0 14px; }
+
+    /* KPI Strip tổng quan đầu trang */
+    .atgt-kpi-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .atgt-kpi {
       background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
-      padding: 5px; margin-bottom: 14px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .atgt-kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .atgt-kpi-val { font-size: 19px; font-weight: 900; font-family: var(--font-mono); color: var(--primary); }
+
+    /* Thanh 4 Tab lớn có Icon */
+    .atgt-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
+      background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px;
+      padding: 6px; margin-bottom: 14px;
     }
     .atgt-tab-btn {
-      border: none; background: transparent; color: var(--muted); font-weight: 700;
-      font-size: 12.5px; padding: 10px 6px; border-radius: 10px; cursor: pointer; line-height: 1.25;
+      border: 1px solid transparent; background: transparent; color: var(--muted); font-weight: 700;
+      font-size: 12.5px; padding: 10px 8px; border-radius: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.25;
     }
     .atgt-tab-btn.active {
       background: var(--primary); color: #052014; font-weight: 800;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
     }
-    .atgt-tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .atgt-tab-pane { display: none; flex-direction: column; gap: 14px; }
     .atgt-tab-pane.active { display: flex; }
 
     .atgt-card {
       background: var(--surface-1); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px 15px;
+      border-radius: 18px; padding: 16px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
     }
     .atgt-card-head {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .atgt-card-title { font-size: 15px; font-weight: 800; color: var(--text); }
-    .atgt-card-sub { font-size: 12.5px; color: var(--muted); }
+    .atgt-card-title { font-size: 15.5px; font-weight: 800; color: var(--text); }
+    .atgt-card-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
     .atgt-btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .atgt-btn {
-      border-radius: 10px; min-height: 40px; padding: 0 13px; font-size: 13px; font-weight: 700;
+      border-radius: 11px; min-height: 42px; padding: 0 14px; font-size: 13px; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       text-decoration: none; border: 1px solid transparent;
     }
+    .atgt-btn-sm { min-height: 34px; padding: 0 10px; font-size: 12px; border-radius: 9px; }
     .atgt-btn-primary { background: var(--primary); color: #052014; }
     .atgt-btn-outline { background: var(--surface-2); color: var(--text); border-color: var(--border-hi); }
     .atgt-btn-ghost { background: transparent; color: var(--primary); border-color: var(--border-active); }
     .atgt-btn-danger { background: rgba(239, 68, 68, 0.16); color: var(--red); border-color: rgba(239, 68, 68, 0.45); }
 
-    .atgt-mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+    /* Mode cards Tab 1 */
+    .atgt-mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
     .atgt-mode-btn {
-      text-align: left; background: linear-gradient(145deg, rgba(16, 185, 129, 0.15), var(--surface-2));
-      border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 14px; padding: 14px;
-      color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+      text-align: left; background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), var(--surface-2));
+      border: 1px solid rgba(16, 185, 129, 0.38); border-radius: 15px; padding: 14px;
+      color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+    }
+    .atgt-mode-btn.study {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.15), var(--surface-2));
+      border-color: rgba(56, 189, 248, 0.42);
     }
     .atgt-mode-btn.oto {
       background: linear-gradient(145deg, rgba(251, 192, 45, 0.14), var(--surface-2));
@@ -103,10 +124,26 @@
     .atgt-mode-btn strong { font-size: 15px; }
     .atgt-mode-btn span { font-size: 12px; color: var(--muted); }
     .atgt-mode-badge {
-      align-self: flex-start; font-size: 10.5px; font-weight: 800; padding: 2px 8px;
-      border-radius: 999px; background: rgba(16, 185, 129, 0.2); color: var(--primary) !important;
+      align-self: flex-start; font-size: 10.5px; font-weight: 800; padding: 2px 9px;
+      border-radius: 999px; background: rgba(16, 185, 129, 0.22); color: var(--primary) !important;
     }
+    .atgt-mode-badge.blue { background: rgba(56, 189, 248, 0.22); color: var(--blue) !important; }
     .atgt-mode-badge.gold { background: rgba(251, 192, 45, 0.22); color: var(--gold) !important; }
+
+    /* Question Palette (1..40) */
+    .atgt-q-nav {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+      padding: 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .atgt-q-dot {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border-hi);
+      background: var(--surface-1); color: var(--text); font-family: var(--font-mono);
+      font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .atgt-q-dot.answered { background: var(--primary-glow); border-color: var(--primary); color: var(--primary); }
+    .atgt-q-dot.current { background: var(--primary); color: #052014; border-color: var(--primary); }
+    .atgt-q-dot.ok { background: rgba(16, 185, 129, 0.25); border-color: var(--primary); color: var(--primary); }
+    .atgt-q-dot.bad { background: rgba(239, 68, 68, 0.22); border-color: var(--red); color: var(--red); }
 
     .atgt-guide {
       margin-top: 10px; background: var(--surface-2); border: 1px dashed var(--border-hi);
@@ -128,106 +165,96 @@
     }
     .atgt-timer-pill.danger { background: rgba(239, 68, 68, 0.18); color: var(--red); border-color: var(--red); }
 
-    .atgt-result-banner {
-      padding: 14px; border-radius: 12px; margin-bottom: 12px; border: 1px solid;
-    }
+    .atgt-result-banner { padding: 14px; border-radius: 12px; margin-bottom: 12px; border: 1px solid; }
     .atgt-result-banner.pass { background: rgba(16, 185, 129, 0.15); border-color: var(--primary); color: var(--primary); }
     .atgt-result-banner.fail { background: rgba(239, 68, 68, 0.15); border-color: var(--red); color: var(--red); }
 
-    .atgt-q-list { display: flex; flex-direction: column; gap: 12px; }
-    .atgt-q-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
-    .atgt-q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .atgt-q-num { font-weight: 800; color: var(--primary); font-size: 13px; }
-    .atgt-q-topic { font-size: 11.5px; color: var(--muted); }
-    .atgt-q-sign { display: flex; justify-content: center; margin: 6px 0 10px; }
-    .q-sign-svg { width: 76px; height: 76px; }
-    .atgt-q-text { font-weight: 700; font-size: 14px; margin-bottom: 10px; }
-    .atgt-opt-list { display: flex; flex-direction: column; gap: 7px; }
+    .atgt-q-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .atgt-q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .atgt-q-num { font-weight: 800; color: var(--primary); font-size: 13.5px; }
+    .atgt-q-topic { font-size: 11.5px; color: var(--muted); background: var(--surface-1); padding: 2px 8px; border-radius: 999px; }
+    .atgt-q-sign { display: flex; justify-content: center; margin: 8px 0 12px; }
+    .q-sign-svg { width: 82px; height: 82px; }
+    .atgt-q-text { font-weight: 700; font-size: 15px; margin-bottom: 12px; line-height: 1.45; }
+    .atgt-opt-list { display: flex; flex-direction: column; gap: 8px; }
     .atgt-opt {
       display: flex; align-items: flex-start; gap: 10px; text-align: left;
       background: var(--surface-1); color: var(--text); border: 1px solid var(--border-hi);
-      border-radius: 10px; padding: 10px 12px; font-size: 13.5px; cursor: pointer;
+      border-radius: 12px; padding: 11px 13px; font-size: 13.5px; cursor: pointer;
     }
     .atgt-opt.selected { border-color: var(--primary); background: var(--primary-glow); }
     .atgt-opt.correct { border-color: var(--primary); background: rgba(16, 185, 129, 0.22); }
     .atgt-opt.wrong { border-color: var(--red); background: rgba(239, 68, 68, 0.18); }
     .atgt-opt-key { font-family: var(--font-mono); font-weight: 800; color: var(--gold); flex-shrink: 0; }
-    .atgt-q-exp { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-hi); font-size: 12.5px; color: var(--muted); }
+    .atgt-q-exp { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-1); border-left: 3px solid var(--primary); font-size: 13px; }
 
-    .atgt-code {
-      font-family: var(--font-mono); background: var(--surface-2); padding: 2px 6px;
-      border-radius: 6px; color: var(--gold); font-size: 12.5px;
-    }
-    .atgt-gen-box {
-      margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2);
-      border: 1px solid var(--border);
-    }
-    .atgt-gen-result {
-      margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center;
-      justify-content: space-between; gap: 8px; font-size: 13px;
-    }
+    .atgt-code { font-family: var(--font-mono); background: var(--surface-2); padding: 2px 7px; border-radius: 6px; color: var(--gold); font-size: 12.5px; }
+    .atgt-gen-box { margin-top: 12px; padding: 13px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+    .atgt-gen-result { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
     .atgt-mono { font-family: var(--font-mono); color: var(--primary); }
     .atgt-input {
-      width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 10px;
+      width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 11px;
       border: 1px solid var(--border-hi); background: var(--bg); color: var(--text);
       font-size: 13.5px; outline: none;
     }
     .atgt-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
     .atgt-form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 
+    /* Tab 2 Desktop 2-column layout */
+    .atgt-tab2-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; align-items: start; }
     .atgt-chip-row { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 10px 0 6px; }
     .atgt-chip {
-      white-space: nowrap; flex-shrink: 0; border-radius: 999px; padding: 7px 13px;
+      white-space: nowrap; flex-shrink: 0; border-radius: 999px; padding: 8px 14px;
       font-size: 12.5px; font-weight: 700; border: 1px solid var(--border-hi);
       background: var(--surface-2); color: var(--text); cursor: pointer;
     }
     .atgt-chip.active { background: var(--primary); color: #052014; border-color: var(--primary); }
-    .atgt-diagram-meta { margin: 8px 0; }
-    .atgt-zoom-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 6px; }
+    .atgt-diagram-meta { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+    .atgt-zoom-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
     .atgt-diagram-wrap {
       width: 100%; overflow: auto; border-radius: 14px; border: 1px solid var(--border-hi);
-      background: #102016; max-height: 440px;
+      background: #102016; max-height: 460px;
     }
-    .atgt-diagram-inner { width: 100%; min-width: 320px; }
+    .atgt-diagram-inner { width: 100%; min-width: 310px; }
     .sahinh-svg { width: 100%; height: auto; display: block; }
 
     .atgt-stopwatch-box {
-      margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2);
+      margin-top: 12px; padding: 13px; border-radius: 14px; background: var(--surface-2);
       border: 1px solid var(--border); display: flex; flex-wrap: wrap;
       align-items: center; justify-content: space-between; gap: 10px;
     }
-    .atgt-stopwatch { font-family: var(--font-mono); font-size: 28px; font-weight: 900; color: var(--primary); }
+    .atgt-stopwatch { font-family: var(--font-mono); font-size: 32px; font-weight: 900; color: var(--primary); letter-spacing: 1px; }
     .atgt-stopwatch.danger { color: var(--red); }
     .atgt-check-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .atgt-check {
-      display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px;
-      background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; font-weight: 600; cursor: pointer;
     }
     .atgt-check input { width: 18px; height: 18px; accent-color: var(--primary); }
 
-    .atgt-table-wrap { width: 100%; overflow-x: auto; margin-top: 8px; }
+    /* Tab 3 Mobile Soldier Cards + Table */
+    .atgt-soldier-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+    .atgt-sol-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 13px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .atgt-sol-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .atgt-sol-name { font-size: 14.5px; font-weight: 800; }
+    .atgt-sol-meta { font-size: 12px; color: var(--muted); }
+    .atgt-sol-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+    .atgt-table-wrap { width: 100%; overflow-x: auto; margin-top: 10px; }
     .atgt-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .atgt-table th, .atgt-table td {
-      border: 1px solid var(--border-hi); padding: 8px 9px; text-align: left; vertical-align: middle;
-    }
+    .atgt-table th, .atgt-table td { border: 1px solid var(--border-hi); padding: 8px 9px; text-align: left; vertical-align: middle; }
     .atgt-table th { background: var(--surface-2); font-weight: 800; white-space: nowrap; }
-    .atgt-sub-cell { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .atgt-group-row td { background: var(--primary-glow); color: var(--primary); }
-    .atgt-badge {
-      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap;
-    }
-    .atgt-badge.ok { background: rgba(16, 185, 129, 0.2); color: var(--primary); }
+    .atgt-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .atgt-badge.ok { background: rgba(16, 185, 129, 0.22); color: var(--primary); }
     .atgt-badge.warn { background: rgba(239, 68, 68, 0.18); color: var(--red); }
 
     .atgt-doc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-    .atgt-doc-card {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
-      padding: 13px; display: flex; flex-direction: column; gap: 6px;
-    }
-    .atgt-doc-tag {
-      align-self: flex-start; font-size: 11px; font-weight: 800; padding: 2px 9px;
-      border-radius: 999px; background: var(--primary-glow); color: var(--primary);
-    }
+    .atgt-doc-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .atgt-doc-tag { align-self: flex-start; font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--primary-glow); color: var(--primary); }
     .atgt-doc-title { font-size: 14.5px; font-weight: 800; }
     .atgt-doc-body { font-size: 13px; color: var(--muted); line-height: 1.5; }
 
@@ -239,27 +266,36 @@
     dialog.atgt-dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); }
     dialog.atgt-presenter {
       width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0;
-      border: none; border-radius: 0; background: #070C0A; color: #F4F9F6; padding: 22px; overflow-y: auto;
+      border: none; border-radius: 0; background: #070C0A; color: #F4F9F6; padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
     }
     .atgt-pres-slide {
-      max-width: 960px; margin: 0 auto 24px; padding: 24px; border-radius: 18px;
-      background: #101A15; border: 1px solid rgba(16, 185, 129, 0.35);
+      max-width: 960px; width: 100%; margin: auto; padding: 28px; border-radius: 22px;
+      background: #101A15; border: 1px solid rgba(16, 185, 129, 0.42);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     }
-    .atgt-pres-slide h2 { font-size: 26px; margin: 10px 0; color: #FBC02D; }
-    .atgt-pres-slide p { font-size: 20px; line-height: 1.6; }
+    .atgt-pres-slide h2 { font-size: 28px; margin: 12px 0; color: #FBC02D; line-height: 1.3; }
+    .atgt-pres-slide p { font-size: 21px; line-height: 1.65; }
 
     .atgt-toast {
-      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(16px);
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(16px);
       background: #10B981; color: #052014; font-weight: 800; font-size: 13px;
-      padding: 10px 16px; border-radius: 999px; z-index: 90; opacity: 0; pointer-events: none;
+      padding: 10px 18px; border-radius: 999px; z-index: 90; opacity: 0; pointer-events: none;
       transition: opacity 180ms ease, transform 180ms ease; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
     .atgt-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .bottom-nav { display: none; }
+    @media (max-width: 900px) {
+      .atgt-tab2-grid { grid-template-columns: 1fr; }
+      .atgt-mode-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 767px) {
+      .atgt-kpi-strip { grid-template-columns: repeat(2, 1fr); }
       .atgt-tabs { grid-template-columns: repeat(2, 1fr); }
-      .atgt-mode-grid, .atgt-form-grid, .atgt-check-grid, .atgt-doc-grid { grid-template-columns: 1fr; }
+      .atgt-form-grid, .atgt-check-grid, .atgt-doc-grid, .atgt-soldier-cards { grid-template-columns: 1fr; }
+      .atgt-pres-slide h2 { font-size: 22px; }
+      .atgt-pres-slide p { font-size: 17px; }
       .bottom-nav {
         position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
         display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
@@ -278,10 +314,10 @@
     @page { size: A4 landscape; margin: 10mm; }
     @media print {
       body { background: #FFFFFF !important; color: #000000 !important; padding: 0 !important; }
-      header, .atgt-tabs, .no-print, .bottom-nav, .atgt-toast { display: none !important; }
+      header, .atgt-kpi-strip, .atgt-tabs, .no-print, .bottom-nav, .atgt-toast { display: none !important; }
       #tab3 { display: block !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
-      .atgt-card { border: none !important; padding: 0 !important; background: #FFFFFF !important; }
+      .atgt-card { border: none !important; padding: 0 !important; background: #FFFFFF !important; box-shadow: none !important; }
       .print-only { display: block !important; color: #000000 !important; }
       .print-header-grid { display: flex; justify-content: space-between; font-size: 12px; }
       .atgt-pl5-table th, .atgt-pl5-table td {
@@ -289,9 +325,7 @@
         font-size: 11px !important; padding: 5px !important;
       }
       .atgt-group-row td { background: #EFEFEF !important; font-weight: 800; }
-      .print-footer {
-        display: flex !important; justify-content: space-between; margin-top: 14px; font-size: 12px;
-      }
+      .print-footer { display: flex !important; justify-content: space-between; margin-top: 14px; font-size: 12px; }
     }
   </style>
 </head>
@@ -302,7 +336,7 @@
         <img id="atgtLogo" class="logo-img" src="./assets/bdbp_logo.png" alt="Logo BĐBP" />
         <div style="min-width:0;">
           <div class="brand">HUẤN LUYỆN &amp; KIỂM TRA ATGT</div>
-          <div class="sub-brand">Phương tiện cá nhân • 100% Offline-first</div>
+          <div class="sub-brand">Phương tiện cá nhân • Đồn BP Cồn Cỏ</div>
         </div>
       </div>
       <div class="header-actions">
@@ -313,11 +347,13 @@
   </header>
 
   <div class="container">
+    <div id="atgtKpiStrip" class="atgt-kpi-strip"></div>
+
     <div class="atgt-tabs" role="tablist">
-      <button type="button" class="atgt-tab-btn active" data-tab="tab1" onclick="AtgtApp.switchTab('tab1')">1. Ôn &amp; Thi Lý thuyết</button>
-      <button type="button" class="atgt-tab-btn" data-tab="tab2" onclick="AtgtApp.switchTab('tab2')">2. Sa hình &amp; Chấm sân</button>
-      <button type="button" class="atgt-tab-btn" data-tab="tab3" onclick="AtgtApp.switchTab('tab3')">3. Sổ Quản lý (PL V)</button>
-      <button type="button" class="atgt-tab-btn" data-tab="tab4" onclick="AtgtApp.switchTab('tab4')">4. Văn bản &amp; Chiếu</button>
+      <button type="button" class="atgt-tab-btn active" data-tab="tab1" onclick="AtgtApp.switchTab('tab1')">📘 1. Ôn &amp; Thi thử</button>
+      <button type="button" class="atgt-tab-btn" data-tab="tab2" onclick="AtgtApp.switchTab('tab2')">🏍️ 2. Sa hình &amp; Chấm</button>
+      <button type="button" class="atgt-tab-btn" data-tab="tab3" onclick="AtgtApp.switchTab('tab3')">📋 3. Sổ &amp; Phụ lục V</button>
+      <button type="button" class="atgt-tab-btn" data-tab="tab4" onclick="AtgtApp.switchTab('tab4')">📽️ 4. Văn bản &amp; Chiếu</button>
     </div>
 
     <div id="tab1" class="atgt-tab-pane active"><div id="atgtTab1"></div></div>
@@ -370,11 +406,16 @@
   </dialog>
 
   <dialog id="atgtPresenterDialog" class="atgt-presenter">
-    <div style="max-width:960px;margin:0 auto 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-      <strong style="font-size:20px;color:#10B981;">TRÌNH CHIẾU HỘI TRƯỜNG — AN TOÀN GIAO THÔNG BĐBP</strong>
-      <button type="button" class="atgt-btn atgt-btn-danger" onclick="AtgtApp.closePresenter()">✕ Đóng trình chiếu</button>
+    <div style="max-width:960px;width:100%;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <strong style="font-size:17px;color:#10B981;">TRÌNH CHIẾU HỘI TRƯỜNG — ATGT BĐBP</strong>
+      <button type="button" class="atgt-btn atgt-btn-danger atgt-btn-sm" onclick="AtgtApp.closePresenter()">✕ Đóng</button>
     </div>
-    <div id="atgtPresenterContent"></div>
+    <div id="atgtPresenterContent" style="flex:1;display:flex;align-items:center;width:100%;"></div>
+    <div style="max-width:960px;width:100%;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <button type="button" class="atgt-btn atgt-btn-outline" onclick="AtgtApp.stepPresenter(-1)">◀ Trang trước</button>
+      <span id="atgtPresCounter" class="atgt-mono" style="font-size:15px;font-weight:800;">1 / 6</span>
+      <button type="button" class="atgt-btn atgt-btn-primary" onclick="AtgtApp.stepPresenter(1)">Trang tiếp ▶</button>
+    </div>
   </dialog>
 
   <div id="atgtToast" class="atgt-toast" role="status" aria-live="polite"></div>
@@ -404,7 +445,6 @@
 
   <script>
     (function () {
-      // Tự điều chỉnh link khi chạy trên máy chủ LAN nội bộ (/atgt hoặc /__atgt)
       var isLan = location.pathname === "/atgt" || location.pathname === "/__atgt";
       if (isLan) {
         document.getElementById("atgtLogo").src = "/__logo.png";
