@@ -1,0 +1,143 @@
+/* Shared Modern Web UX layer: Cross-document View Transitions, smooth touch physics & tactile polish */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: 180ms cubic-bezier(0.4, 0, 1, 1) both bdbp-vt-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 240ms cubic-bezier(0.22, 1, 0.36, 1) both bdbp-vt-in;
+  }
+
+  @keyframes bdbp-vt-out {
+    to {
+      opacity: 0;
+      transform: translateY(4px) scale(0.992);
+    }
+  }
+
+  @keyframes bdbp-vt-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+  touch-action: manipulation;
+}
+
+body,
+#listView,
+main,
+.container {
+  -webkit-overflow-scrolling: touch;
+}
+
+header {
+  view-transition-name: bdbp-header;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+}
+
+.bottom-nav {
+  view-transition-name: bdbp-bottom-nav;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.24);
+}
+
+.bnav-item {
+  position: relative;
+  transition: color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+}
+
+.bnav-item.active {
+  background: rgba(16, 185, 129, 0.14);
+  border-radius: 12px;
+}
+
+.bnav-item.active svg {
+  transform: translateY(-1px) scale(1.06);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bnav-item:active {
+  transform: scale(0.93);
+}
+
+/* Tactile press & hover feedback */
+.bento-card,
+.item,
+.wcard,
+.scn-card,
+.chip,
+.theme-btn,
+.btn-back,
+button {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+  touch-action: manipulation;
+}
+
+.bento-card:active,
+.item:active,
+.wcard:active,
+.scn-card:active,
+.chip:active,
+.theme-btn:active,
+.btn-back:active,
+button:active {
+  transform: scale(0.972);
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #10B981;
+  outline-offset: 2px;
+}
+
+/* Smooth entrance for cards & main content */
+@media (prefers-reduced-motion: no-preference) {
+  .container,
+  #listView {
+    animation: bdbp-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes bdbp-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Horizontal chip scrollers snap cleanly on mobile */
+.cat-chips,
+.controls-row {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.cat-chips::-webkit-scrollbar,
+.controls-row::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-chips > *,
+.controls-row > * {
+  scroll-snap-align: start;
+}

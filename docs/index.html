@@ -72,7 +72,7 @@
       background: var(--surface-1); border: 1px solid var(--border-hi); border-radius: 999px;
       padding: 3px 9px; white-space: nowrap; flex-shrink: 0; letter-spacing: 0; text-transform: none;
     }
-    .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .bento-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
     .bento-card {
       position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
       gap: 10px; min-height: 114px; background: var(--surface-1); border: 1px solid var(--border);
@@ -82,6 +82,7 @@
     .bento-3d { background: linear-gradient(145deg, rgba(16, 185, 129, 0.13) 0%, var(--surface-1) 62%); border-color: rgba(16, 185, 129, 0.25); }
     .bento-saban { background: linear-gradient(145deg, rgba(251, 192, 45, 0.11) 0%, var(--surface-1) 62%); border-color: rgba(251, 192, 45, 0.25); }
     .bento-chambia { background: linear-gradient(145deg, rgba(239, 68, 68, 0.12) 0%, var(--surface-1) 62%); border-color: rgba(239, 68, 68, 0.25); }
+    .bento-atgt { background: linear-gradient(145deg, rgba(56, 189, 248, 0.14) 0%, var(--surface-1) 62%); border-color: rgba(56, 189, 248, 0.30); }
     .bento-card:active { transform: scale(0.97); }
     .bento-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .bento-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -116,7 +117,7 @@
       body { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
       .section-label { font-size: 10px; letter-spacing: 0.3px; }
       .vn-clock { font-size: 10px; padding: 2px 7px; }
-      .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+      .bento-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
       .bento-card {
         min-height: 0; padding: 11px 7px 10px; border-radius: 14px;
         align-items: center; text-align: center; justify-content: flex-start; gap: 6px;
@@ -128,9 +129,9 @@
       .bento-desc, .bento-cta { display: none; }
       .bottom-nav {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-        display: grid; grid-template-columns: repeat(4, 1fr);
+        display: grid; grid-template-columns: repeat(5, 1fr);
         background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-        border-top: 1px solid var(--border-hi); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border-hi); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
       }
       .bnav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--muted); font-size: 10.5px; font-weight: 700; padding: 5px 4px; }
       .bnav-item.active { color: var(--primary); }
@@ -198,6 +199,20 @@
         </div>
         <div class="bento-cta" style="color:#F87171;">Truy cập →</div>
       </a>
+
+      <a class="bento-card bento-atgt" href="./atgt.html">
+        <div class="bento-top">
+          <div class="bento-icon" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38BDF8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <span class="bento-tag" style="background:rgba(56,189,248,0.18);color:#38BDF8;">ATGT</span>
+        </div>
+        <div>
+          <div class="bento-title">Huấn luyện ATGT</div>
+          <div class="bento-desc">Thi thử 600 câu, Sa hình SVG &amp; Sổ Phụ lục V</div>
+        </div>
+        <div class="bento-cta" style="color:#38BDF8;">Truy cập →</div>
+      </a>
     </div>
 
     <div id="kho-hoc-lieu" class="section-label">
@@ -217,6 +232,7 @@
     <a class="bnav-item" href="./3d.html"><span>Vũ khí 3D</span></a>
     <a class="bnav-item" href="./saban.html"><span>Sa bàn</span></a>
     <a class="bnav-item" href="./chambia.html"><span>Chấm bia</span></a>
+    <a class="bnav-item" href="./atgt.html"><span>ATGT</span></a>
   </nav>
 
   <script src="./js/supabase_client.js"></script>

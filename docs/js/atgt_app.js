@@ -1,0 +1,1179 @@
+(function () {
+  "use strict";
+
+  var LS_SOLDIERS = "bdbp_atgt_soldiers_v1";
+  var LS_RECORDS = "bdbp_atgt_records_v1";
+  var LS_CUSTOM_Q = "bdbp_atgt_questions_custom_v1";
+
+  var DEFAULT_SOLDIERS = [
+    {
+      id: "s_1",
+      fullName: "Trần Thanh Tuấn",
+      rankUnit: "Đại úy / Đội Vũ trang / Đồn BP Cồn Cỏ",
+      vehicleType: "Xe mô tô",
+      licenseNo: "450182004512",
+      username: "tuantt.ttkd",
+      password: "12345"
+    },
+    {
+      id: "s_2",
+      fullName: "Nguyễn Văn Hùng",
+      rankUnit: "Thiếu tá / Ban Chỉ huy / Đồn BP Cồn Cỏ",
+      vehicleType: "Xe ô tô",
+      licenseNo: "450151009821",
+      username: "hungnv.ttkd",
+      password: "12345"
+    },
+    {
+      id: "s_3",
+      fullName: "Lê Minh Đức",
+      rankUnit: "Trung úy / Đội Trinh sát / Đồn BP Cồn Cỏ",
+      vehicleType: "Xe mô tô",
+      licenseNo: "450203001189",
+      username: "duclm.ttkd",
+      password: "12345"
+    },
+    {
+      id: "s_4",
+      fullName: "Phạm Quốc Bảo",
+      rankUnit: "Thượng úy / Đội Vận động quần chúng / Đồn BP Cồn Cỏ",
+      vehicleType: "Xe ô tô",
+      licenseNo: "450174006632",
+      username: "baopq.ttkd",
+      password: "12345"
+    }
+  ];
+
+  function buildDefaultRecords() {
+    var now = new Date();
+    var m = now.getMonth() + 1;
+    var y = now.getFullYear();
+    var dd = function (day) {
+      return String(day).padStart(2, "0") + "/" + String(m).padStart(2, "0") + "/" + y;
+    };
+    return [
+      {
+        id: "rec_1",
+        soldierId: "s_2",
+        vehicleType: "Xe ô tô",
+        month: m,
+        year: y,
+        testDate: dd(5),
+        method: "Kiểm tra thực hành + Lý thuyết",
+        theoryScore: "38/40",
+        practiceResult: "Đạt",
+        note: "Ghép xe hàng ngang, chữ chi đúng quy trình"
+      },
+      {
+        id: "rec_2",
+        soldierId: "s_1",
+        vehicleType: "Xe mô tô",
+        month: m,
+        year: y,
+        testDate: dd(6),
+        method: "Kiểm tra hình số 8 + Lý thuyết",
+        theoryScore: "24/25",
+        practiceResult: "Đạt",
+        note: "Không chạm vạch, giữ thăng bằng tốt"
+      },
+      {
+        id: "rec_3",
+        soldierId: "s_1",
+        vehicleType: "Xe mô tô",
+        month: Math.max(1, m - 1),
+        year: y,
+        testDate: "15/" + String(Math.max(1, m - 1)).padStart(2, "0") + "/" + y,
+        method: "Kiểm tra định kỳ quý",
+        theoryScore: "23/25",
+        practiceResult: "Đạt",
+        note: "Đạt chỉ tiêu năm"
+      }
+    ];
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function stripVietnamese(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D");
+  }
+
+  /**
+   * Tạo tên đăng nhập chuẩn `{tên}{chữ cái đầu họ và tên đệm}.ttkd`
+   * VD: "Trần Thanh Tuấn" -> "tuantt.ttkd"
+   */
+  function generateTtkdUsername(fullName) {
+    var clean = stripVietnamese(fullName)
+      .toLowerCase()
+      .replace(/[^a-z\s]/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (!clean) return "";
+    var parts = clean.split(" ");
+    if (parts.length === 1) return parts[0] + ".ttkd";
+    var firstName = parts[parts.length - 1];
+    var initials = parts.slice(0, parts.length - 1).map(function (p) { return p.charAt(0); }).join("");
+    return firstName + initials + ".ttkd";
+  }
+
+  function copyText(text, toastMsg) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(toastMsg || ("Đã sao chép: " + text));
+      }).catch(function () {
+        fallbackCopy(text, toastMsg);
+      });
+    } else {
+      fallbackCopy(text, toastMsg);
+    }
+  }
+
+  function fallbackCopy(text, toastMsg) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (_e) {}
+    ta.remove();
+    showToast(toastMsg || ("Đã sao chép: " + text));
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById("atgtToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(window._atgtToastTimer);
+    window._atgtToastTimer = setTimeout(function () { el.classList.remove("show"); }, 2400);
+  }
+
+  function loadJsonLS(key, fallbackFn) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_e) {}
+    var def = fallbackFn();
+    try { localStorage.setItem(key, JSON.stringify(def)); } catch (_e2) {}
+    return def;
+  }
+
+  function saveJsonLS(key, arr) {
+    try { localStorage.setItem(key, JSON.stringify(arr)); } catch (_e) {}
+  }
+
+  // ==================== STATE ====================
+  var state = {
+    activeTab: "tab1",
+    questions: [],
+    soldiers: loadJsonLS(LS_SOLDIERS, function () { return DEFAULT_SOLDIERS.slice(); }),
+    records: loadJsonLS(LS_RECORDS, buildDefaultRecords),
+    exam: null, // { mode: 'moto'|'oto', items: [], answers: {}, submitted: false, remainingSec: 900, timerId: null, passMin: 21 }
+    activeDiagram: "a1_8",
+    diagramZoom: 1,
+    practiceTimer: { sec: 300, running: false, timerId: null },
+    filterMonth: new Date().getMonth() + 1,
+    filterYear: new Date().getFullYear(),
+    editingSoldierId: null
+  };
+
+  // ==================== SVG BIỂN BÁO ====================
+  function renderSignSvg(signType) {
+    if (!signType) return "";
+    if (signType === "P.102") {
+      return '<svg class="q-sign-svg" viewBox="0 0 100 100" aria-label="Biển P.102">' +
+        '<circle cx="50" cy="50" r="44" fill="#D32F2F" stroke="#FFFFFF" stroke-width="3"/>' +
+        '<rect x="18" y="42" width="64" height="16" rx="3" fill="#FFFFFF"/>' +
+        '</svg>';
+    }
+    if (signType === "P.130") {
+      return '<svg class="q-sign-svg" viewBox="0 0 100 100" aria-label="Biển P.130">' +
+        '<circle cx="50" cy="50" r="44" fill="#1565C0" stroke="#D32F2F" stroke-width="10"/>' +
+        '<line x1="22" y1="22" x2="78" y2="78" stroke="#D32F2F" stroke-width="9"/>' +
+        '<line x1="78" y1="22" x2="22" y2="78" stroke="#D32F2F" stroke-width="9"/>' +
+        '</svg>';
+    }
+    if (signType === "W.208") {
+      return '<svg class="q-sign-svg" viewBox="0 0 100 100" aria-label="Biển W.208">' +
+        '<polygon points="50,88 10,16 90,16" fill="#FBC02D" stroke="#D32F2F" stroke-width="9" stroke-linejoin="round"/>' +
+        '</svg>';
+    }
+    if (signType === "P.127") {
+      return '<svg class="q-sign-svg" viewBox="0 0 100 100" aria-label="Biển P.127">' +
+        '<circle cx="50" cy="50" r="44" fill="#FFFFFF" stroke="#D32F2F" stroke-width="10"/>' +
+        '<text x="50" y="61" text-anchor="middle" font-size="34" font-weight="900" fill="#111111" font-family="sans-serif">50</text>' +
+        '</svg>';
+    }
+    if (signType === "R.301d") {
+      return '<svg class="q-sign-svg" viewBox="0 0 100 100" aria-label="Biển R.301d">' +
+        '<circle cx="50" cy="50" r="44" fill="#1565C0" stroke="#FFFFFF" stroke-width="3"/>' +
+        '<path d="M26 52 H60 L48 38 L56 31 L78 55 L56 79 L48 72 L60 58 H26 Z" fill="#FFFFFF"/>' +
+        '</svg>';
+    }
+    return "";
+  }
+
+  // ==================== SVG SA HÌNH ====================
+  var DIAGRAMS = {
+    a1_8: {
+      title: "Xe mô tô — Hình số 8 hạng A1",
+      specs: "R1 = 3,0 m • Ro = 2,3 m • OO' = 5,7 m • Tâm vòng tròn đến tâm cung uốn = 5,3 m • Lối vào a = 0,7 m • Lối ra b = 0,9 m",
+      notes: "Đi theo chiều mũi tên, hai chân đặt trên gác chân, không chạm vạch giới hạn, không chống chân xuống đất, không tắt máy.",
+      svg: '<svg viewBox="0 0 760 440" class="sahinh-svg" role="img" aria-label="Sơ đồ sa hình số 8 hạng A1">' +
+        '<rect x="10" y="10" width="740" height="420" rx="18" fill="#13221A" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<g stroke="rgba(255,255,255,0.06)" stroke-width="1"><path d="M10 110 H750 M10 220 H750 M10 330 H750 M190 10 V430 M380 10 V430 M570 10 V430"/></g>' +
+        '<!-- Đường ngoài và đường trong hình số 8 -->' +
+        '<circle cx="265" cy="220" r="140" fill="none" stroke="#FBC02D" stroke-width="4"/>' +
+        '<circle cx="265" cy="220" r="102" fill="none" stroke="#10B981" stroke-width="3.5" stroke-dasharray="10 6"/>' +
+        '<circle cx="495" cy="220" r="140" fill="none" stroke="#FBC02D" stroke-width="4"/>' +
+        '<circle cx="495" cy="220" r="102" fill="none" stroke="#10B981" stroke-width="3.5" stroke-dasharray="10 6"/>' +
+        '<!-- Lối vào a = 0,7m và Lối ra b = 0,9m -->' +
+        '<rect x="40" y="180" width="105" height="32" fill="#1C3326" stroke="#10B981" stroke-width="2.5"/>' +
+        '<text x="92" y="201" fill="#F2F7F4" font-size="13" font-weight="700" text-anchor="middle">VÀO (a = 0,7m)</text>' +
+        '<rect x="40" y="232" width="105" height="38" fill="#2B2113" stroke="#FBC02D" stroke-width="2.5"/>' +
+        '<text x="92" y="256" fill="#FBC02D" font-size="13" font-weight="700" text-anchor="middle">RA (b = 0,9m)</text>' +
+        '<!-- Tâm O và O\' -->' +
+        '<circle cx="265" cy="220" r="5" fill="#EF4444"/><text x="255" y="242" fill="#F87171" font-size="14" font-weight="800">O</text>' +
+        '<circle cx="495" cy="220" r="5" fill="#EF4444"/><text x="502" y="242" fill="#F87171" font-size="14" font-weight="800">O\'</text>' +
+        '<!-- Kích thước OO\' = 5,7m -->' +
+        '<line x1="265" y1="220" x2="495" y2="220" stroke="#F87171" stroke-width="2" stroke-dasharray="6 4"/>' +
+        '<rect x="332" y="206" width="96" height="22" rx="6" fill="#0E1713"/><text x="380" y="222" fill="#FCA5A5" font-size="13" font-weight="800" text-anchor="middle">OO\' = 5,7 m</text>' +
+        '<!-- Bán kính R1 và Ro -->' +
+        '<line x1="265" y1="220" x2="265" y2="80" stroke="#FBC02D" stroke-width="2"/>' +
+        '<text x="273" y="102" fill="#FBC02D" font-size="13" font-weight="800">R1 = 3,0 m</text>' +
+        '<line x1="495" y1="220" x2="567" y2="148" stroke="#10B981" stroke-width="2"/>' +
+        '<text x="528" y="142" fill="#34D399" font-size="13" font-weight="800">Ro = 2,3 m</text>' +
+        '<!-- Khoảng cách 5,3m tới cung uốn nối tiếp -->' +
+        '<circle cx="380" cy="48" r="4" fill="#60A5FA"/>' +
+        '<line x1="265" y1="220" x2="380" y2="48" stroke="#60A5FA" stroke-width="1.8" stroke-dasharray="5 4"/>' +
+        '<text x="392" y="54" fill="#93C5FD" font-size="12.5" font-weight="700">Tâm cung uốn: 5,3 m</text>' +
+        '</svg>'
+    },
+    oto_zig: {
+      title: "Xe ô tô — Bài 1: Tuyến hình chữ chi",
+      specs: "Kích thước chuẩn: Rộng 1,5a × Dài 1,5b • Thời gian tối đa: 05 phút",
+      notes: "Yêu cầu: Vào khoang 1 tăng số 2, đến khoang 3 giảm về số 1, dừng cân đối trong nhà xe rồi lùi về vị trí cũ, rẽ trái ra ngoài. Không chạm cọc, không đè vạch.",
+      svg: '<svg viewBox="0 0 760 400" class="sahinh-svg" role="img" aria-label="Tuyến hình chữ chi">' +
+        '<rect x="10" y="10" width="740" height="380" rx="18" fill="#13221A" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<polyline points="70,310 210,310 210,120 430,120 430,290 640,290 640,120" fill="none" stroke="#1C3326" stroke-width="74" stroke-linejoin="miter"/>' +
+        '<polyline points="70,310 210,310 210,120 430,120 430,290 640,290 640,120" fill="none" stroke="#FBC02D" stroke-width="4" stroke-dasharray="12 8"/>' +
+        '<rect x="595" y="75" width="90" height="70" fill="rgba(16,185,129,0.22)" stroke="#10B981" stroke-width="3"/>' +
+        '<text x="640" y="114" fill="#34D399" font-size="13" font-weight="800" text-anchor="middle">NHÀ XE</text>' +
+        '<text x="120" y="352" fill="#FBC02D" font-size="13" font-weight="700">Khoang 1 (Tăng số 2)</text>' +
+        '<text x="320" y="88" fill="#F2F7F4" font-size="13" font-weight="700" text-anchor="middle">Rộng 1,5a • Dài 1,5b</text>' +
+        '<text x="480" y="346" fill="#FCA5A5" font-size="13" font-weight="700">Khoang 3 (Giảm số 1) -> Lùi về -> Rẽ trái ra</text>' +
+        '</svg>'
+    },
+    oto_doc: {
+      title: "Xe ô tô — Bài 2: Ghép xe hàng dọc",
+      specs: "Kích thước chuồng: Rộng 1,5a × Dài 1,5b • Tiến lần 2 đỗ cân đối • Tối đa: 05 phút",
+      notes: "Điều khiển xe tiến qua cửa chuồng, căn gương/vạch chuẩn rồi lùi vào chuồng; được phép tiến lên sửa 1 lần (lần 2 đỗ cân đối trong vạch giới hạn).",
+      svg: '<svg viewBox="0 0 760 400" class="sahinh-svg" role="img" aria-label="Ghép xe hàng dọc">' +
+        '<rect x="10" y="10" width="740" height="380" rx="18" fill="#13221A" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<rect x="60" y="70" width="640" height="90" fill="#1C3326" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<rect x="305" y="160" width="150" height="190" fill="#1A2E23" stroke="#FBC02D" stroke-width="4"/>' +
+        '<rect x="335" y="188" width="90" height="135" rx="10" fill="rgba(16,185,129,0.28)" stroke="#10B981" stroke-width="2.5"/>' +
+        '<text x="380" y="255" fill="#F2F7F4" font-size="14" font-weight="800" text-anchor="middle">XE ĐỖ</text>' +
+        '<text x="380" y="274" fill="#34D399" font-size="12" font-weight="700" text-anchor="middle">Cân đối</text>' +
+        '<path d="M120 115 H480 Q520 115 480 140 L380 205" fill="none" stroke="#60A5FA" stroke-width="3.5" stroke-dasharray="10 6"/>' +
+        '<text x="200" y="105" fill="#93C5FD" font-size="13" font-weight="700">Đường tiến qua cửa chuồng -> Lùi vào</text>' +
+        '<text x="530" y="255" fill="#FBC02D" font-size="13" font-weight="800">Rộng 1,5a</text>' +
+        '<text x="530" y="278" fill="#FBC02D" font-size="13" font-weight="800">Dài 1,5b</text>' +
+        '</svg>'
+    },
+    oto_ngang: {
+      title: "Xe ô tô — Bài 3: Ghép xe hàng ngang",
+      specs: "Chuồng: Rộng 2,9 m × Dài 6,0 m • Khoảng trống: 7,0 m • Tối đa 2 tiến, 2 lùi • Thời gian: 05 phút",
+      notes: "Chỉ được thực hiện tối đa 2 lần tiến và 2 lần lùi để đưa xe vào sát lề đường bên phải trong chuồng.",
+      svg: '<svg viewBox="0 0 760 400" class="sahinh-svg" role="img" aria-label="Ghép xe hàng ngang">' +
+        '<rect x="10" y="10" width="740" height="380" rx="18" fill="#13221A" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<rect x="60" y="80" width="640" height="145" fill="#1C3326" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<rect x="245" y="225" width="270" height="110" fill="#1A2E23" stroke="#FBC02D" stroke-width="4"/>' +
+        '<rect x="275" y="245" width="210" height="72" rx="10" fill="rgba(16,185,129,0.28)" stroke="#10B981" stroke-width="2.5"/>' +
+        '<text x="380" y="286" fill="#F2F7F4" font-size="14" font-weight="800" text-anchor="middle">ĐỖ SONG SONG (2,9 m × 6,0 m)</text>' +
+        '<line x1="60" y1="150" x2="245" y2="150" stroke="#93C5FD" stroke-width="2.5" stroke-dasharray="6 4"/>' +
+        '<text x="152" y="138" fill="#93C5FD" font-size="13" font-weight="800" text-anchor="middle">Khoảng trống 7,0 m</text>' +
+        '<text x="380" y="55" fill="#FBC02D" font-size="13.5" font-weight="700" text-anchor="middle">Cho phép tối đa 2 lần tiến, 2 lần lùi • Tối đa 5 phút</text>' +
+        '</svg>'
+    },
+    oto_vet: {
+      title: "Xe ô tô — Bài 4: Qua vệt bánh xe",
+      specs: "Chiều dài: 5,0 m • Chiều rộng hàng đinh: 0,48 m",
+      notes: "Căn bánh xe bên phải đi lọt qua giữa hàng đinh (rộng 0,48 m), giữ tay lái ổn định, không đè vạch giới hạn, không chạm hàng đinh.",
+      svg: '<svg viewBox="0 0 760 400" class="sahinh-svg" role="img" aria-label="Qua vệt bánh xe">' +
+        '<rect x="10" y="10" width="740" height="380" rx="18" fill="#13221A" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<rect x="80" y="95" width="600" height="210" fill="#1C3326" stroke="#2D4A3A" stroke-width="2"/>' +
+        '<rect x="210" y="205" width="340" height="62" fill="#16281E" stroke="#FBC02D" stroke-width="4"/>' +
+        '<line x1="210" y1="236" x2="550" y2="236" stroke="#EF4444" stroke-width="3" stroke-dasharray="10 8"/>' +
+        '<text x="380" y="185" fill="#FBC02D" font-size="14" font-weight="800" text-anchor="middle">Độ dài vệt: 5,0 m • Rộng hàng đinh: 0,48 m</text>' +
+        '<text x="380" y="338" fill="#FCA5A5" font-size="13.5" font-weight="700" text-anchor="middle">Căn bánh phải đi lọt giữa hai mép hàng đinh — không đè vạch, không chạm đinh</text>' +
+        '</svg>'
+    }
+  };
+
+  // ==================== TAB 1: THI THỬ LÝ THUYẾT ====================
+  function renderTab1() {
+    var root = document.getElementById("atgtTab1");
+    if (!root) return;
+
+    var qCount = state.questions.length;
+    var exam = state.exam;
+
+    var html =
+      '<div class="atgt-card">' +
+        '<div class="atgt-card-head">' +
+          '<div>' +
+            '<div class="atgt-card-title">Ngân hàng câu hỏi &amp; Thi thử (Offline)</div>' +
+            '<div class="atgt-card-sub">Hiện có <strong>' + qCount + ' câu hỏi</strong> theo Luật 36/2024/QH15 &amp; QCVN 41:2024/BGTVT</div>' +
+          '</div>' +
+          '<div class="atgt-btn-row">' +
+            '<label class="atgt-btn atgt-btn-outline" style="cursor:pointer;">📥 Nhập bộ câu hỏi (.json)<input type="file" id="atgtJsonInput" accept=".json,application/json" style="display:none" /></label>' +
+            '<button class="atgt-btn atgt-btn-ghost" type="button" onclick="AtgtApp.toggleJsonGuide()">ℹ️ Mẫu JSON 600 câu</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="atgtJsonGuide" class="atgt-guide" style="display:none">' +
+          '<div><strong>Cấu trúc mảng JSON để nạp 600 câu hỏi:</strong></div>' +
+          '<pre class="atgt-pre">[{\n  "id": 1,\n  "category": "both", // "moto" | "oto" | "both"\n  "topic": "Quy tắc giao thông",\n  "question": "Nội dung câu hỏi...",\n  "options": ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"],\n  "answer": 1, // chỉ số đáp án đúng (0 = A, 1 = B...)\n  "explanation": "Giải thích đáp án..."\n}]</pre>' +
+        '</div>' +
+        '<div class="atgt-mode-grid">' +
+          '<button class="atgt-mode-btn" type="button" onclick="AtgtApp.startExam(\'moto\')">' +
+            '<span class="atgt-mode-badge">Hạng A1, A, B1</span>' +
+            '<strong>Thi thử Xe Mô tô</strong>' +
+            '<span>25 câu • 15 phút • Đạt ≥ 21/25</span>' +
+          '</button>' +
+          '<button class="atgt-mode-btn oto" type="button" onclick="AtgtApp.startExam(\'oto\')">' +
+            '<span class="atgt-mode-badge gold">Hạng B/B2, C/C2</span>' +
+            '<strong>Thi thử Xe Ô tô</strong>' +
+            '<span>40 câu • 25 phút • Đạt ≥ 36/40</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+
+    if (exam) {
+      var answeredCount = Object.keys(exam.answers).length;
+      var mm = String(Math.floor(exam.remainingSec / 60)).padStart(2, "0");
+      var ss = String(exam.remainingSec % 60).padStart(2, "0");
+      var urgent = exam.remainingSec <= 60;
+
+      html +=
+        '<div class="atgt-card">' +
+          '<div class="atgt-exam-bar">' +
+            '<div>' +
+              '<div class="atgt-card-title">' + (exam.mode === "moto" ? "ĐỀ THI MÔ TÔ (25 CÂU)" : "ĐỀ THI Ô TÔ (40 CÂU)") + '</div>' +
+              '<div class="atgt-card-sub">Đã chọn: ' + answeredCount + '/' + exam.items.length + ' câu • Yêu cầu đạt ≥ ' + exam.passMin + ' điểm</div>' +
+            '</div>' +
+            '<div class="atgt-exam-actions">' +
+              '<span id="atgtExamClock" class="atgt-timer-pill ' + (urgent ? "danger" : "") + '">⏱ ' + mm + ':' + ss + '</span>' +
+              (!exam.submitted
+                ? '<button class="atgt-btn atgt-btn-primary" type="button" onclick="AtgtApp.submitExam()">Nộp bài</button>'
+                : '<button class="atgt-btn atgt-btn-outline" type="button" onclick="AtgtApp.closeExam()">Đóng đề</button>') +
+            '</div>' +
+          '</div>';
+
+      if (exam.submitted) {
+        var score = 0;
+        exam.items.forEach(function (q, i) {
+          if (exam.answers[i] === q.answer) score++;
+        });
+        var passed = score >= exam.passMin;
+        html +=
+          '<div class="atgt-result-banner ' + (passed ? "pass" : "fail") + '">' +
+            '<div style="font-size:18px;font-weight:900;">' + (passed ? "🎉 KẾT QUẢ: ĐẠT" : "⚠️ KẾT QUẢ: CHƯA ĐẠT") + '</div>' +
+            '<div>Điểm số: <strong>' + score + '/' + exam.items.length + '</strong> (Chuẩn đạt: ≥ ' + exam.passMin + '/' + exam.items.length + ' điểm)</div>' +
+          '</div>';
+      }
+
+      html += '<div class="atgt-q-list">';
+      exam.items.forEach(function (q, idx) {
+        var chosen = exam.answers[idx];
+        html +=
+          '<div class="atgt-q-item">' +
+            '<div class="atgt-q-head">' +
+              '<span class="atgt-q-num">Câu ' + (idx + 1) + '</span>' +
+              '<span class="atgt-q-topic">' + esc(q.topic || "Lý thuyết") + '</span>' +
+            '</div>' +
+            (q.signType ? '<div class="atgt-q-sign">' + renderSignSvg(q.signType) + '</div>' : '') +
+            '<div class="atgt-q-text">' + esc(q.question) + '</div>' +
+            '<div class="atgt-opt-list">' +
+              (q.options || []).map(function (opt, oIdx) {
+                var cls = "atgt-opt";
+                if (exam.submitted) {
+                  if (oIdx === q.answer) cls += " correct";
+                  else if (chosen === oIdx && chosen !== q.answer) cls += " wrong";
+                } else if (chosen === oIdx) {
+                  cls += " selected";
+                }
+                return '<button type="button" class="' + cls + '" ' + (exam.submitted ? "disabled" : "") + ' onclick="AtgtApp.pickAnswer(' + idx + ',' + oIdx + ')">' +
+                  '<span class="atgt-opt-key">' + String.fromCharCode(65 + oIdx) + '</span>' +
+                  '<span>' + esc(opt) + '</span>' +
+                '</button>';
+              }).join("") +
+            '</div>' +
+            (exam.submitted && q.explanation
+              ? '<div class="atgt-q-exp"><strong>Giải thích:</strong> ' + esc(q.explanation) + '</div>'
+              : '') +
+          '</div>';
+      });
+      html += '</div></div>';
+    }
+
+    // Thẻ tiện ích thi chính thức trên Mạng quân sự
+    html +=
+      '<div class="atgt-card">' +
+        '<div class="atgt-card-title">Tiện ích Thi chính thức trên Mạng quân sự</div>' +
+        '<div class="atgt-card-sub" style="margin-top:4px;">Địa chỉ trang thi mạng nội bộ quân sự: <code class="atgt-code">http://86.196.8.152:88/luatgiaothong</code></div>' +
+        '<div class="atgt-btn-row" style="margin-top:10px;">' +
+          '<button class="atgt-btn atgt-btn-outline" type="button" onclick="AtgtApp.copyMilUrl()">📋 Copy địa chỉ trang thi</button>' +
+          '<a class="atgt-btn atgt-btn-ghost" href="http://86.196.8.152:88/luatgiaothong" target="_blank" rel="noopener">🌐 Mở trang thi (Mạng QS)</a>' +
+        '</div>' +
+        '<div class="atgt-gen-box">' +
+          '<div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">Bộ tạo tên đăng nhập tự động (.ttkd)</div>' +
+          '<input id="atgtGenName" type="text" class="atgt-input" placeholder="Nhập Họ và tên (vd: Trần Thanh Tuấn)..." />' +
+          '<div class="atgt-gen-result">' +
+            '<div>Tên đăng nhập: <strong id="atgtGenUser" class="atgt-mono">tuantt.ttkd</strong> • Mật khẩu mặc định: <strong class="atgt-mono">12345</strong></div>' +
+            '<div class="atgt-btn-row">' +
+              '<button class="atgt-btn atgt-btn-primary" type="button" onclick="AtgtApp.copyGenUser()">Copy Tên ĐN</button>' +
+              '<button class="atgt-btn atgt-btn-outline" type="button" onclick="AtgtApp.copyDefaultPass()">Copy MK (12345)</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    root.innerHTML = html;
+
+    var fileInp = document.getElementById("atgtJsonInput");
+    if (fileInp) {
+      fileInp.addEventListener("change", function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var arr = JSON.parse(reader.result);
+            if (!Array.isArray(arr) || !arr.length) throw new Error("JSON phải là mảng câu hỏi.");
+            saveJsonLS(LS_CUSTOM_Q, arr);
+            state.questions = arr;
+            showToast("Đã nạp thành công " + arr.length + " câu hỏi!");
+            renderTab1();
+          } catch (err) {
+            showToast("Lỗi file JSON: " + err.message);
+          }
+        };
+        reader.readAsText(f, "UTF-8");
+      });
+    }
+
+    var genInp = document.getElementById("atgtGenName");
+    if (genInp) {
+      genInp.addEventListener("input", function () {
+        var u = generateTtkdUsername(genInp.value) || "tuantt.ttkd";
+        var out = document.getElementById("atgtGenUser");
+        if (out) out.textContent = u;
+      });
+    }
+  }
+
+  // ==================== TAB 2: THỰC HÀNH & SA HÌNH ====================
+  function renderTab2() {
+    var root = document.getElementById("atgtTab2");
+    if (!root) return;
+
+    var d = DIAGRAMS[state.activeDiagram] || DIAGRAMS.a1_8;
+    var tSec = state.practiceTimer.sec;
+    var mm = String(Math.floor(tSec / 60)).padStart(2, "0");
+    var ss = String(tSec % 60).padStart(2, "0");
+    var warnClass = tSec <= 60 ? "danger" : "";
+
+    var soldierOptions = state.soldiers.map(function (s) {
+      return '<option value="' + esc(s.id) + '">' + esc(s.fullName) + ' (' + esc(s.vehicleType) + ')</option>';
+    }).join("");
+
+    var html =
+      '<div class="atgt-card">' +
+        '<div class="atgt-card-title">Thư viện Sơ đồ Sa hình ngoài sân (SVG nội bộ)</div>' +
+        '<div class="atgt-chip-row">' +
+          '<button type="button" class="atgt-chip ' + (state.activeDiagram === "a1_8" ? "active" : "") + '" onclick="AtgtApp.selectDiagram(\'a1_8\')">Mô tô: Hình số 8 (A1)</button>' +
+          '<button type="button" class="atgt-chip ' + (state.activeDiagram === "oto_zig" ? "active" : "") + '" onclick="AtgtApp.selectDiagram(\'oto_zig\')">Ô tô 1: Chữ chi</button>' +
+          '<button type="button" class="atgt-chip ' + (state.activeDiagram === "oto_doc" ? "active" : "") + '" onclick="AtgtApp.selectDiagram(\'oto_doc\')">Ô tô 2: Ghép dọc</button>' +
+          '<button type="button" class="atgt-chip ' + (state.activeDiagram === "oto_ngang" ? "active" : "") + '" onclick="AtgtApp.selectDiagram(\'oto_ngang\')">Ô tô 3: Ghép ngang</button>' +
+          '<button type="button" class="atgt-chip ' + (state.activeDiagram === "oto_vet" ? "active" : "") + '" onclick="AtgtApp.selectDiagram(\'oto_vet\')">Ô tô 4: Vệt bánh xe</button>' +
+        '</div>' +
+        '<div class="atgt-diagram-meta">' +
+          '<div style="font-weight:800;font-size:14.5px;">' + esc(d.title) + '</div>' +
+          '<div class="atgt-card-sub" style="color:var(--primary);font-weight:700;margin-top:2px;">' + esc(d.specs) + '</div>' +
+          '<div class="atgt-card-sub" style="margin-top:4px;">' + esc(d.notes) + '</div>' +
+        '</div>' +
+        '<div class="atgt-zoom-bar">' +
+          '<button type="button" class="atgt-btn atgt-btn-ghost" onclick="AtgtApp.zoomDiagram(-0.2)">➖ Thu nhỏ</button>' +
+          '<span class="atgt-mono" style="font-size:12.5px;">' + Math.round(state.diagramZoom * 100) + '%</span>' +
+          '<button type="button" class="atgt-btn atgt-btn-ghost" onclick="AtgtApp.zoomDiagram(0.2)">➕ Phóng to</button>' +
+        '</div>' +
+        '<div class="atgt-diagram-wrap">' +
+          '<div class="atgt-diagram-inner" style="transform:scale(' + state.diagramZoom + ');transform-origin:top left;">' + d.svg + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="atgt-card">' +
+        '<div class="atgt-card-title">Chấm thi Thực hành trực tiếp ngoài sân</div>' +
+        '<div class="atgt-form-grid" style="margin-top:10px;">' +
+          '<div>' +
+            '<label class="atgt-label">Chọn quân nhân</label>' +
+            '<select id="pracSoldier" class="atgt-input">' + soldierOptions + '</select>' +
+          '</div>' +
+          '<div>' +
+            '<label class="atgt-label">Loại xe &amp; Bài kiểm tra</label>' +
+            '<select id="pracExercise" class="atgt-input">' +
+              '<option value="Xe mô tô|Hình số 8 hạng A1">Xe mô tô — Hình số 8 (A1)</option>' +
+              '<option value="Xe ô tô|Tuyến hình chữ chi">Xe ô tô — Tuyến hình chữ chi</option>' +
+              '<option value="Xe ô tô|Ghép xe hàng dọc">Xe ô tô — Ghép xe hàng dọc</option>' +
+              '<option value="Xe ô tô|Ghép xe hàng ngang">Xe ô tô — Ghép xe hàng ngang</option>' +
+              '<option value="Xe ô tô|Qua vệt bánh xe">Xe ô tô — Qua vệt bánh xe</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="atgt-stopwatch-box">' +
+          '<div>' +
+            '<div class="atgt-card-sub">Đồng hồ bài thi (tối đa 5 phút)</div>' +
+            '<div id="atgtPracClock" class="atgt-stopwatch ' + warnClass + '">' + mm + ':' + ss + '</div>' +
+          '</div>' +
+          '<div class="atgt-btn-row">' +
+            '<button type="button" class="atgt-btn atgt-btn-primary" onclick="AtgtApp.togglePracticeTimer()">' + (state.practiceTimer.running ? "⏸ Tạm dừng" : "▶ Bắt đầu") + '</button>' +
+            '<button type="button" class="atgt-btn atgt-btn-outline" onclick="AtgtApp.resetPracticeTimer()">↺ Đặt lại</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="margin-top:12px;">' +
+          '<div class="atgt-label">Checklist lỗi vi phạm (tích chọn nếu mắc lỗi)</div>' +
+          '<div class="atgt-check-grid">' +
+            '<label class="atgt-check"><input type="checkbox" class="prac-err" value="Chạm cọc" /> <span>Chạm cọc</span></label>' +
+            '<label class="atgt-check"><input type="checkbox" class="prac-err" value="Đè vạch chuẩn" /> <span>Đè vạch chuẩn</span></label>' +
+            '<label class="atgt-check"><input type="checkbox" class="prac-err" value="Quá số lần tiến/lùi" /> <span>Quá số lần tiến/lùi</span></label>' +
+            '<label class="atgt-check"><input type="checkbox" class="prac-err" value="Quá thời gian 5 phút" /> <span>Quá thời gian 5 phút</span></label>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="atgt-form-grid" style="margin-top:12px;">' +
+          '<div>' +
+            '<label class="atgt-label">Điểm Lý thuyết (nếu đã thi, vd: 24/25)</label>' +
+            '<input id="pracTheory" type="text" class="atgt-input" placeholder="vd: 24/25 hoặc 38/40" />' +
+          '</div>' +
+          '<div>' +
+            '<label class="atgt-label">Ghi chú thêm</label>' +
+            '<input id="pracNote" type="text" class="atgt-input" placeholder="Nhận xét thêm..." />' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="atgt-btn-row" style="margin-top:14px;">' +
+          '<button type="button" class="atgt-btn atgt-btn-primary" style="flex:1;min-height:46px;" onclick="AtgtApp.savePracticeResult(\'Đạt\')">✅ CHỐT ĐẠT &amp; LƯU SỔ</button>' +
+          '<button type="button" class="atgt-btn atgt-btn-danger" style="flex:1;min-height:46px;" onclick="AtgtApp.savePracticeResult(\'Không đạt\')">❌ KHÔNG ĐẠT &amp; LƯU SỔ</button>' +
+        '</div>' +
+      '</div>';
+
+    root.innerHTML = html;
+  }
+
+  // ==================== TAB 3: SỔ QUẢN LÝ & PHỤ LỤC V ====================
+  function getSoldierYearCount(soldierId, year) {
+    return state.records.filter(function (r) {
+      return r.soldierId === soldierId && Number(r.year) === Number(year);
+    }).length;
+  }
+
+  function renderTab3() {
+    var root = document.getElementById("atgtTab3");
+    if (!root) return;
+
+    var curYear = new Date().getFullYear();
+    var m = state.filterMonth;
+    var y = state.filterYear;
+
+    var soldierCards = state.soldiers.map(function (s) {
+      var cnt = getSoldierYearCount(s.id, curYear);
+      var ok = cnt >= 2;
+      return '<tr>' +
+        '<td><strong>' + esc(s.fullName) + '</strong><div class="atgt-sub-cell">' + esc(s.rankUnit) + '</div></td>' +
+        '<td>' + esc(s.vehicleType) + '<div class="atgt-sub-cell">' + esc(s.licenseNo) + '</div></td>' +
+        '<td><span class="atgt-mono">' + esc(s.username) + '</span><div class="atgt-sub-cell">MK: ' + esc(s.password) + '</div></td>' +
+        '<td><span class="atgt-badge ' + (ok ? "ok" : "warn") + '">' + cnt + '/2 lần (' + (ok ? "Đạt chỉ tiêu" : "Chưa đủ") + ')</span></td>' +
+        '<td style="white-space:nowrap;">' +
+          '<button type="button" class="atgt-btn atgt-btn-ghost" onclick="AtgtApp.editSoldier(\'' + esc(s.id) + '\')">✏️</button>' +
+          '<button type="button" class="atgt-btn atgt-btn-ghost" onclick="AtgtApp.deleteSoldier(\'' + esc(s.id) + '\')">🗑️</button>' +
+        '</td>' +
+      '</tr>';
+    }).join("");
+
+    var filtered = state.records.filter(function (r) {
+      return Number(r.month) === Number(m) && Number(r.year) === Number(y);
+    });
+    var otoRows = filtered.filter(function (r) { return r.vehicleType === "Xe ô tô"; });
+    var motoRows = filtered.filter(function (r) { return r.vehicleType !== "Xe ô tô"; });
+
+    var buildGroupRows = function (rows) {
+      if (!rows.length) {
+        return '<tr><td colspan="11" style="text-align:center;color:var(--muted);">Chưa có dữ liệu kiểm tra trong tháng này</td></tr>';
+      }
+      return rows.map(function (r, idx) {
+        var sol = state.soldiers.find(function (s) { return s.id === r.soldierId; }) || {};
+        return '<tr>' +
+          '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+          '<td>' + esc(sol.fullName || "—") + '</td>' +
+          '<td>' + esc(sol.rankUnit || "—") + '</td>' +
+          '<td>' + esc(sol.licenseNo || "—") + '</td>' +
+          '<td>' + esc(r.testDate) + '</td>' +
+          '<td>' + esc(r.method) + '</td>' +
+          '<td class="atgt-mono">' + esc(sol.username || "—") + '</td>' +
+          '<td class="atgt-mono">' + esc(sol.password || "12345") + '</td>' +
+          '<td style="text-align:center;">' + esc(r.theoryScore || "—") + '</td>' +
+          '<td style="text-align:center;"><strong>' + esc(r.practiceResult) + '</strong></td>' +
+          '<td>' + esc(r.note || "") + '</td>' +
+        '</tr>';
+      }).join("");
+    };
+
+    var monthOpts = "";
+    for (var mi = 1; mi <= 12; mi++) {
+      monthOpts += '<option value="' + mi + '" ' + (mi === m ? "selected" : "") + '>Tháng ' + mi + '</option>';
+    }
+
+    var html =
+      '<div class="atgt-card no-print">' +
+        '<div class="atgt-card-head">' +
+          '<div>' +
+            '<div class="atgt-card-title">Quản lý danh sách quân nhân &amp; Chỉ tiêu năm ' + curYear + '</div>' +
+            '<div class="atgt-card-sub">Theo dõi tối thiểu 2 lần kiểm tra/năm • Sao lưu/Khôi phục JSON</div>' +
+          '</div>' +
+          '<div class="atgt-btn-row">' +
+            '<button type="button" class="atgt-btn atgt-btn-primary" onclick="AtgtApp.openSoldierModal()">+ Thêm quân nhân</button>' +
+            '<button type="button" class="atgt-btn atgt-btn-outline" onclick="AtgtApp.backupJson()">💾 Sao lưu (.json)</button>' +
+            '<label class="atgt-btn atgt-btn-ghost" style="cursor:pointer;">📂 Khôi phục<input type="file" id="atgtRestoreInput" accept=".json,application/json" style="display:none" /></label>' +
+          '</div>' +
+        '</div>' +
+        '<div class="atgt-table-wrap">' +
+          '<table class="atgt-table">' +
+            '<thead><tr><th>Họ tên / Cấp bậc - Đơn vị</th><th>Loại xe / GPLX</th><th>Tài khoản Mạng QS</th><th>Chỉ tiêu ' + curYear + '</th><th>Thao tác</th></tr></thead>' +
+            '<tbody>' + (soldierCards || '<tr><td colspan="5" style="text-align:center;">Chưa có quân nhân</td></tr>') + '</tbody>' +
+          '</table>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="atgt-card" id="atgtPrintArea">' +
+        '<div class="atgt-card-head no-print">' +
+          '<div>' +
+            '<div class="atgt-card-title">Bảng Kết quả Kiểm tra (Phụ lục V - 11 cột)</div>' +
+            '<div class="atgt-card-sub">Tự động phân nhóm I. Xe ô tô và II. Xe mô tô</div>' +
+          '</div>' +
+          '<div class="atgt-btn-row">' +
+            '<select id="atgtMonthSel" class="atgt-input" style="width:auto;" onchange="AtgtApp.changeFilter()">' + monthOpts + '</select>' +
+            '<input id="atgtYearSel" type="number" class="atgt-input" style="width:88px;" value="' + y + '" onchange="AtgtApp.changeFilter()" />' +
+            '<button type="button" class="atgt-btn atgt-btn-outline" onclick="AtgtApp.exportCsv()">📊 Xuất CSV/Excel</button>' +
+            '<button type="button" class="atgt-btn atgt-btn-primary" onclick="AtgtApp.printReport()">🖨️ In / PDF (A4 Ngang)</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="print-only print-header">' +
+          '<div class="print-header-grid">' +
+            '<div style="text-align:center;"><div>BỘ CHỈ HUY BĐBP TỈNH</div><strong>ĐỒN BIÊN PHÒNG CỒN CỎ</strong></div>' +
+            '<div style="text-align:center;"><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><div>Độc lập - Tự do - Hạnh phúc</div></div>' +
+          '</div>' +
+          '<div style="text-align:center;margin:10px 0 8px;">' +
+            '<strong style="font-size:15px;">KẾT QUẢ KIỂM TRA KIẾN THỨC PHÁP LUẬT VÀ KỸ NĂNG ĐIỀU KHIỂN PHƯƠNG TIỆN CÁ NHÂN (PHỤ LỤC V)</strong>' +
+            '<div>Tháng ' + m + ' năm ' + y + ' • Trang thi mạng quân sự: http://86.196.8.152:88/luatgiaothong</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="atgt-table-wrap" style="margin-top:10px;">' +
+          '<table class="atgt-table atgt-pl5-table">' +
+            '<thead><tr>' +
+              '<th>STT</th><th>Họ và tên</th><th>Cấp bậc, chức vụ, đơn vị</th><th>Số GPLX</th>' +
+              '<th>Thời gian kiểm tra</th><th>Phương pháp kiểm tra</th><th>Tên đăng nhập</th><th>Mật khẩu</th>' +
+              '<th>Lý thuyết (Điểm)</th><th>Thực hành (Đạt/Không đạt)</th><th>Ghi chú</th>' +
+            '</tr></thead>' +
+            '<tbody>' +
+              '<tr class="atgt-group-row"><td colspan="11"><strong>I. XE Ô TÔ</strong></td></tr>' +
+              buildGroupRows(otoRows) +
+              '<tr class="atgt-group-row"><td colspan="11"><strong>II. XE MÔ TÔ</strong></td></tr>' +
+              buildGroupRows(motoRows) +
+            '</tbody>' +
+          '</table>' +
+        '</div>' +
+
+        '<div class="print-only print-footer">' +
+          '<div>Ghi chú: Thi lý thuyết chính thức tại http://86.196.8.152:88/luatgiaothong</div>' +
+          '<div style="text-align:center;min-width:200px;"><strong>ĐỒN TRƯỞNG</strong><div style="margin-top:54px;">&nbsp;</div></div>' +
+        '</div>' +
+      '</div>';
+
+    root.innerHTML = html;
+
+    var resInp = document.getElementById("atgtRestoreInput");
+    if (resInp) {
+      resInp.addEventListener("change", function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          try {
+            var data = JSON.parse(rd.result);
+            if (!Array.isArray(data.soldiers) || !Array.isArray(data.records)) {
+              throw new Error("File sao lưu không đúng định dạng.");
+            }
+            state.soldiers = data.soldiers;
+            state.records = data.records;
+            saveJsonLS(LS_SOLDIERS, state.soldiers);
+            saveJsonLS(LS_RECORDS, state.records);
+            showToast("Khôi phục dữ liệu thành công!");
+            renderTab3();
+            renderTab2();
+          } catch (err) {
+            showToast("Lỗi khôi phục: " + err.message);
+          }
+        };
+        rd.readAsText(f, "UTF-8");
+      });
+    }
+  }
+
+  // ==================== TAB 4: THƯ VIỆN VĂN BẢN ====================
+  function renderTab4() {
+    var root = document.getElementById("atgtTab4");
+    if (!root) return;
+
+    var docs = [
+      {
+        tag: "Chỉ thị 23-CT/TW",
+        title: "Tăng cường sự lãnh đạo của Đảng đối với công tác bảo đảm TTATGT",
+        body: "Xác định bảo đảm trật tự, an toàn giao thông là nhiệm vụ thường xuyên; siết chặt kỷ luật, kỷ cương; mỗi cán bộ, đảng viên phải gương mẫu chấp hành nghiêm quy định 'Đã uống rượu, bia — không lái xe'."
+      },
+      {
+        tag: "Chỉ thị 79/CT-BQP",
+        title: "Nâng cao chất lượng quản lý, sử dụng phương tiện cá nhân trong Quân đội",
+        body: "Quản lý chặt chẽ hồ sơ phương tiện, GPLX của quân nhân; tổ chức kiểm tra định kỳ kiến thức pháp luật và kỹ năng điều khiển phương tiện ít nhất 2 lần/năm."
+      },
+      {
+        tag: "Kế hoạch 818/KH-BĐBP & 121/KH-BCĐ",
+        title: "Triển khai công tác bảo đảm ATGT trong Bộ đội Biên phòng",
+        body: "Tổ chức ôn luyện, thi thử bộ đề 600 câu, thực hành sa hình chuẩn hóa tại đơn vị; gắn trách nhiệm người chỉ huy với công tác phòng ngừa tai nạn giao thông khi cơ động và nghỉ phép."
+      },
+      {
+        tag: "Văn hóa giao thông",
+        title: "5 Tiêu chí Văn hóa giao thông của quân nhân BĐBP",
+        body: "1. Tuyệt đối không có nồng độ cồn khi lái xe.\n2. Đội mũ bảo hiểm đạt chuẩn, cài quai đúng quy cách; thắt dây đai an toàn trên ô tô.\n3. Đi đúng phần đường, làn đường, đúng tốc độ quy định.\n4. Nhường đường, ứng xử văn minh, giúp đỡ người gặp nạn.\n5. Chủ động kiểm tra kỹ thuật xe trước mọi hành trình."
+      },
+      {
+        tag: "Kỹ năng lái xe an toàn",
+        title: "Xử lý đường trơn trượt, đèo dốc & nơi đông người",
+        body: "• Đường trơn trượt: Giảm tốc từ xa, tăng khoảng cách an toàn, không phanh gấp/đánh lái gắt.\n• Đèo dốc quanh co: Về số thấp tận dụng phanh động cơ, tuyệt đối không về mo (N) thả trôi dốc.\n• Khu đông người & nút giao: Giảm tốc dưới mức quy định, quan sát điểm mù, bật xi-nhan sớm trước khi chuyển hướng."
+      },
+      {
+        tag: "Các lỗi hay vi phạm",
+        title: "Nhắc nhở phòng tránh lỗi phổ biến",
+        body: "• Chạy quá tốc độ tại khu vực chuyển tiếp vào khu dân cư.\n• Chuyển làn/rẽ không bật tín hiệu báo trước hoặc không quan sát gương.\n• Dùng đèn chiếu xa (pha) khi gặp xe ngược chiều vào ban đêm.\n• Quên mang theo GPLX, đăng ký xe, bảo hiểm TNDS bắt buộc (hoặc chưa tích hợp VNeID)."
+      }
+    ];
+
+    root.innerHTML =
+      '<div class="atgt-card">' +
+        '<div class="atgt-card-head">' +
+          '<div>' +
+            '<div class="atgt-card-title">Thư viện Văn bản &amp; Cẩm nang Tuyên truyền ATGT</div>' +
+            '<div class="atgt-card-sub">Dùng cho giáo án lên lớp hội trường và quán triệt đơn vị</div>' +
+          '</div>' +
+          '<button type="button" class="atgt-btn atgt-btn-primary" onclick="AtgtApp.openPresenter()">🖥️ Chế độ Trình chiếu (Fullscreen)</button>' +
+        '</div>' +
+        '<div class="atgt-doc-grid">' +
+          docs.map(function (d) {
+            return '<div class="atgt-doc-card">' +
+              '<span class="atgt-doc-tag">' + esc(d.tag) + '</span>' +
+              '<div class="atgt-doc-title">' + esc(d.title) + '</div>' +
+              '<div class="atgt-doc-body">' + esc(d.body).replace(/\n/g, "<br/>") + '</div>' +
+            '</div>';
+          }).join("") +
+        '</div>' +
+      '</div>';
+
+    var presBody = document.getElementById("atgtPresenterContent");
+    if (presBody) {
+      presBody.innerHTML = docs.map(function (d, i) {
+        return '<div class="atgt-pres-slide">' +
+          '<div class="atgt-doc-tag" style="font-size:14px;padding:4px 12px;">' + (i + 1) + '. ' + esc(d.tag) + '</div>' +
+          '<h2>' + esc(d.title) + '</h2>' +
+          '<p>' + esc(d.body).replace(/\n/g, "<br/>") + '</p>' +
+        '</div>';
+      }).join("");
+    }
+  }
+
+  // ==================== PUBLIC ACTIONS ====================
+  window.AtgtApp = {
+    switchTab: function (tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".atgt-tab-btn").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+      });
+      document.querySelectorAll(".atgt-tab-pane").forEach(function (p) {
+        p.classList.toggle("active", p.id === tabId);
+      });
+      if (tabId === "tab2") renderTab2();
+      if (tabId === "tab3") renderTab3();
+      if (tabId === "tab4") renderTab4();
+    },
+
+    toggleJsonGuide: function () {
+      var g = document.getElementById("atgtJsonGuide");
+      if (g) g.style.display = g.style.display === "none" ? "block" : "none";
+    },
+
+    startExam: function (mode) {
+      if (!state.questions.length) {
+        showToast("Chưa có ngân hàng câu hỏi.");
+        return;
+      }
+      if (state.exam && state.exam.timerId) clearInterval(state.exam.timerId);
+
+      var targetCount = mode === "moto" ? 25 : 40;
+      var minutes = mode === "moto" ? 15 : 25;
+      var passMin = mode === "moto" ? 21 : 36;
+
+      var pool = state.questions.filter(function (q) {
+        return !q.category || q.category === "both" || q.category === mode;
+      });
+      if (!pool.length) pool = state.questions.slice();
+      var shuffled = pool.slice().sort(function () { return Math.random() - 0.5; });
+      var items = [];
+      while (items.length < targetCount) {
+        for (var i = 0; i < shuffled.length && items.length < targetCount; i++) {
+          items.push(shuffled[i]);
+        }
+      }
+
+      state.exam = {
+        mode: mode,
+        items: items,
+        answers: {},
+        submitted: false,
+        remainingSec: minutes * 60,
+        passMin: passMin,
+        timerId: null
+      };
+
+      state.exam.timerId = setInterval(function () {
+        if (!state.exam || state.exam.submitted) return;
+        state.exam.remainingSec--;
+        var clockEl = document.getElementById("atgtExamClock");
+        if (clockEl) {
+          var m = String(Math.floor(Math.max(0, state.exam.remainingSec) / 60)).padStart(2, "0");
+          var s = String(Math.max(0, state.exam.remainingSec) % 60).padStart(2, "0");
+          clockEl.textContent = "⏱ " + m + ":" + s;
+          if (state.exam.remainingSec <= 60) clockEl.classList.add("danger");
+        }
+        if (state.exam.remainingSec <= 0) {
+          window.AtgtApp.submitExam();
+        }
+      }, 1000);
+
+      renderTab1();
+    },
+
+    pickAnswer: function (qIdx, optIdx) {
+      if (!state.exam || state.exam.submitted) return;
+      state.exam.answers[qIdx] = optIdx;
+      renderTab1();
+    },
+
+    submitExam: function () {
+      if (!state.exam) return;
+      state.exam.submitted = true;
+      if (state.exam.timerId) clearInterval(state.exam.timerId);
+      renderTab1();
+    },
+
+    closeExam: function () {
+      if (state.exam && state.exam.timerId) clearInterval(state.exam.timerId);
+      state.exam = null;
+      renderTab1();
+    },
+
+    copyMilUrl: function () {
+      copyText("http://86.196.8.152:88/luatgiaothong", "Đã sao chép địa chỉ trang thi Mạng quân sự!");
+    },
+
+    copyGenUser: function () {
+      var el = document.getElementById("atgtGenUser");
+      copyText(el ? el.textContent : "tuantt.ttkd");
+    },
+
+    copyDefaultPass: function () {
+      copyText("12345", "Đã sao chép mật khẩu mặc định: 12345");
+    },
+
+    selectDiagram: function (key) {
+      state.activeDiagram = key;
+      state.diagramZoom = 1;
+      renderTab2();
+    },
+
+    zoomDiagram: function (delta) {
+      state.diagramZoom = Math.max(0.8, Math.min(2.2, Math.round((state.diagramZoom + delta) * 10) / 10));
+      renderTab2();
+    },
+
+    togglePracticeTimer: function () {
+      var pt = state.practiceTimer;
+      if (pt.running) {
+        pt.running = false;
+        clearInterval(pt.timerId);
+        renderTab2();
+        return;
+      }
+      pt.running = true;
+      pt.timerId = setInterval(function () {
+        if (pt.sec > 0) pt.sec--;
+        var el = document.getElementById("atgtPracClock");
+        if (el) {
+          var m = String(Math.floor(pt.sec / 60)).padStart(2, "0");
+          var s = String(pt.sec % 60).padStart(2, "0");
+          el.textContent = m + ":" + s;
+          el.classList.toggle("danger", pt.sec <= 60);
+        }
+        if (pt.sec <= 0) {
+          pt.running = false;
+          clearInterval(pt.timerId);
+          showToast("Đã hết thời gian 5 phút!");
+        }
+      }, 1000);
+      renderTab2();
+    },
+
+    resetPracticeTimer: function () {
+      clearInterval(state.practiceTimer.timerId);
+      state.practiceTimer.running = false;
+      state.practiceTimer.sec = 300;
+      renderTab2();
+    },
+
+    savePracticeResult: function (resultLabel) {
+      var solId = document.getElementById("pracSoldier").value;
+      var exVal = (document.getElementById("pracExercise").value || "").split("|");
+      var vType = exVal[0] || "Xe mô tô";
+      var exName = exVal[1] || "Sa hình";
+      var theory = (document.getElementById("pracTheory").value || "").trim();
+      var extraNote = (document.getElementById("pracNote").value || "").trim();
+
+      var errs = [];
+      document.querySelectorAll(".prac-err:checked").forEach(function (cb) {
+        errs.push(cb.value);
+      });
+
+      var now = new Date();
+      var dateStr = String(now.getDate()).padStart(2, "0") + "/" +
+        String(now.getMonth() + 1).padStart(2, "0") + "/" + now.getFullYear();
+
+      var noteParts = [];
+      if (errs.length) noteParts.push("Lỗi: " + errs.join(", "));
+      if (extraNote) noteParts.push(extraNote);
+
+      state.records.unshift({
+        id: "rec_" + Date.now(),
+        soldierId: solId,
+        vehicleType: vType,
+        month: now.getMonth() + 1,
+        year: now.getFullYear(),
+        testDate: dateStr,
+        method: exName,
+        theoryScore: theory || "—",
+        practiceResult: resultLabel,
+        note: noteParts.join(" • ")
+      });
+      saveJsonLS(LS_RECORDS, state.records);
+      showToast("Đã lưu kết quả (" + resultLabel + ") vào Sổ Phụ lục V!");
+      window.AtgtApp.switchTab("tab3");
+    },
+
+    openSoldierModal: function (editId) {
+      state.editingSoldierId = editId || null;
+      var modal = document.getElementById("atgtSoldierModal");
+      var s = editId ? state.soldiers.find(function (x) { return x.id === editId; }) : null;
+      document.getElementById("solModalTitle").textContent = s ? "Cập nhật hồ sơ quân nhân" : "Thêm quân nhân mới";
+      document.getElementById("solName").value = s ? s.fullName : "";
+      document.getElementById("solRankUnit").value = s ? s.rankUnit : "";
+      document.getElementById("solVehicle").value = s ? s.vehicleType : "Xe mô tô";
+      document.getElementById("solLicense").value = s ? s.licenseNo : "";
+      document.getElementById("solUser").value = s ? s.username : "";
+      document.getElementById("solPass").value = s ? s.password : "12345";
+      modal.showModal();
+    },
+
+    editSoldier: function (id) {
+      window.AtgtApp.openSoldierModal(id);
+    },
+
+    deleteSoldier: function (id) {
+      if (!confirm("Xóa hồ sơ quân nhân này khỏi danh sách?")) return;
+      state.soldiers = state.soldiers.filter(function (s) { return s.id !== id; });
+      saveJsonLS(LS_SOLDIERS, state.soldiers);
+      renderTab3();
+      renderTab2();
+      showToast("Đã xóa hồ sơ quân nhân.");
+    },
+
+    saveSoldierForm: function (e) {
+      e.preventDefault();
+      var fullName = document.getElementById("solName").value.trim();
+      var rankUnit = document.getElementById("solRankUnit").value.trim();
+      var vehicleType = document.getElementById("solVehicle").value;
+      var licenseNo = document.getElementById("solLicense").value.trim();
+      var username = document.getElementById("solUser").value.trim() || generateTtkdUsername(fullName);
+      var password = document.getElementById("solPass").value.trim() || "12345";
+      if (!fullName) return;
+
+      if (state.editingSoldierId) {
+        state.soldiers = state.soldiers.map(function (s) {
+          return s.id === state.editingSoldierId
+            ? { id: s.id, fullName: fullName, rankUnit: rankUnit, vehicleType: vehicleType, licenseNo: licenseNo, username: username, password: password }
+            : s;
+        });
+      } else {
+        state.soldiers.push({
+          id: "s_" + Date.now(),
+          fullName: fullName,
+          rankUnit: rankUnit,
+          vehicleType: vehicleType,
+          licenseNo: licenseNo,
+          username: username,
+          password: password
+        });
+      }
+      saveJsonLS(LS_SOLDIERS, state.soldiers);
+      document.getElementById("atgtSoldierModal").close();
+      renderTab3();
+      renderTab2();
+      showToast("Đã lưu hồ sơ quân nhân!");
+    },
+
+    changeFilter: function () {
+      state.filterMonth = Number(document.getElementById("atgtMonthSel").value);
+      state.filterYear = Number(document.getElementById("atgtYearSel").value);
+      renderTab3();
+    },
+
+    exportCsv: function () {
+      var m = state.filterMonth;
+      var y = state.filterYear;
+      var rows = state.records.filter(function (r) {
+        return Number(r.month) === Number(m) && Number(r.year) === Number(y);
+      });
+      var oto = rows.filter(function (r) { return r.vehicleType === "Xe ô tô"; });
+      var moto = rows.filter(function (r) { return r.vehicleType !== "Xe ô tô"; });
+
+      var csvCell = function (v) {
+        return "\"" + String(v == null ? "" : v).replace(/"/g, "\"\"") + "\"";
+      };
+      var lines = [];
+      lines.push(["STT", "Họ và tên", "Cấp bậc, chức vụ, đơn vị", "Số GPLX", "Thời gian kiểm tra", "Phương pháp kiểm tra", "Tên đăng nhập", "Mật khẩu", "Lý thuyết (Điểm)", "Thực hành (Đạt/Không đạt)", "Ghi chú"].map(csvCell).join(","));
+
+      var appendGroup = function (label, list) {
+        lines.push(csvCell(label));
+        list.forEach(function (r, idx) {
+          var sol = state.soldiers.find(function (s) { return s.id === r.soldierId; }) || {};
+          lines.push([
+            idx + 1, sol.fullName || "", sol.rankUnit || "", sol.licenseNo || "",
+            r.testDate, r.method, sol.username || "", sol.password || "12345",
+            r.theoryScore || "", r.practiceResult, r.note || ""
+          ].map(csvCell).join(","));
+        });
+      };
+      appendGroup("I. Xe ô tô", oto);
+      appendGroup("II. Xe mô tô", moto);
+
+      var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "BaoCao_ATGT_PhuLucV_T" + m + "_" + y + ".csv";
+      a.click();
+      showToast("Đã xuất file CSV Phụ lục V!");
+    },
+
+    printReport: function () {
+      window.print();
+    },
+
+    backupJson: function () {
+      var payload = {
+        exportedAt: new Date().toISOString(),
+        soldiers: state.soldiers,
+        records: state.records
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "SaoLuu_ATGT_BDBP_" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+      showToast("Đã tải file sao lưu JSON!");
+    },
+
+    openPresenter: function () {
+      var dlg = document.getElementById("atgtPresenterDialog");
+      if (dlg) dlg.showModal();
+    },
+
+    closePresenter: function () {
+      var dlg = document.getElementById("atgtPresenterDialog");
+      if (dlg) dlg.close();
+    }
+  };
+
+  // ==================== INIT ====================
+  function init() {
+    var solNameInp = document.getElementById("solName");
+    if (solNameInp) {
+      solNameInp.addEventListener("input", function () {
+        if (!state.editingSoldierId) {
+          document.getElementById("solUser").value = generateTtkdUsername(solNameInp.value);
+        }
+      });
+    }
+
+    var customQ = null;
+    try {
+      var raw = localStorage.getItem(LS_CUSTOM_Q);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) customQ = parsed;
+      }
+    } catch (_e) {}
+
+    if (customQ) {
+      state.questions = customQ;
+      renderTab1();
+    } else {
+      fetch("./data/atgt_questions.json")
+        .then(function (r) { return r.json(); })
+        .then(function (arr) {
+          state.questions = Array.isArray(arr) ? arr : [];
+          renderTab1();
+        })
+        .catch(function () {
+          state.questions = [];
+          renderTab1();
+        });
+    }
+    renderTab2();
+    renderTab3();
+    renderTab4();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

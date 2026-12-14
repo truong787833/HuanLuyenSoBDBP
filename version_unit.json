@@ -1,6 +1,6 @@
 {
-  "version": "1.5.7",
-  "buildNumber": 33,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.7/HuanLuyenSoBDBP-DonVi-v1.5.7.apk",
-  "releaseNotes": "Cập nhật App Đơn Vị v1.5.7: Bổ sung đầy đủ Súng chế áp UAV (Chống Flycam) kèm mô hình 3D tách lớp, thông số và quy tắc an toàn."
+  "version": "1.5.8",
+  "buildNumber": 34,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.8/HuanLuyenSoBDBP-DonVi-v1.5.8.apk",
+  "releaseNotes": "Cập nhật App Đơn Vị v1.5.8: Tích hợp phân hệ 'Huấn luyện & Kiểm tra ATGT' (/atgt) chạy 100% Offline trên mạng LAN nội bộ."
 }

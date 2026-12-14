@@ -3,8 +3,8 @@ package vn.bdbp.huanluyenso.data
 import vn.bdbp.huanluyenso.BuildConfig
 
 object AppConfig {
-    const val VERSION_NAME = "1.5.7"
-    const val VERSION_CODE = 33
+    const val VERSION_NAME = "1.5.8"
+    const val VERSION_CODE = 34
     val IS_MASTER_ADMIN: Boolean get() = BuildConfig.IS_MASTER_ADMIN
     val DEFAULT_OTA_VERSION_URL: String
         get() = if (BuildConfig.IS_MASTER_ADMIN) {

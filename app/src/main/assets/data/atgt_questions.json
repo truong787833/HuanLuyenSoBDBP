@@ -1,0 +1,357 @@
+[
+  {
+    "id": 1,
+    "category": "both",
+    "topic": "Quy tắc giao thông (Luật 36/2024)",
+    "question": "Theo Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15, hành vi điều khiển xe trên đường mà trong máu hoặc hơi thở có nồng độ cồn bị xử lý như thế nào?",
+    "options": [
+      "Được phép nếu nồng độ cồn dưới 50 mg/100 ml máu",
+      "Nghiêm cấm tuyệt đối ở mọi mức nồng độ cồn",
+      "Chỉ cấm đối với người điều khiển xe ô tô",
+      "Chỉ cấm vào ban đêm"
+    ],
+    "answer": 1,
+    "explanation": "Điều 9 Luật TTATGTĐB 36/2024/QH15 nghiêm cấm tuyệt đối điều khiển phương tiện tham gia giao thông đường bộ mà trong máu hoặc hơi thở có nồng độ cồn."
+  },
+  {
+    "id": 2,
+    "category": "both",
+    "topic": "Quy tắc giao thông",
+    "question": "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, người điều khiển phương tiện phải nhường đường như thế nào?",
+    "options": [
+      "Nhường đường cho xe đi bên phải",
+      "Nhường đường cho xe đi từ bên trái tới (xe đang đi trong vòng xuyến)",
+      "Xe nào vào giao lộ sau được đi trước",
+      "Xe mô tô luôn phải nhường xe ô tô"
+    ],
+    "answer": 1,
+    "explanation": "Tại nơi giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi từ bên trái tới."
+  },
+  {
+    "id": 3,
+    "category": "both",
+    "topic": "Quy tắc giao thông",
+    "question": "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, người điều khiển phương tiện phải nhường đường cho xe đi tới từ hướng nào?",
+    "options": [
+      "Nhường đường cho xe đi đến từ bên trái",
+      "Nhường đường cho xe đi đến từ bên phải",
+      "Không cần nhường đường",
+      "Chỉ nhường xe tải và xe khách"
+    ],
+    "answer": 1,
+    "explanation": "Không có vòng xuyến thì phải nhường đường cho xe đi đến từ bên phải."
+  },
+  {
+    "id": 4,
+    "category": "both",
+    "topic": "Tốc độ & Khoảng cách",
+    "question": "Trong khu vực đông dân cư (trừ đường cao tốc), trên đường đôi hoặc đường một chiều có từ 2 làn xe cơ giới trở lên, tốc độ tối đa cho phép đối với xe mô tô và xe ô tô con là bao nhiêu?",
+    "options": [
+      "50 km/h",
+      "60 km/h",
+      "70 km/h",
+      "80 km/h"
+    ],
+    "answer": 1,
+    "explanation": "Trên đường đôi hoặc đường một chiều có từ 2 làn xe cơ giới trở lên trong khu đông dân cư, tốc độ tối đa cho phép là 60 km/h."
+  },
+  {
+    "id": 5,
+    "category": "both",
+    "topic": "Tốc độ & Khoảng cách",
+    "question": "Trong khu vực đông dân cư, trên đường hai chiều hoặc đường một chiều có 1 làn xe cơ giới, tốc độ tối đa cho phép là bao nhiêu?",
+    "options": [
+      "40 km/h",
+      "50 km/h",
+      "60 km/h",
+      "70 km/h"
+    ],
+    "answer": 1,
+    "explanation": "Đường hai chiều hoặc một chiều có 1 làn xe cơ giới trong khu đông dân cư có tốc độ tối đa 50 km/h."
+  },
+  {
+    "id": 6,
+    "category": "both",
+    "topic": "Giấy tờ & Điều kiện điều khiển",
+    "question": "Người đủ bao nhiêu tuổi trở lên được cấp giấy phép lái xe hạng A1 (xe mô tô hai bánh có dung tích xi-lanh đến 125 cm³ hoặc công suất động cơ điện đến 11 kW)?",
+    "options": [
+      "Đủ 16 tuổi trở lên",
+      "Đủ 18 tuổi trở lên",
+      "Đủ 20 tuổi trở lên",
+      "Đủ 21 tuổi trở lên"
+    ],
+    "answer": 1,
+    "explanation": "Theo Luật 36/2024/QH15, người đủ 18 tuổi trở lên được cấp GPLX hạng A1, A, B1, B, C1."
+  },
+  {
+    "id": 7,
+    "category": "moto",
+    "topic": "Quy định xe mô tô",
+    "question": "Người điều khiển xe mô tô hai bánh, xe gắn máy chỉ được chở tối đa mấy người (trừ trường hợp chở người bệnh đi cấp cứu, trẻ em dưới 12 tuổi hoặc áp giải người có hành vi vi phạm pháp luật)?",
+    "options": [
+      "Chở tối đa 1 người",
+      "Chở tối đa 2 người",
+      "Chở tối đa 3 người",
+      "Tùy theo sức kéo của xe"
+    ],
+    "answer": 0,
+    "explanation": "Xe mô tô hai bánh, xe gắn máy chỉ được chở 1 người, trừ các trường hợp đặc biệt theo luật (chở người bệnh đi cấp cứu, áp giải người vi phạm, trẻ em dưới 12 tuổi, người già yếu/khuyết tật)."
+  },
+  {
+    "id": 8,
+    "category": "both",
+    "topic": "Tín hiệu đèn giao thông",
+    "question": "Khi tín hiệu đèn giao thông chuyển sang màu vàng (trừ trường hợp đèn vàng nhấp nháy), người điều khiển phương tiện phải làm gì?",
+    "options": [
+      "Tăng ga vượt nhanh qua vạch dừng",
+      "Phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp",
+      "Luôn được phép đi tiếp như đèn xanh",
+      "Dừng lại giữa giao lộ"
+    ],
+    "answer": 1,
+    "explanation": "Luật 36/2024/QH15 quy định rõ: thấy đèn vàng phải dừng trước vạch dừng; nếu đang đi trên hoặc đã qua vạch dừng thì được đi tiếp."
+  },
+  {
+    "id": 9,
+    "category": "both",
+    "topic": "Biển báo (QCVN 41:2024)",
+    "signType": "P.102",
+    "question": "Biển báo tròn nền đỏ, có gạch ngang màu trắng ở giữa (Biển P.102) có ý nghĩa gì?",
+    "options": [
+      "Đường cấm mọi phương tiện theo cả hai hướng",
+      "Cấm đi ngược chiều",
+      "Cấm dừng xe và đỗ xe",
+      "Hết đoạn đường cấm"
+    ],
+    "answer": 1,
+    "explanation": "Biển P.102 'Cấm đi ngược chiều' báo hiệu đường cấm các loại xe đi vào theo chiều đặt biển, trừ các xe ưu tiên theo quy định."
+  },
+  {
+    "id": 10,
+    "category": "both",
+    "topic": "Biển báo (QCVN 41:2024)",
+    "signType": "P.130",
+    "question": "Biển báo tròn viền đỏ, nền xanh dương có hai gạch chéo màu đỏ (Biển P.130) biểu thị điều gì?",
+    "options": [
+      "Cấm đỗ xe (vẫn được dừng)",
+      "Cấm dừng xe và đỗ xe",
+      "Cấm rẽ trái và quay đầu",
+      "Nơi đỗ xe dành cho xe công vụ"
+    ],
+    "answer": 1,
+    "explanation": "Biển P.130 có hai gạch chéo đỏ là 'Cấm dừng xe và đỗ xe'. Biển một gạch chéo (P.131a) là Cấm đỗ xe."
+  },
+  {
+    "id": 11,
+    "category": "both",
+    "topic": "Biển báo (QCVN 41:2024)",
+    "signType": "W.208",
+    "question": "Biển báo tam giác đều lộn ngược (đỉnh chúc xuống dưới), viền đỏ, nền vàng (Biển W.208) có ý nghĩa gì?",
+    "options": [
+      "Giao nhau với đường ưu tiên",
+      "Bắt đầu đoạn đường ưu tiên",
+      "Đường có nhiều chỗ ngoặt nguy hiểm",
+      "Giao nhau có tín hiệu đèn"
+    ],
+    "answer": 0,
+    "explanation": "Biển W.208 hình tam giác ngược là 'Giao nhau với đường ưu tiên' — xe trên đường này phải nhường đường cho xe đi trên đường ưu tiên."
+  },
+  {
+    "id": 12,
+    "category": "both",
+    "topic": "Biển báo (QCVN 41:2024)",
+    "signType": "P.127",
+    "question": "Biển báo tròn viền đỏ, nền trắng có ghi số 50 ở giữa (Biển P.127) quy định điều gì?",
+    "options": [
+      "Tốc độ tối thiểu cho phép là 50 km/h",
+      "Tốc độ tối đa cho phép là 50 km/h",
+      "Trọng tải tối đa của cầu là 50 tấn",
+      "Cự ly tối thiểu giữa hai xe là 50 m"
+    ],
+    "answer": 1,
+    "explanation": "Biển P.127 'Tốc độ tối đa cho phép' cấm các xe cơ giới chạy với tốc độ vượt quá trị số ghi trên biển (50 km/h)."
+  },
+  {
+    "id": 13,
+    "category": "both",
+    "topic": "Biển báo (QCVN 41:2024)",
+    "signType": "R.301d",
+    "question": "Biển báo hình tròn nền xanh dương có mũi tên trắng chỉ hướng rẽ phải (Biển R.301d) thuộc nhóm biển nào và có hiệu lực gì?",
+    "options": [
+      "Biển chỉ dẫn — khuyến khích rẽ phải",
+      "Biển hiệu lệnh — các xe chỉ được phép rẽ phải",
+      "Biển báo nguy hiểm — đường cong sang phải",
+      "Biển cấm — cấm rẽ phải"
+    ],
+    "answer": 1,
+    "explanation": "Biển R.301d là biển hiệu lệnh 'Các xe chỉ được rẽ phải', bắt buộc phải tuân theo."
+  },
+  {
+    "id": 14,
+    "category": "both",
+    "topic": "Xe ưu tiên",
+    "question": "Theo thứ tự quyền ưu tiên của các loại xe đi làm nhiệm vụ khẩn cấp, xe nào được ưu tiên đi trước xe cứu thương?",
+    "options": [
+      "Xe hộ đê",
+      "Xe chữa cháy đi làm nhiệm vụ và xe quân sự, công an đi làm nhiệm vụ khẩn cấp",
+      "Xe tang",
+      "Xe chở rác chuyên dùng"
+    ],
+    "answer": 1,
+    "explanation": "Thứ tự xe ưu tiên: 1. Xe chữa cháy -> 2. Xe quân sự, công an làm nhiệm vụ khẩn cấp, đoàn xe có cảnh sát dẫn đường -> 3. Xe cứu thương -> 4. Xe hộ đê, khắc phục sự cố thiên tai/dịch bệnh -> 5. Đoàn xe tang."
+  },
+  {
+    "id": 15,
+    "category": "both",
+    "topic": "Xử lý tình huống",
+    "question": "Khi đang điều khiển xe máy hoặc ô tô gặp trời mưa lớn, mặt đường trơn trượt có vũng nước sâu, cách xử lý nào an toàn nhất?",
+    "options": [
+      "Giữ tốc độ cao để vượt nhanh qua vũng nước",
+      "Giảm tốc độ từ xa, giữ khoảng cách an toàn lớn hơn bình thường, không phanh gấp hoặc đánh lái đột ngột",
+      "Bóp phanh trước thật mạnh khi vào vũng nước",
+      "Bật đèn pha chiếu xa liên tục"
+    ],
+    "answer": 1,
+    "explanation": "Đường trơn dễ gây trượt nước (aquaplaning) hoặc khóa bánh; cần giảm tốc, tăng khoảng cách an toàn và tránh phanh gấp/đánh lái gắt."
+  },
+  {
+    "id": 16,
+    "category": "both",
+    "topic": "Xử lý tình huống",
+    "question": "Khi xuống dốc dài, quanh co trên địa bàn đồi núi biên giới, người lái xe phải sử dụng phanh và số như thế nào cho đúng kỹ thuật?",
+    "options": [
+      "Cắt côn hoặc về số mo (N) cho xe trôi tự do để tiết kiệm xăng",
+      "Về số thấp (kết hợp phanh động cơ) và rà phanh ngắt quãng, không rà phanh liên tục",
+      "Đi số cao nhất và đạp phanh liên tục",
+      "Tắt máy khi xuống dốc"
+    ],
+    "answer": 1,
+    "explanation": "Về số thấp để tận dụng lực hãm của động cơ giúp tránh cháy má phanh, sôi dầu phanh và mất phanh khi xuống dốc dài."
+  },
+  {
+    "id": 17,
+    "category": "oto",
+    "topic": "Quy định xe ô tô",
+    "question": "Trên xe ô tô có trang bị dây đai an toàn, những người nào bắt buộc phải thắt dây đai an toàn khi xe đang chạy?",
+    "options": [
+      "Chỉ người lái xe",
+      "Người lái xe và người ngồi hàng ghế trước",
+      "Người lái xe và tất cả người được chở trên xe tại các vị trí có trang bị dây đai an toàn",
+      "Chỉ bắt buộc khi chạy trên cao tốc"
+    ],
+    "answer": 2,
+    "explanation": "Theo Luật 36/2024/QH15, người lái xe và người được chở trên xe ô tô phải thắt dây đai an toàn tại những chỗ có trang bị dây đai an toàn khi xe đang chạy."
+  },
+  {
+    "id": 18,
+    "category": "oto",
+    "topic": "Vận hành ô tô",
+    "question": "Khi muốn chuyển hướng (rẽ trái/rẽ phải) hoặc chuyển làn đường, người lái xe ô tô phải thực hiện theo trình tự nào?",
+    "options": [
+      "Đánh lái ngay rồi mới bật xi-nhan",
+      "Quan sát gương chiếu hậu và điểm mù -> Bật tín hiệu báo rẽ trước -> Giảm tốc độ -> Chuyển hướng khi bảo đảm an toàn",
+      "Chỉ cần bóp còi báo hiệu",
+      "Tăng tốc thật nhanh để cắt ngang đầu xe khác"
+    ],
+    "answer": 1,
+    "explanation": "Quy tắc chuyển hướng an toàn: Quan sát -> Bật tín hiệu sớm -> Giảm tốc độ -> Nhường đường cho người đi bộ/xe đi ngược chiều -> Chuyển hướng."
+  },
+  {
+    "id": 19,
+    "category": "oto",
+    "topic": "Vận hành ô tô",
+    "question": "Khi lùi xe ô tô tại khu vực chật hẹp hoặc nơi có tầm nhìn hạn chế, người lái xe cần làm gì?",
+    "options": [
+      "Lùi thật nhanh để giải phóng mặt bằng",
+      "Quan sát hai bên và phía sau xe, có tín hiệu cần thiết; trường hợp không quan sát được phía sau phải có người xi-nhan hoặc không được lùi",
+      "Chỉ nhìn qua gương chiếu hậu trong xe",
+      "Không cần bật đèn báo hiệu"
+    ],
+    "answer": 1,
+    "explanation": "Khi lùi xe phải quan sát phía sau, hai bên, có tín hiệu lùi và chỉ lùi khi thấy thật sự an toàn."
+  },
+  {
+    "id": 20,
+    "category": "both",
+    "topic": "Vượt xe an toàn",
+    "question": "Trong trường hợp nào sau đây người điều khiển phương tiện KHÔNG được phép vượt xe khác?",
+    "options": [
+      "Trên đoạn đường thẳng, tầm nhìn thông thoáng, không có biển cấm vượt",
+      "Trên cầu hẹp có một làn xe, đường vòng, đầu dốc có tầm nhìn hạn chế, hoặc nơi đường giao nhau",
+      "Khi xe phía trước đã bật tín hiệu rẽ trái và nhường đường bên phải",
+      "Ban ngày khi thời tiết tốt"
+    ],
+    "answer": 1,
+    "explanation": "Cấm vượt trên cầu hẹp 1 làn, đường vòng/đầu dốc khuất tầm nhìn, đường giao nhau, đường bộ giao đường sắt và khi có xe ưu tiên đang phát tín hiệu."
+  },
+  {
+    "id": 21,
+    "category": "both",
+    "topic": "Đèn chiếu sáng",
+    "question": "Khi điều khiển phương tiện gặp xe đi ngược chiều vào ban đêm, người lái xe phải sử dụng đèn chiếu sáng như thế nào?",
+    "options": [
+      "Giữ nguyên đèn chiếu xa (pha) để nhìn rõ đường",
+      "Phải chuyển từ đèn chiếu xa sang đèn chiếu gần (cos) để tránh làm chói mắt người lái xe ngược chiều",
+      "Tắt hẳn đèn chiếu sáng",
+      "Nháy đèn pha liên tục để ép xe ngược chiều dừng lại"
+    ],
+    "answer": 1,
+    "explanation": "Luật nghiêm cấm sử dụng đèn chiếu xa khi tránh xe đi ngược chiều hoặc trong khu đô thị/đông dân cư (trừ xe ưu tiên làm nhiệm vụ)."
+  },
+  {
+    "id": 22,
+    "category": "both",
+    "topic": "Văn hóa giao thông",
+    "question": "Khi xảy ra tai nạn giao thông hoặc chứng kiến vụ tai nạn giao thông, người điều khiển phương tiện có mặt tại hiện trường cần làm gì?",
+    "options": [
+      "Nhanh chóng rời khỏi hiện trường để tránh liên lụy",
+      "Dừng ngay phương tiện, giữ nguyên hiện trường, cấp cứu người bị nạn và báo ngay cho cơ quan Công an/UBND/Y tế gần nhất",
+      "Chỉ quay video đăng mạng xã hội",
+      "Tự ý di chuyển các phương tiện vào lề đường trước khi báo"
+    ],
+    "answer": 1,
+    "explanation": "Người liên quan và người có mặt tại nơi xảy ra tai nạn có trách nhiệm dừng lại, bảo vệ hiện trường, cấp cứu người bị nạn và báo cơ quan chức năng."
+  },
+  {
+    "id": 23,
+    "category": "moto",
+    "topic": "An toàn xe mô tô",
+    "question": "Khi đi qua ngã tư hoặc khu vực đông dân cư bằng xe mô tô, việc đội mũ bảo hiểm như thế nào mới đúng quy định và bảo đảm an toàn?",
+    "options": [
+      "Đội mũ bảo hiểm đạt chuẩn và cài quai đúng quy cách",
+      "Đội mũ nhưng không cần cài quai khi đi chậm",
+      "Đội mũ lưỡi trai thay mũ bảo hiểm",
+      "Treo mũ bảo hiểm ở ghi-đông"
+    ],
+    "answer": 0,
+    "explanation": "Người điều khiển và người ngồi trên xe mô tô, xe gắn máy bắt buộc phải đội mũ bảo hiểm có cài quai đúng quy cách."
+  },
+  {
+    "id": 24,
+    "category": "oto",
+    "topic": "Khoảng cách an toàn",
+    "question": "Khi xe ô tô chạy với tốc độ trên 60 km/h đến 80 km/h trên đường khô ráo, khoảng cách an toàn tối thiểu với xe chạy liền trước là bao nhiêu?",
+    "options": [
+      "35 m",
+      "55 m",
+      "70 m",
+      "100 m"
+    ],
+    "answer": 1,
+    "explanation": "Khoảng cách an toàn tối thiểu trên đường khô ráo: ≤60 km/h là 35 m; >60–80 km/h là 55 m; >80–100 km/h là 70 m; >100–120 km/h là 100 m."
+  },
+  {
+    "id": 25,
+    "category": "both",
+    "topic": "Kỹ năng kiểm tra xe",
+    "question": "Trước mỗi chuyến công tác hoặc khi tham gia giao thông bằng phương tiện cá nhân, bước kiểm tra kỹ thuật tối thiểu nào cần thực hiện?",
+    "options": [
+      "Kiểm tra áp suất lốp, hệ thống phanh, đèn chiếu sáng/xi-nhan, còi, gương chiếu hậu và mức nhiên liệu/dầu máy",
+      "Chỉ cần lau sạch biển số xe",
+      "Chỉ cần kiểm tra còi xe",
+      "Không cần kiểm tra nếu xe mới mua"
+    ],
+    "answer": 0,
+    "explanation": "Kiểm tra lốp, phanh, đèn, còi, gương chiếu hậu và nhiên liệu giúp phát hiện sớm hư hỏng tiềm ẩn, phòng ngừa tai nạn giao thông."
+  }
+]

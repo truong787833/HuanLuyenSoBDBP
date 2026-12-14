@@ -12,8 +12,8 @@ android {
         applicationId = "vn.bdbp.huanluyenso"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "1.5.7"
+        versionCode = 34
+        versionName = "1.5.8"
 
         vectorDrawables {
             useSupportLibrary = true

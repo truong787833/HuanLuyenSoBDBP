@@ -190,7 +190,7 @@
     }, { passive: true });
     window.addEventListener("load", function () {
       setTimeout(function () {
-        ["./index.html", "./3d.html", "./saban.html", "./chambia.html"].forEach(prefetchUrl);
+        ["./index.html", "./3d.html", "./saban.html", "./chambia.html", "./atgt.html"].forEach(prefetchUrl);
       }, 600);
     });
   })();

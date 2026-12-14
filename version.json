@@ -1,6 +1,6 @@
 {
-  "version": "1.5.7",
-  "buildNumber": 33,
-  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.7/HuanLuyenSoBDBP-v1.5.7.apk",
-  "releaseNotes": "Cập nhật v1.5.7: Bổ sung đầy đủ Súng chế áp UAV (Chống Flycam) gồm thông số kỹ chiến thuật, mô hình 3D tách lớp 6 bộ phận, quy trình tháo lắp/an toàn và câu hỏi trắc nghiệm; sẵn sàng gắn mô hình .glb thật."
+  "version": "1.5.8",
+  "buildNumber": 34,
+  "apkUrl": "https://github.com/truong787833/HuanLuyenSoBDBP/releases/download/v1.5.8/HuanLuyenSoBDBP-v1.5.8.apk",
+  "releaseNotes": "Cập nhật v1.5.8: Tích hợp phân hệ mới 'Huấn luyện & Kiểm tra ATGT' (/atgt) chạy 100% Offline trên cả Web Online và mạng LAN nội bộ (Thi thử 600 câu, SVG Sa hình số 8 & 4 bài Ô tô, Đồng hồ chấm thi 5:00, Sổ Phụ lục V 11 cột, Xuất CSV & In A4 ngang)."
 }

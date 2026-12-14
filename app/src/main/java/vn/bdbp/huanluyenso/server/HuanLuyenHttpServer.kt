@@ -87,6 +87,10 @@ class HuanLuyenHttpServer(
                 val typeName = rawUri.removePrefix("/__chambia_img/")
                 return serveWebChamBiaImage(typeName)
             }
+            rawUri == "/atgt" || rawUri == "/__atgt" -> return serveAssetFile("web_atgt.html", "text/html; charset=utf-8")
+            rawUri == "/data/atgt_questions.json" -> return serveAssetFile("data/atgt_questions.json", "application/json; charset=utf-8")
+            rawUri == "/js/atgt_app.js" -> return serveAssetFile("js/atgt_app.js", "application/javascript; charset=utf-8")
+            rawUri == "/css/web_ux.css" -> return serveAssetFile("css/web_ux.css", "text/css; charset=utf-8")
         }
 
         val decodedPath = try {
@@ -595,7 +599,7 @@ class HuanLuyenHttpServer(
                     /* Bento Grid Desktop (>= 768px) */
                     .bento-grid {
                         display: grid;
-                        grid-template-columns: repeat(3, 1fr);
+                        grid-template-columns: repeat(4, 1fr);
                         gap: 14px;
                         margin-bottom: 22px;
                     }
@@ -627,6 +631,10 @@ class HuanLuyenHttpServer(
                         background: linear-gradient(145deg, rgba(239, 68, 68, 0.12) 0%, var(--surface-1) 62%);
                         border-color: rgba(239, 68, 68, 0.25);
                     }
+                    .bento-atgt {
+                        background: linear-gradient(145deg, rgba(56, 189, 248, 0.14) 0%, var(--surface-1) 62%);
+                        border-color: rgba(56, 189, 248, 0.30);
+                    }
                     @media (hover: hover) {
                         .bento-card:hover {
                             transform: translateY(-4px);
@@ -635,6 +643,7 @@ class HuanLuyenHttpServer(
                         .bento-3d:hover { border-color: rgba(16, 185, 129, 0.65); }
                         .bento-saban:hover { border-color: rgba(251, 192, 45, 0.65); }
                         .bento-chambia:hover { border-color: rgba(239, 68, 68, 0.65); }
+                        .bento-atgt:hover { border-color: rgba(56, 189, 248, 0.65); }
                     }
                     .bento-card:active {
                         transform: scale(0.97);
@@ -1018,7 +1027,7 @@ class HuanLuyenHttpServer(
                             bottom: 0;
                             z-index: 40;
                             display: grid;
-                            grid-template-columns: repeat(4, 1fr);
+                            grid-template-columns: repeat(5, 1fr);
                             background: var(--glass);
                             backdrop-filter: blur(14px);
                             -webkit-backdrop-filter: blur(14px);
@@ -1121,6 +1130,24 @@ class HuanLuyenHttpServer(
                             </div>
                             <svg class="bento-watermark" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="1.25"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
                         </a>
+
+                        <a class="bento-card bento-atgt" href="/atgt">
+                            <div class="bento-top">
+                                <div class="bento-icon" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38BDF8;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                </div>
+                                <span class="bento-tag" style="background:rgba(56,189,248,0.18);color:#38BDF8;">ATGT</span>
+                            </div>
+                            <div class="bento-body">
+                                <div class="bento-title">Huấn luyện &amp; Kiểm tra ATGT</div>
+                                <div class="bento-desc">Thi thử 600 câu, Sa hình SVG &amp; Sổ Phụ lục V</div>
+                            </div>
+                            <div class="bento-cta" style="color:#38BDF8;">
+                                <span>Truy cập</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            </div>
+                            <svg class="bento-watermark" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="1.25"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </a>
                     </div>
 
                     <div id="kho-hoc-lieu" class="section-label">
@@ -1185,6 +1212,10 @@ class HuanLuyenHttpServer(
                     <a class="bnav-item" href="/__chambia">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
                         <span>Chấm bia</span>
+                    </a>
+                    <a class="bnav-item" href="/atgt">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>ATGT</span>
                     </a>
                 </nav>
 
@@ -1282,6 +1313,15 @@ class HuanLuyenHttpServer(
         """.trimIndent()
 
         return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+    }
+
+    private fun serveAssetFile(assetPath: String, mimeType: String): Response {
+        return try {
+            val content = context.assets.open(assetPath).bufferedReader().use { it.readText() }
+            newFixedLengthResponse(Response.Status.OK, mimeType, content)
+        } catch (e: Exception) {
+            newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Không tìm thấy tài nguyên: ${e.message}")
+        }
     }
 
     private fun serveWeb3DPage(): Response {
