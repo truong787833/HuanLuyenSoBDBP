@@ -183,6 +183,7 @@
     exam: null, // { mode: 'moto'|'oto', items: [], answers: {}, submitted: false, remainingSec: 900, timerId: null, passMin: 21 }
     activeDiagram: "a1_8",
     diagramZoom: 1,
+    practiceSoldierId: "",
     practiceTimer: { sec: 300, running: false, timerId: null },
     filterMonth: new Date().getMonth() + 1,
     filterYear: new Date().getFullYear(),
@@ -496,8 +497,26 @@
     var ss = String(tSec % 60).padStart(2, "0");
     var warnClass = tSec <= 60 ? "danger" : "";
 
+    var selectedSol = state.soldiers.find(function (s) { return s.id === state.practiceSoldierId; }) || state.soldiers[0] || null;
+    if (selectedSol) state.practiceSoldierId = selectedSol.id;
+    var activeVehicle = selectedSol ? selectedSol.vehicleType : "Xe mô tô";
+
     var soldierOptions = state.soldiers.map(function (s) {
-      return '<option value="' + esc(s.id) + '">' + esc(s.fullName) + ' (' + esc(s.vehicleType) + ')</option>';
+      var sel = selectedSol && s.id === selectedSol.id ? " selected" : "";
+      return '<option value="' + esc(s.id) + '"' + sel + '>' + esc(s.fullName) + ' (' + esc(s.vehicleType) + ')</option>';
+    }).join("");
+
+    var allExercises = [
+      { v: "Xe mô tô", label: "Xe mô tô — Hình số 8 (A1)", val: "Xe mô tô|Hình số 8 hạng A1", diag: "a1_8" },
+      { v: "Xe ô tô", label: "Xe ô tô — Tuyến hình chữ chi", val: "Xe ô tô|Tuyến hình chữ chi", diag: "oto_zig" },
+      { v: "Xe ô tô", label: "Xe ô tô — Ghép xe hàng dọc", val: "Xe ô tô|Ghép xe hàng dọc", diag: "oto_doc" },
+      { v: "Xe ô tô", label: "Xe ô tô — Ghép xe hàng ngang", val: "Xe ô tô|Ghép xe hàng ngang", diag: "oto_ngang" },
+      { v: "Xe ô tô", label: "Xe ô tô — Qua vệt bánh xe", val: "Xe ô tô|Qua vệt bánh xe", diag: "oto_vet" }
+    ];
+    var filteredExercises = allExercises.filter(function (ex) { return ex.v === activeVehicle; });
+    if (!filteredExercises.length) filteredExercises = allExercises;
+    var exerciseOptions = filteredExercises.map(function (ex) {
+      return '<option value="' + esc(ex.val) + '" data-diag="' + ex.diag + '">' + esc(ex.label) + '</option>';
     }).join("");
 
     var html =
@@ -530,17 +549,11 @@
         '<div class="atgt-form-grid" style="margin-top:10px;">' +
           '<div>' +
             '<label class="atgt-label">Chọn quân nhân</label>' +
-            '<select id="pracSoldier" class="atgt-input">' + soldierOptions + '</select>' +
+            '<select id="pracSoldier" class="atgt-input" onchange="AtgtApp.onPracticeSoldierChange(this.value)">' + soldierOptions + '</select>' +
           '</div>' +
           '<div>' +
-            '<label class="atgt-label">Loại xe &amp; Bài kiểm tra</label>' +
-            '<select id="pracExercise" class="atgt-input">' +
-              '<option value="Xe mô tô|Hình số 8 hạng A1">Xe mô tô — Hình số 8 (A1)</option>' +
-              '<option value="Xe ô tô|Tuyến hình chữ chi">Xe ô tô — Tuyến hình chữ chi</option>' +
-              '<option value="Xe ô tô|Ghép xe hàng dọc">Xe ô tô — Ghép xe hàng dọc</option>' +
-              '<option value="Xe ô tô|Ghép xe hàng ngang">Xe ô tô — Ghép xe hàng ngang</option>' +
-              '<option value="Xe ô tô|Qua vệt bánh xe">Xe ô tô — Qua vệt bánh xe</option>' +
-            '</select>' +
+            '<label class="atgt-label">Bài kiểm tra (' + esc(activeVehicle) + ')</label>' +
+            '<select id="pracExercise" class="atgt-input" onchange="AtgtApp.onPracticeExerciseChange(this)">' + exerciseOptions + '</select>' +
           '</div>' +
         '</div>' +
 
@@ -923,6 +936,26 @@
       state.activeDiagram = key;
       state.diagramZoom = 1;
       renderTab2();
+    },
+
+    onPracticeSoldierChange: function (soldierId) {
+      state.practiceSoldierId = soldierId;
+      var sol = state.soldiers.find(function (s) { return s.id === soldierId; });
+      if (sol) {
+        state.activeDiagram = sol.vehicleType === "Xe ô tô" ? "oto_zig" : "a1_8";
+        state.diagramZoom = 1;
+      }
+      renderTab2();
+    },
+
+    onPracticeExerciseChange: function (selEl) {
+      var opt = selEl.options[selEl.selectedIndex];
+      var diag = opt ? opt.getAttribute("data-diag") : "";
+      if (diag && DIAGRAMS[diag]) {
+        state.activeDiagram = diag;
+        state.diagramZoom = 1;
+        renderTab2();
+      }
     },
 
     zoomDiagram: function (delta) {
