@@ -4,8 +4,20 @@
   const container = document.getElementById("canvas-container");
   const pinsLayer = document.getElementById("pins-layer");
 
+  let grid = new THREE.GridHelper(10, 20, 0x7a9183, 0x9eb0a5);
+
+  function applyStudioTheme(isLight) {
+    scene.background = new THREE.Color(isLight ? 0xe3eae5 : 0x2c3832);
+    scene.remove(grid);
+    grid = isLight
+      ? new THREE.GridHelper(10, 20, 0x7b9485, 0xc3d0c8)
+      : new THREE.GridHelper(10, 20, 0x4e6b5b, 0x37483f);
+    grid.position.y = -1.15;
+    scene.add(grid);
+  }
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x121814);
+  const initialIsLight = document.documentElement.getAttribute("data-theme") === "light";
 
   const camera = new THREE.PerspectiveCamera(
     42,
@@ -15,12 +27,24 @@
   );
   camera.position.set(2.8, 1.35, 3.3);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(container.clientWidth, container.clientHeight);
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  } catch (_e) {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "default" });
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.38;
+  renderer.domElement.addEventListener("webglcontextlost", function (e) {
+    e.preventDefault();
+  }, false);
+  renderer.domElement.addEventListener("webglcontextrestored", function () {
+    resizeViewer();
+    renderer.render(scene, camera);
+  }, false);
   container.insertBefore(renderer.domElement, pinsLayer);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -30,26 +54,23 @@
   controls.maxDistance = 12;
   controls.autoRotateSpeed = 2.0;
 
-  // Ánh sáng studio 3 điểm
-  const hemiLight = new THREE.HemisphereLight(0xdff0e0, 0x1b241d, 0.85);
+  // Ánh sáng studio sáng rõ để nổi chi tiết vũ khí tối màu
+  const hemiLight = new THREE.HemisphereLight(0xf4faf6, 0x3b4a40, 1.25);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
   keyLight.position.set(4, 6, 5);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xfbc02d, 0.55);
+  const rimLight = new THREE.DirectionalLight(0xfff4d2, 0.9);
   rimLight.position.set(-5, 3, -4);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0xc8e6c9, 0.45);
-  fillLight.position.set(0, -4, 3);
+  const fillLight = new THREE.DirectionalLight(0xe0f2e9, 0.8);
+  fillLight.position.set(-2, -2, 4);
   scene.add(fillLight);
 
-  // Lưới tọa độ chiến thuật
-  const grid = new THREE.GridHelper(10, 20, 0x2e7d32, 0x1e2c20);
-  grid.position.y = -1.15;
-  scene.add(grid);
+  applyStudioTheme(initialIsLight);
 
   let weaponRoot = null;
   let partEntries = []; // { id, name, group, basePos, explodeVec, pinEl, localAnchor }
@@ -535,6 +556,7 @@
   }
 
   function clearCurrentWeapon() {
+    if (typeof resetSimEffects === "function") resetSimEffects();
     if (weaponRoot) {
       scene.remove(weaponRoot);
       disposeObject3D(weaponRoot);
@@ -1182,8 +1204,10 @@
 
   function loadProceduralWeapon(weaponId) {
     clearCurrentWeapon();
-    weaponRoot = createProceduralRoot(weaponId);
+    currentWeaponId = weaponId || "ak47";
+    weaponRoot = createProceduralRoot(currentWeaponId);
     scene.add(weaponRoot);
+    if (typeof initSimForWeapon === "function") initSimForWeapon(currentWeaponId);
     createPins();
     resetCamera();
   }
@@ -1275,16 +1299,28 @@
     }
   });
 
-  window.addEventListener("resize", () => {
+  function resizeViewer() {
     const w = container.clientWidth;
-    const h = Math.max(1, container.clientHeight);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-  });
+    const h = container.clientHeight;
+    if (w > 0 && h > 0) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+  }
 
+  window.addEventListener("resize", resizeViewer);
+  if (window.ResizeObserver) {
+    new ResizeObserver(resizeViewer).observe(container);
+  }
+
+  let lastFrameTime = performance.now();
   function animate() {
     requestAnimationFrame(animate);
+    const now = performance.now();
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+    if (typeof stepSim === "function") stepSim(dt);
     controls.update();
     renderer.render(scene, camera);
     updatePins();
@@ -1292,22 +1328,130 @@
   animate();
 
   // API giao tiếp với Kotlin
+  const glbMemCache = new Map();
+
+  function openGlbIdb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("NO_IDB"));
+        return;
+      }
+      const req = window.indexedDB.open("bdbp_glb_cache_v1", 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("models")) {
+          db.createObjectStore("models");
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function idbGetGlb(url) {
+    return openGlbIdb().then((db) => new Promise((resolve) => {
+      try {
+        const tx = db.transaction("models", "readonly");
+        const req = tx.objectStore("models").get(url);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_e) {
+        resolve(null);
+      }
+    })).catch(() => null);
+  }
+
+  function idbPutGlb(url, buffer) {
+    return openGlbIdb().then((db) => new Promise((resolve) => {
+      try {
+        const tx = db.transaction("models", "readwrite");
+        tx.objectStore("models").put(buffer, url);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_e) {
+        resolve(false);
+      }
+    })).catch(() => false);
+  }
+
+  async function loadGlbArrayBuffer(glbUrl, onProgress) {
+    if (glbMemCache.has(glbUrl)) {
+      return { buffer: glbMemCache.get(glbUrl), fromCache: true };
+    }
+    const diskBuf = await idbGetGlb(glbUrl);
+    if (diskBuf && diskBuf.byteLength > 0) {
+      glbMemCache.set(glbUrl, diskBuf);
+      return { buffer: diskBuf, fromCache: true };
+    }
+
+    const res = await fetch(glbUrl);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const total = Number(res.headers.get("content-length") || 0);
+    if (!res.body || !res.body.getReader) {
+      const buf = await res.arrayBuffer();
+      glbMemCache.set(glbUrl, buf);
+      idbPutGlb(glbUrl, buf);
+      return { buffer: buf, fromCache: false };
+    }
+
+    const reader = res.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        loaded += value.byteLength;
+        if (onProgress) {
+          const pct = total > 0 ? Math.min(99, Math.round((loaded * 100) / total)) : 0;
+          onProgress(pct, loaded / (1024 * 1024), total / (1024 * 1024));
+        }
+      }
+    }
+    const merged = new Uint8Array(loaded);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    const buf = merged.buffer;
+    glbMemCache.set(glbUrl, buf);
+    idbPutGlb(glbUrl, buf);
+    return { buffer: buf, fromCache: false };
+  }
+
   window.WeaponEngine = {
-    loadWeapon: function (weaponId, glbUrl) {
+    loadWeapon: function (weaponId, glbUrl, hooks) {
+      // Giải phóng WebGL renderer phụ của thumbnail để tránh tràn giới hạn WebGL context trên điện thoại
+      if (window._bdbpThumbEnv && window._bdbpThumbEnv.renderer) {
+        try { window._bdbpThumbEnv.renderer.dispose(); } catch (_e) {}
+        window._bdbpThumbEnv = null;
+      }
+      resizeViewer();
+      const h = hooks || {};
       if (glbUrl && glbUrl.length > 0 && THREE.GLTFLoader) {
-        const loader = new THREE.GLTFLoader();
-        loader.load(
-          glbUrl,
-          function (gltf) {
-            setupLoadedGltf(gltf.scene);
-          },
-          undefined,
-          function () {
-            loadProceduralWeapon(weaponId);
-          }
-        );
+        loadGlbArrayBuffer(glbUrl, h.onProgress).then(({ buffer, fromCache }) => {
+          const loader = new THREE.GLTFLoader();
+          loader.parse(
+            buffer,
+            "",
+            function (gltf) {
+              setupLoadedGltf(gltf.scene);
+              if (h.onReady) h.onReady(fromCache);
+            },
+            function () {
+              loadProceduralWeapon(weaponId);
+              if (h.onError) h.onError();
+            }
+          );
+        }).catch(() => {
+          loadProceduralWeapon(weaponId);
+          if (h.onError) h.onError();
+        });
       } else {
         loadProceduralWeapon(weaponId);
+        if (h.onReady) h.onReady(true);
       }
     },
     setExplode: function (percent) {
@@ -1332,7 +1476,16 @@
     resetView: function () {
       resetCamera();
     },
+    setTheme: function (isLight) {
+      applyStudioTheme(Boolean(isLight));
+    },
     renderThumbnail: function (weaponId, glbUrl, callback) {
+      var finished = false;
+      var finish = function (url) {
+        if (finished) return;
+        finished = true;
+        if (callback) callback(url || "");
+      };
       try {
         if (!window._bdbpThumbEnv) {
           const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -1355,41 +1508,738 @@
         }
         const env = window._bdbpThumbEnv;
         const snapshot = function (obj) {
-          const box = new THREE.Box3().setFromObject(obj);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-          const scale = 2.45 / maxDim;
-          const wrap = new THREE.Group();
-          obj.scale.multiplyScalar(scale);
-          obj.position.sub(center.multiplyScalar(scale));
-          wrap.add(obj);
-          env.scene.add(wrap);
-          env.renderer.render(env.scene, env.camera);
-          const url = env.renderer.domElement.toDataURL("image/png");
-          env.scene.remove(wrap);
-          if (callback) callback(url);
+          try {
+            const box = new THREE.Box3().setFromObject(obj);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+            const scale = 2.45 / maxDim;
+            const wrap = new THREE.Group();
+            obj.scale.multiplyScalar(scale);
+            obj.position.sub(center.multiplyScalar(scale));
+            wrap.add(obj);
+            env.scene.add(wrap);
+            env.renderer.render(env.scene, env.camera);
+            const url = env.renderer.domElement.toDataURL("image/jpeg", 0.82);
+            env.scene.remove(wrap);
+            finish(url);
+          } catch (_snapErr) {
+            finish("");
+          }
         };
         if (glbUrl && glbUrl.length > 0 && THREE.GLTFLoader) {
+          const fallbackTimer = setTimeout(function () {
+            if (!finished) snapshot(createProceduralRoot(weaponId));
+          }, 10000);
           const loader = new THREE.GLTFLoader();
           loader.load(
             glbUrl,
-            function (gltf) { snapshot(gltf.scene); },
+            function (gltf) {
+              clearTimeout(fallbackTimer);
+              if (finished) return;
+              try {
+                snapshot(gltf.scene);
+              } catch (_e) {
+                snapshot(createProceduralRoot(weaponId));
+              }
+            },
             undefined,
-            function () { snapshot(createProceduralRoot(weaponId)); }
+            function () {
+              clearTimeout(fallbackTimer);
+              if (!finished) snapshot(createProceduralRoot(weaponId));
+            }
           );
         } else {
           snapshot(createProceduralRoot(weaponId));
         }
       } catch (_e) {
-        if (callback) callback("");
+        finish("");
       }
     },
     disposeAll: function () {
       clearCurrentWeapon();
       renderer.dispose();
+    },
+    getSimConfig: function () {
+      return getActiveSimConfig();
+    },
+    getSimState: function () {
+      return Object.assign({}, simState, { config: getActiveSimConfig() });
+    },
+    setSimMode: function (mode) {
+      setSimModeInternal(mode);
+    },
+    setSimSpeed: function (speed) {
+      simState.speed = Number(speed) || 1;
+      notifySim();
+    },
+    toggleSimPause: function () {
+      simState.paused = !simState.paused;
+      notifySim();
+      return simState.paused;
+    },
+    toggleSimCover: function () {
+      toggleCoverInternal();
+      return simState.coverOpen;
+    },
+    toggleSimXRay: function () {
+      toggleXRayInternal();
+      return simState.xrayOn;
+    },
+    rackAction: function () {
+      rackSimInternal();
+    },
+    triggerAction: function (hold) {
+      triggerSimInternal(hold);
+    },
+    releaseTrigger: function () {
+      simState.holdingFire = false;
+    },
+    reloadAction: function () {
+      reloadSimInternal();
+    },
+    setCameraPreset: function (presetKey) {
+      applyCameraPreset(presetKey);
+    },
+    onSimUpdate: function (cb) {
+      simListener = typeof cb === "function" ? cb : null;
+      notifySim();
     }
   };
+
+  // ==================== HỆ THỐNG MÔ PHỎNG NGUYÊN LÝ 16 VŨ KHÍ / XE / MÁY BAY ====================
+  let currentWeaponId = "ak47";
+  let simListener = null;
+  let simFxGroup = null;
+  let simCasings = [];
+  let simProjectiles = [];
+  let simWaves = [];
+
+  const SIM_CONFIGS = {
+    ak47: {
+      kind: "gun", title: "Nguyên lý bắn & Khóa nòng (6 pha)",
+      modes: [{ id: "safe", label: "An toàn" }, { id: "semi", label: "Phát một" }, { id: "auto", label: "Liên thanh" }],
+      maxAmmo: 30, unit: "viên", rackLabel: "Lên đạn (Pha 2)", fireLabel: "Bóp cò (Bắn)", reloadLabel: "Nạp hộp mới",
+      coverPart: "ak_cover", coverLabel: "Mở nắp hộp khóa nòng",
+      xrayParts: ["ak_receiver", "ak_cover", "ak_handguard"],
+      boltPart: "ak_bolt", boltAxis: "z", boltDir: -1, boltDist: 0.35,
+      muzzle: [0, 0.06, 1.55], eject: [0.08, 0.12, 0.05],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.8, 1.35, 3.3], target: [0, 0, 0] },
+        { key: "chamber", label: "Buồng đạn & Khóa nòng", pos: [0.95, 0.45, 0.35], target: [0, 0.05, 0.0] },
+        { key: "gas", label: "Lỗ trích khí & Đầu nòng", pos: [1.15, 0.35, 1.15], target: [0, 0.06, 0.75] }
+      ]
+    },
+    stv215: {
+      kind: "gun", title: "Nguyên lý bắn STV-215 (6 pha)",
+      modes: [{ id: "safe", label: "An toàn" }, { id: "semi", label: "Phát một" }, { id: "auto", label: "Liên thanh" }],
+      maxAmmo: 30, unit: "viên", rackLabel: "Kéo tay lên đạn", fireLabel: "Bóp cò (Bắn)", reloadLabel: "Nạp hộp mới",
+      coverPart: "stv_cover", coverLabel: "Mở nắp hộp khóa nòng",
+      xrayParts: ["stv_receiver", "stv_cover", "stv_handguard"],
+      boltPart: "stv_bolt", boltAxis: "z", boltDir: -1, boltDist: 0.32,
+      muzzle: [0, 0.05, 1.25], eject: [0.08, 0.12, 0.04],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.6, 1.25, 3.0], target: [0, 0, 0] },
+        { key: "chamber", label: "Hộp khóa nòng & Tay kéo", pos: [-0.95, 0.45, 0.35], target: [0, 0.05, 0] },
+        { key: "gas", label: "Ốp lót & Loa che lửa", pos: [1.05, 0.35, 1.1], target: [0, 0.05, 0.7] }
+      ]
+    },
+    ckc: {
+      kind: "gun", title: "Nguyên lý bắn bán tự động CKC (6 pha)",
+      modes: [{ id: "safe", label: "An toàn" }, { id: "semi", label: "Phát một" }],
+      maxAmmo: 10, unit: "viên", rackLabel: "Kéo khóa nòng", fireLabel: "Bóp cò (Bắn)", reloadLabel: "Nạp kẹp 10 viên",
+      coverPart: "ckc_bolt", coverLabel: "Mở khóa nòng",
+      xrayParts: ["ckc_stock", "ckc_receiver"],
+      boltPart: "ckc_bolt", boltAxis: "z", boltDir: -1, boltDist: 0.3,
+      muzzle: [0, 0.05, 1.48], eject: [0.07, 0.14, 0.0],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.8, 1.35, 3.3], target: [0, 0, 0] },
+        { key: "chamber", label: "Khóa nòng & Hộp đạn", pos: [0.95, 0.45, 0.25], target: [0, 0.04, 0] },
+        { key: "gas", label: "Nòng súng & Lê gập", pos: [1.25, 0.3, 1.2], target: [0, 0.04, 0.85] }
+      ]
+    },
+    rpk: {
+      kind: "gun", title: "Nguyên lý bắn Trung liên RPK (6 pha)",
+      modes: [{ id: "safe", label: "An toàn" }, { id: "semi", label: "Phát một" }, { id: "auto", label: "Liên thanh" }],
+      maxAmmo: 40, unit: "viên", rackLabel: "Lên đạn (Pha 2)", fireLabel: "Bóp cò (Bắn)", reloadLabel: "Nạp hộp 40 viên",
+      coverPart: "rpk_cover", coverLabel: "Mở nắp hộp khóa nòng",
+      xrayParts: ["rpk_receiver", "rpk_cover"],
+      boltPart: "rpk_cover", boltAxis: "z", boltDir: -1, boltDist: 0.18,
+      muzzle: [0, 0.06, 1.72], eject: [0.09, 0.12, 0.05],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [3.0, 1.4, 3.5], target: [0, 0, 0] },
+        { key: "chamber", label: "Hộp khóa nòng & Thước ngắm", pos: [1.0, 0.45, 0.25], target: [0, 0.06, 0] },
+        { key: "gas", label: "Nòng dài & Chân hai càng", pos: [1.3, 0.25, 1.3], target: [0, -0.05, 0.85] }
+      ]
+    },
+    k54: {
+      kind: "gun", title: "Nguyên lý súng ngắn K54 (6 pha)",
+      modes: [{ id: "safe", label: "Khóa búa" }, { id: "semi", label: "Phát một" }],
+      maxAmmo: 8, unit: "viên", rackLabel: "Kéo thanh trượt", fireLabel: "Bóp cò (Bắn)", reloadLabel: "Thay hộp 8 viên",
+      coverPart: "k54_slide", coverLabel: "Tháo khối khóa nòng",
+      xrayParts: ["k54_frame", "k54_slide"],
+      boltPart: "k54_slide", boltAxis: "z", boltDir: -1, boltDist: 0.26,
+      muzzle: [0, 0.14, 0.72], eject: [0.06, 0.18, 0.05],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [1.9, 0.9, 2.2], target: [0, 0, 0] },
+        { key: "chamber", label: "Thanh trượt & Búa đập", pos: [0.85, 0.35, -0.15], target: [0, 0.12, 0] },
+        { key: "gas", label: "Nòng & Lò xo đẩy về", pos: [0.9, 0.25, 0.65], target: [0, 0.12, 0.25] }
+      ]
+    },
+    k57: {
+      kind: "gun", title: "Nguyên lý đại liên K57 (6 pha)",
+      modes: [{ id: "safe", label: "An toàn" }, { id: "auto", label: "Liên thanh" }],
+      maxAmmo: 250, unit: "viên", rackLabel: "Kéo tay lên đạn", fireLabel: "Bóp cò (Liên thanh)", reloadLabel: "Nạp băng 250v",
+      coverPart: "k57_shield", coverLabel: "Gập lá chắn thép",
+      xrayParts: ["k57_receiver", "k57_shield"],
+      boltPart: "k57_receiver", boltAxis: "z", boltDir: -1, boltDist: 0.12,
+      muzzle: [0, 0.24, 1.55], eject: [-0.08, 0.26, -0.1],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [3.0, 1.4, 3.4], target: [0, 0.1, 0] },
+        { key: "chamber", label: "Hộp khóa nòng & Băng đạn", pos: [1.2, 0.6, -0.35], target: [0, 0.2, -0.2] },
+        { key: "gas", label: "Nòng tản nhiệt & Giá súng", pos: [1.4, 0.4, 1.2], target: [0, 0.1, 0.6] }
+      ]
+    },
+    pk127: {
+      kind: "gun", title: "Nguyên lý súng máy 12,7 mm (6 pha)",
+      modes: [{ id: "safe", label: "An toàn" }, { id: "auto", label: "Liên thanh" }],
+      maxAmmo: 50, unit: "viên", rackLabel: "Lên đạn (Kéo cò)", fireLabel: "Bóp cò (12,7mm)", reloadLabel: "Nạp băng 50 viên",
+      coverPart: "pk127_sight", coverLabel: "Gập kính ngắm PK",
+      xrayParts: ["pk127_receiver"],
+      boltPart: "pk127_receiver", boltAxis: "z", boltDir: -1, boltDist: 0.14,
+      muzzle: [0, 0.35, 1.75], eject: [0.1, 0.35, -0.1],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [3.1, 1.45, 3.5], target: [0, 0.15, 0] },
+        { key: "chamber", label: "Hộp khóa nòng & Tay nắm kép", pos: [1.1, 0.7, -0.45], target: [0, 0.3, -0.25] },
+        { key: "gas", label: "Loa giảm giật & Giá 3 chân", pos: [1.4, 0.4, 1.3], target: [0, 0.2, 0.7] }
+      ]
+    },
+    b41: {
+      kind: "launcher", title: "Nguyên lý phóng đạn chống tăng B41",
+      modes: [{ id: "safe", label: "Chốt an toàn" }, { id: "semi", label: "Sẵn sàng phóng" }],
+      maxAmmo: 1, unit: "quả", rackLabel: "Lắp đạn & Mở búa", fireLabel: "Bóp cò phóng PG-7", reloadLabel: "Nạp đạn mới",
+      coverPart: "b41_wood", coverLabel: "Mở ốp cách nhiệt",
+      xrayParts: ["b41_tube"],
+      projParts: ["b41_warhead", "b41_booster"],
+      muzzle: [0, 0.05, 1.45], backblast: [0, 0.05, -1.25],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.9, 1.3, 3.2], target: [0, 0, 0.1] },
+        { key: "chamber", label: "Kính ngắm PGO-7 & Tay cò", pos: [-1.05, 0.45, 0.3], target: [0, 0, 0.15] },
+        { key: "gas", label: "Đầu đạn PG-7 & Loa phụt", pos: [1.4, 0.35, 1.3], target: [0, 0, 0.55] }
+      ]
+    },
+    coi60: {
+      kind: "mortar", title: "Nguyên lý thả đạn & Phóng Cối 60 mm",
+      modes: [{ id: "safe", label: "Kiểm tra nòng" }, { id: "semi", label: "Sẵn sàng bắn" }],
+      maxAmmo: 1, unit: "quả", rackLabel: "Đưa đạn vào miệng nòng", fireLabel: "Thả đạn (Phóng)", reloadLabel: "Chuẩn bị đạn mới",
+      coverPart: "coi60_sight", coverLabel: "Tháo kính MP-41",
+      xrayParts: ["coi60_tube"],
+      projParts: ["coi60_ammo"],
+      muzzle: [0, 0.95, 0.55],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.6, 1.35, 2.8], target: [0, 0.2, 0] },
+        { key: "chamber", label: "Kính ngắm MP-41 & Giá 2 chân", pos: [-1.1, 0.7, 0.65], target: [0, 0.35, 0.2] },
+        { key: "gas", label: "Miệng nòng & Đạn cối", pos: [1.1, 1.15, 1.0], target: [0, 0.65, 0.35] }
+      ]
+    },
+    uav_jammer: {
+      kind: "jammer", title: "Nguyên lý phát sóng chế áp Flycam/UAV",
+      modes: [{ id: "safe", label: "Khóa nguồn" }, { id: "auto", label: "Chế áp 2.4/5.8GHz" }],
+      maxAmmo: 100, unit: "% pin", rackLabel: "Kiểm tra pin & Băng tần", fireLabel: "Phát sóng chế áp", reloadLabel: "Sạc đầy pin",
+      coverPart: "uav_battery", coverLabel: "Tháo khối pin rời",
+      xrayParts: ["uav_body", "uav_emitter"],
+      muzzle: [0, 0.04, 1.2],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.6, 1.2, 2.9], target: [0, 0, 0] },
+        { key: "chamber", label: "Khối phát nhiễu & Kính ngắm", pos: [0.95, 0.45, 0.25], target: [0, 0.05, 0.1] },
+        { key: "gas", label: "Cụm ăng-ten định hướng", pos: [1.1, 0.35, 1.25], target: [0, 0.02, 0.75] }
+      ]
+    },
+    luudan_f1: {
+      kind: "grenade", title: "Nguyên lý nổ chậm Lựu đạn F1 (3,2–4s)",
+      modes: [{ id: "safe", label: "Cài chốt an toàn" }, { id: "semi", label: "Rút chốt sẵn sàng" }],
+      maxAmmo: 1, unit: "quả", rackLabel: "Rút chốt an toàn", fireLabel: "Buông mỏ vịt (Kích nổ)", reloadLabel: "Phục hồi nguyên trạng",
+      coverPart: "f1_body", coverLabel: "Mở nửa vỏ gang",
+      xrayParts: ["f1_body"],
+      muzzle: [0, 0.1, 0],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [1.9, 0.9, 2.2], target: [0, 0, 0] },
+        { key: "chamber", label: "Ngòi nổ, Kíp & Thuốc TNT", pos: [0.95, 0.35, 0.95], target: [0, 0.05, 0] },
+        { key: "gas", label: "Chốt an toàn & Mỏ vịt", pos: [0.85, 0.65, 0.9], target: [0, 0.35, 0] }
+      ]
+    },
+    bocpha: {
+      kind: "charge", title: "Nguyên lý điểm hỏa Bọc phá",
+      modes: [{ id: "safe", label: "Chưa lắp kíp" }, { id: "semi", label: "Đã lắp kíp & nụ xùy" }],
+      maxAmmo: 1, unit: "lượng nổ", rackLabel: "Lắp kíp & Nụ xùy", fireLabel: "Giật nụ xùy (Kích nổ)", reloadLabel: "Đặt lại lượng nổ",
+      coverPart: "bp_tube", coverLabel: "Tách ống bọc phá",
+      xrayParts: ["bp_charge", "bp_tube"],
+      muzzle: [0, 0.1, 0],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.6, 1.2, 2.9], target: [0, 0, 0] },
+        { key: "chamber", label: "Kíp số 8 & Dây cháy chậm", pos: [0.9, 0.55, 0.85], target: [0, 0.15, 0] },
+        { key: "gas", label: "Khối TNT & Ống bọc phá", pos: [1.5, 0.4, 1.4], target: [0, -0.1, 0.2] }
+      ]
+    },
+    min_chongtang: {
+      kind: "mine", title: "Nguyên lý kích nổ Mìn chống tăng & ĐH",
+      modes: [{ id: "safe", label: "Khóa bảo hiểm" }, { id: "semi", label: "Bố trí chiến đấu" }],
+      maxAmmo: 1, unit: "quả", rackLabel: "Mở chốt ngòi MV-5", fireLabel: "Tác động lực đè (Nổ)", reloadLabel: "Đặt lại mìn",
+      coverPart: "min_body", coverLabel: "Mở nắp vỏ mìn",
+      xrayParts: ["min_body"],
+      muzzle: [0, 0.15, 0],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.4, 1.2, 2.6], target: [0, 0, 0] },
+        { key: "chamber", label: "Ngòi đè nổ MV-5 & TNT", pos: [1.0, 0.6, 0.95], target: [0, 0.1, 0] },
+        { key: "gas", label: "Mìn định hướng ĐH", pos: [1.2, 0.4, 1.3], target: [0, 0.05, 0.5] }
+      ]
+    },
+    bom_pha: {
+      kind: "bomb", title: "Nguyên lý cắt bom & Ngòi nổ Bom FAB-250",
+      modes: [{ id: "safe", label: "Treo trên giá" }, { id: "semi", label: "Cắt bom (Mở chong chóng)" }],
+      maxAmmo: 1, unit: "quả", rackLabel: "Cắt bom & Quay chong chóng", fireLabel: "Chạm mục tiêu (Kích nổ)", reloadLabel: "Treo lại bom",
+      coverPart: "bom_body", coverLabel: "Mở vỏ thân bom",
+      xrayParts: ["bom_body"],
+      muzzle: [0, 0, 0.65],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [2.7, 1.25, 3.0], target: [0, 0, 0] },
+        { key: "chamber", label: "Ngòi nổ đầu & Móc treo", pos: [1.0, 0.5, 1.05], target: [0, 0, 0.4] },
+        { key: "gas", label: "Cụm cánh đuôi ổn định", pos: [1.2, 0.45, -1.2], target: [0, 0, -0.5] }
+      ]
+    },
+    t54: {
+      kind: "tank", title: "Mô phỏng Tác chiến Xe tăng T-54 / T-55",
+      modes: [{ id: "safe", label: "Hành quân (Khóa pháo)" }, { id: "semi", label: "Quay tháp & Bắn 100mm" }, { id: "auto", label: "Bắn PK 12,7mm nóc" }],
+      maxAmmo: 34, unit: "viên 100mm", rackLabel: "Quay tháp pháo & Nạp đạn", fireLabel: "Khai hỏa!", reloadLabel: "Bổ sung cơ số",
+      coverPart: "t54_engine", coverLabel: "Mở nắp khoang động cơ",
+      xrayParts: ["t54_hull", "t54_turret"],
+      muzzle: [0, 0.36, 1.85], mgMuzzle: [0.22, 0.65, 0.55],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [3.2, 1.5, 3.5], target: [0, 0.1, 0] },
+        { key: "chamber", label: "Tháp pháo & Pháo 100mm", pos: [1.4, 0.85, 1.25], target: [0, 0.35, 0.4] },
+        { key: "gas", label: "Khoang động cơ V-55", pos: [-1.4, 0.9, -1.5], target: [0, 0.15, -0.7] }
+      ]
+    },
+    su30: {
+      kind: "jet", title: "Mô phỏng Bay & Công kích Su-30MK2",
+      modes: [{ id: "safe", label: "Đỗ sân đỗ (Tắt máy)" }, { id: "semi", label: "Phóng vũ khí từ cánh" }, { id: "auto", label: "Đốt tăng lực AL-31FP" }],
+      maxAmmo: 8, unit: "tên lửa", rackLabel: "Mở khóa vũ khí & Đốt tăng lực", fireLabel: "Phóng tên lửa!", reloadLabel: "Treo lại giá cánh",
+      coverPart: "su30_canopy", coverLabel: "Mở vòm kính buồng lái",
+      xrayParts: ["su30_fuselage"],
+      muzzle: [0.65, -0.05, 0.35],
+      cameras: [
+        { key: "overview", label: "Toàn cảnh", pos: [3.2, 1.45, 3.4], target: [0, 0.05, 0] },
+        { key: "chamber", label: "Buồng lái 2 phi công", pos: [1.05, 0.65, 1.15], target: [0, 0.2, 0.45] },
+        { key: "gas", label: "2 Động cơ phản lực AL-31FP", pos: [1.25, 0.5, -1.8], target: [0, 0.0, -0.85] }
+      ]
+    }
+  };
+
+  function getActiveSimConfig() {
+    return SIM_CONFIGS[currentWeaponId] || SIM_CONFIGS.ak47;
+  }
+
+  const simState = {
+    mode: "semi",
+    speed: 1.0,
+    paused: false,
+    ammo: 30,
+    chamberLoaded: true,
+    coverOpen: false,
+    xrayOn: false,
+    firing: false,
+    holdingFire: false,
+    phase: 0,
+    phaseText: "Sẵn sàng (Pha 1: Chọn chế độ)",
+    rackAnim: 0,
+    turretAngle: 0
+  };
+
+  function getPartEntry(partId) {
+    return partEntries.find((p) => p.id === partId) || null;
+  }
+
+  function notifySim() {
+    if (simListener) {
+      const cfg = getActiveSimConfig();
+      simListener({
+        mode: simState.mode,
+        speed: simState.speed,
+        paused: simState.paused,
+        ammo: simState.ammo,
+        maxAmmo: cfg.maxAmmo,
+        unit: cfg.unit,
+        coverOpen: simState.coverOpen,
+        xrayOn: simState.xrayOn,
+        phaseText: simState.phaseText,
+        config: cfg
+      });
+    }
+  }
+
+  function resetSimEffects() {
+    if (simFxGroup && simFxGroup.parent) {
+      simFxGroup.parent.remove(simFxGroup);
+      disposeObject3D(simFxGroup);
+    }
+    simFxGroup = null;
+    simCasings = [];
+    simProjectiles = [];
+    simWaves = [];
+  }
+
+  function ensureFxGroup() {
+    if (!simFxGroup && weaponRoot) {
+      simFxGroup = new THREE.Group();
+      weaponRoot.add(simFxGroup);
+    }
+    return simFxGroup;
+  }
+
+  function initSimForWeapon(wId) {
+    resetSimEffects();
+    const cfg = getActiveSimConfig();
+    simState.mode = cfg.modes[1] ? cfg.modes[1].id : cfg.modes[0].id;
+    simState.speed = 1.0;
+    simState.paused = false;
+    simState.ammo = cfg.maxAmmo;
+    simState.chamberLoaded = true;
+    simState.coverOpen = false;
+    simState.xrayOn = false;
+    simState.firing = false;
+    simState.holdingFire = false;
+    simState.phase = 0;
+    simState.rackAnim = 0;
+    simState.turretAngle = 0;
+    simState.phaseText = "Sẵn sàng (" + cfg.title + ")";
+    notifySim();
+  }
+
+  function setSimModeInternal(m) {
+    const cfg = getActiveSimConfig();
+    simState.mode = m;
+    const found = cfg.modes.find((x) => x.id === m);
+    simState.phaseText = "Chế độ: " + (found ? found.label : m);
+    if (cfg.kind === "jet" && m === "auto") {
+      simState.phaseText = "Động cơ AL-31FP đang đốt tăng lực toàn phần!";
+    } else if (cfg.kind === "jammer" && m === "auto") {
+      simState.phaseText = "Sẵn sàng phát sóng chế áp 2.4 / 5.8 GHz";
+    }
+    notifySim();
+  }
+
+  function toggleCoverInternal() {
+    const cfg = getActiveSimConfig();
+    simState.coverOpen = !simState.coverOpen;
+    const entry = cfg.coverPart ? getPartEntry(cfg.coverPart) : null;
+    if (entry) {
+      entry.group.visible = !simState.coverOpen;
+    }
+    simState.phaseText = simState.coverOpen ? ("Đã mở: " + cfg.coverLabel) : "Đã đóng lại vị trí ban đầu";
+    notifySim();
+  }
+
+  function toggleXRayInternal() {
+    const cfg = getActiveSimConfig();
+    simState.xrayOn = !simState.xrayOn;
+    (cfg.xrayParts || []).forEach((pid) => {
+      const entry = getPartEntry(pid);
+      if (!entry) return;
+      entry.group.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          obj.material.transparent = simState.xrayOn;
+          obj.material.opacity = simState.xrayOn ? 0.28 : 1.0;
+          obj.material.needsUpdate = true;
+        }
+      });
+    });
+    simState.phaseText = simState.xrayOn ? "Đang bật X-Ray nhìn xuyên chi tiết bên trong" : "Đã tắt chế độ X-Ray";
+    notifySim();
+  }
+
+  function rackSimInternal() {
+    const cfg = getActiveSimConfig();
+    simState.rackAnim = 1.0;
+    simState.chamberLoaded = simState.ammo > 0;
+    if (cfg.kind === "tank") {
+      simState.turretAngle = simState.turretAngle === 0 ? 0.45 : 0;
+    }
+    simState.phaseText = "Pha 2: " + cfg.rackLabel + " — Sẵn sàng khai hỏa";
+    notifySim();
+  }
+
+  function reloadSimInternal() {
+    const cfg = getActiveSimConfig();
+    simState.ammo = cfg.maxAmmo;
+    simState.chamberLoaded = true;
+    simState.firing = false;
+    simState.phase = 0;
+    // Khôi phục vị trí các bộ phận về basePos + explodeFactor
+    partEntries.forEach((entry) => {
+      entry.group.visible = !(simState.coverOpen && entry.id === cfg.coverPart);
+      entry.group.rotation.set(0, 0, 0);
+      entry.group.position.copy(entry.basePos).addScaledVector(entry.explodeVec, explodeFactor);
+    });
+    simState.phaseText = "Đã nạp lại (" + cfg.maxAmmo + " " + cfg.unit + ")";
+    notifySim();
+  }
+
+  function spawnFlash(pos, colorHex, radius) {
+    const fx = ensureFxGroup();
+    if (!fx) return;
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius || 0.14, 10, 10),
+      new THREE.MeshBasicMaterial({ color: colorHex || 0xfde047, transparent: true, opacity: 0.95 })
+    );
+    mesh.position.set(pos[0], pos[1], pos[2]);
+    mesh.userData = { life: 0.25, maxLife: 0.25, grow: 2.2 };
+    fx.add(mesh);
+    simWaves.push(mesh);
+  }
+
+  function spawnCasing(pos) {
+    const fx = ensureFxGroup();
+    if (!fx) return;
+    const c = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014, 0.014, 0.075, 8),
+      MAT.brass.clone()
+    );
+    c.position.set(pos[0], pos[1], pos[2]);
+    c.userData = {
+      vel: new THREE.Vector3(0.9 + Math.random() * 0.4, 1.3 + Math.random() * 0.5, -0.2 + Math.random() * 0.3),
+      rot: new THREE.Vector3(8, 6, 10),
+      life: 1.5
+    };
+    fx.add(c);
+    simCasings.push(c);
+  }
+
+  function spawnProjectile(pos, dirVec, colorHex, sizeVec) {
+    const fx = ensureFxGroup();
+    if (!fx) return;
+    const p = new THREE.Mesh(
+      new THREE.CylinderGeometry(sizeVec[0], sizeVec[1], sizeVec[2], 10),
+      new THREE.MeshStandardMaterial({ color: colorHex || 0xfacc15, emissive: colorHex || 0xea580c, emissiveIntensity: 0.6 })
+    );
+    p.rotation.x = Math.PI / 2;
+    p.position.set(pos[0], pos[1], pos[2]);
+    p.userData = { vel: dirVec.clone(), life: 1.8 };
+    fx.add(p);
+    simProjectiles.push(p);
+  }
+
+  function spawnWaveRing(pos) {
+    const fx = ensureFxGroup();
+    if (!fx) return;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.14, 0.018, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+    );
+    ring.position.set(pos[0], pos[1], pos[2]);
+    ring.userData = { life: 0.85, maxLife: 0.85, grow: 4.5, moveZ: 2.2 };
+    fx.add(ring);
+    simWaves.push(ring);
+  }
+
+  function triggerSimInternal(hold) {
+    const cfg = getActiveSimConfig();
+    if (hold) simState.holdingFire = true;
+    if (simState.mode === "safe") {
+      simState.phaseText = "Đang ở chế độ An toàn / Khóa — Chuyển chế độ trước!";
+      notifySim();
+      return;
+    }
+    if (simState.firing || simState.ammo <= 0 || !simState.chamberLoaded) {
+      if (simState.ammo <= 0) {
+        simState.phaseText = "Đã hết cơ số — Bấm Nạp lại để tiếp tục!";
+        notifySim();
+      }
+      return;
+    }
+    simState.firing = true;
+    simState.phase = 0;
+    simState.ammo = Math.max(0, simState.ammo - (cfg.kind === "jammer" ? 5 : 1));
+
+    if (cfg.kind === "gun") {
+      spawnFlash(cfg.muzzle, 0xfde047, 0.13);
+      if (cfg.eject) spawnCasing(cfg.eject);
+      simState.phaseText = "Pha 3–4: Phát hỏa, đầu đạn bay ra & trích khí đẩy";
+    } else if (cfg.kind === "launcher") {
+      spawnFlash(cfg.muzzle, 0xf97316, 0.22);
+      if (cfg.backblast) spawnFlash(cfg.backblast, 0xfef08a, 0.28);
+      spawnProjectile(cfg.muzzle, new THREE.Vector3(0, 0.15, 5.5), 0x3f6212, [0.06, 0.04, 0.35]);
+      simState.phaseText = "Đạn PG-7 phóng về mục tiêu • Luồng phụt phản lực phía sau!";
+    } else if (cfg.kind === "mortar") {
+      spawnFlash(cfg.muzzle, 0xf97316, 0.2);
+      spawnProjectile(cfg.muzzle, new THREE.Vector3(0, 4.5, 1.8), 0x9ca3af, [0.06, 0.06, 0.25]);
+      simState.phaseText = "Đạn cối chạm kim hỏa đáy nòng → phóng theo quỹ đạo cầu vồng!";
+    } else if (cfg.kind === "jammer") {
+      spawnWaveRing(cfg.muzzle);
+      simState.phaseText = "Đang phát chùm sóng điện từ định hướng chế áp UAV!";
+    } else if (cfg.kind === "grenade" || cfg.kind === "charge" || cfg.kind === "mine" || cfg.kind === "bomb") {
+      simState.phaseText = "Pha 3: Ngòi / dây cháy chậm đang kích hoạt...";
+    } else if (cfg.kind === "tank") {
+      if (simState.mode === "auto" && cfg.mgMuzzle) {
+        spawnFlash(cfg.mgMuzzle, 0xfde047, 0.12);
+        simState.phaseText = "Súng máy phòng không 12,7mm trên nóc đang khai hỏa!";
+      } else {
+        spawnFlash(cfg.muzzle, 0xf97316, 0.32);
+        spawnProjectile(cfg.muzzle, new THREE.Vector3(0, 0.05, 7.0), 0xfacc15, [0.05, 0.05, 0.4]);
+        simState.phaseText = "Pháo chính 100mm D-10T2S khai hỏa & lùi nòng giảm giật!";
+      }
+    } else if (cfg.kind === "jet") {
+      spawnFlash([0.65, -0.05, 0.35], 0xfde047, 0.18);
+      spawnProjectile([0.65, -0.05, 0.35], new THREE.Vector3(0, -0.1, 6.5), 0xe2e8f0, [0.04, 0.04, 0.55]);
+      spawnProjectile([-0.65, -0.05, 0.35], new THREE.Vector3(0, -0.1, 6.5), 0xe2e8f0, [0.04, 0.04, 0.55]);
+      simState.phaseText = "Phóng cặp tên lửa không đối không từ giá treo cánh Su-30MK2!";
+    }
+    notifySim();
+  }
+
+  function applyCameraPreset(key) {
+    const cfg = getActiveSimConfig();
+    const found = (cfg.cameras || []).find((c) => c.key === key) || (cfg.cameras && cfg.cameras[0]);
+    if (!found) return;
+    camera.position.set(found.pos[0], found.pos[1], found.pos[2]);
+    controls.target.set(found.target[0], found.target[1], found.target[2]);
+    controls.update();
+  }
+
+  function stepSim(rawDt) {
+    if (!weaponRoot || simState.paused) return;
+    const dt = rawDt * simState.speed;
+    const cfg = getActiveSimConfig();
+
+    // Lên đạn kéo lùi nhẹ
+    if (simState.rackAnim > 0) {
+      simState.rackAnim = Math.max(0, simState.rackAnim - dt * 2.4);
+      const bEntry = cfg.boltPart ? getPartEntry(cfg.boltPart) : null;
+      if (bEntry) {
+        const pull = Math.sin(simState.rackAnim * Math.PI) * (cfg.boltDist || 0.3);
+        bEntry.group.position.copy(bEntry.basePos).addScaledVector(bEntry.explodeVec, explodeFactor);
+        bEntry.group.position[cfg.boltAxis || "z"] += (cfg.boltDir || -1) * pull;
+      }
+    }
+
+    // Xe tăng quay tháp pháo mượt
+    if (cfg.kind === "tank") {
+      const turret = getPartEntry("t54_turret");
+      const gun = getPartEntry("t54_gun");
+      const mg = getPartEntry("t54_mg");
+      const curY = turret ? turret.group.rotation.y : 0;
+      const nextY = curY + (simState.turretAngle - curY) * Math.min(1, dt * 3.5);
+      if (turret) turret.group.rotation.y = nextY;
+      if (gun) gun.group.rotation.y = nextY;
+      if (mg) mg.group.rotation.y = nextY;
+    }
+
+    // Máy bay đốt tăng lực khi chọn chế độ auto
+    if (cfg.kind === "jet" && simState.mode === "auto" && Math.random() < dt * 12) {
+      spawnFlash([0.18, -0.04, -1.25], 0x38bdf8, 0.12);
+      spawnFlash([-0.18, -0.04, -1.25], 0x38bdf8, 0.12);
+    }
+
+    // Xử lý chu trình 6 pha khi đang firing
+    if (simState.firing) {
+      simState.phase += dt * 3.2;
+      const p = simState.phase;
+
+      if (cfg.kind === "gun" && cfg.boltPart) {
+        const bEntry = getPartEntry(cfg.boltPart);
+        if (bEntry) {
+          const recoil = Math.sin(Math.min(1, p) * Math.PI) * (cfg.boltDist || 0.32);
+          bEntry.group.position.copy(bEntry.basePos).addScaledVector(bEntry.explodeVec, explodeFactor);
+          bEntry.group.position[cfg.boltAxis || "z"] += (cfg.boltDir || -1) * recoil;
+        }
+        if (p > 0.45 && p < 0.75) {
+          simState.phaseText = "Pha 5: Khóa nòng lùi hết cỡ & hất vỏ đạn ra ngoài";
+          notifySim();
+        } else if (p >= 0.75 && p < 1.0) {
+          simState.phaseText = "Pha 6: Lò xo đẩy về đưa viên đạn mới vào buồng";
+          notifySim();
+        }
+      } else if (cfg.kind === "tank" && simState.mode !== "auto") {
+        const gun = getPartEntry("t54_gun");
+        if (gun) {
+          const r = Math.sin(Math.min(1, p) * Math.PI) * 0.28;
+          gun.group.position.copy(gun.basePos).addScaledVector(gun.explodeVec, explodeFactor);
+          gun.group.position.z -= r;
+        }
+      } else if (cfg.kind === "launcher" || cfg.kind === "mortar") {
+        (cfg.projParts || []).forEach((pid) => {
+          const pe = getPartEntry(pid);
+          if (pe) pe.group.visible = p > 0.9;
+        });
+      } else if (cfg.kind === "grenade" || cfg.kind === "charge" || cfg.kind === "mine" || cfg.kind === "bomb") {
+        if (p > 0.55 && p < 0.7) {
+          spawnFlash(cfg.muzzle, 0xef4444, 0.55);
+          simState.phaseText = "Pha cuối: Kích nổ hoàn toàn! Bấm Nạp lại để thực hành lại.";
+          notifySim();
+        }
+      } else if (cfg.kind === "jammer" && Math.floor(p * 4) > Math.floor((p - dt * 3.2) * 4)) {
+        spawnWaveRing(cfg.muzzle);
+      }
+
+      if (p >= 1.0) {
+        simState.firing = false;
+        simState.phase = 0;
+        if (cfg.boltPart) {
+          const bEntry = getPartEntry(cfg.boltPart);
+          if (bEntry) bEntry.group.position.copy(bEntry.basePos).addScaledVector(bEntry.explodeVec, explodeFactor);
+        }
+        if (cfg.kind === "tank") {
+          const gun = getPartEntry("t54_gun");
+          if (gun) gun.group.position.copy(gun.basePos).addScaledVector(gun.explodeVec, explodeFactor);
+        }
+        if (simState.mode === "auto" && simState.holdingFire && simState.ammo > 0) {
+          triggerSimInternal(true);
+        } else {
+          simState.phaseText = simState.ammo > 0 ? "Hoàn tất chu trình — Sẵn sàng phát tiếp theo" : "Hết cơ số — Bấm Nạp lại";
+          notifySim();
+        }
+      }
+    }
+
+    // Cập nhật vỏ đạn rơi
+    for (let i = simCasings.length - 1; i >= 0; i--) {
+      const c = simCasings[i];
+      c.position.addScaledVector(c.userData.vel, dt);
+      c.userData.vel.y -= 4.8 * dt;
+      c.rotation.x += c.userData.rot.x * dt;
+      c.rotation.z += c.userData.rot.z * dt;
+      c.userData.life -= dt;
+      if (c.userData.life <= 0 || c.position.y < -1.2) {
+        if (c.parent) c.parent.remove(c);
+        simCasings.splice(i, 1);
+      }
+    }
+
+    // Cập nhật đạn/tên lửa bay
+    for (let i = simProjectiles.length - 1; i >= 0; i--) {
+      const pr = simProjectiles[i];
+      pr.position.addScaledVector(pr.userData.vel, dt);
+      pr.userData.life -= dt;
+      if (pr.userData.life <= 0) {
+        if (pr.parent) pr.parent.remove(pr);
+        simProjectiles.splice(i, 1);
+      }
+    }
+
+    // Cập nhật chớp lửa & sóng chế áp
+    for (let i = simWaves.length - 1; i >= 0; i--) {
+      const w = simWaves[i];
+      w.userData.life -= dt;
+      const t = 1 - Math.max(0, w.userData.life / w.userData.maxLife);
+      const s = 1 + t * (w.userData.grow || 2);
+      w.scale.set(s, s, s);
+      if (w.userData.moveZ) w.position.z += w.userData.moveZ * dt;
+      if (w.material) w.material.opacity = Math.max(0, 1 - t);
+      if (w.userData.life <= 0) {
+        if (w.parent) w.parent.remove(w);
+        simWaves.splice(i, 1);
+      }
+    }
+  }
 })();

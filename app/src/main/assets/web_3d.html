@@ -319,6 +319,60 @@
       margin: 10px 12px 0;
       display: none;
     }
+    .sim-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      max-width: min(310px, calc(100% - 20px));
+      background: rgba(9, 14, 12, 0.82);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: #F2F7F4;
+      font-size: 12px;
+      line-height: 1.4;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+      z-index: 12;
+    }
+    .sim-hud strong { color: #FBC02D; }
+    .sim-cam-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .sim-cam-btn {
+      pointer-events: auto;
+      background: rgba(9, 14, 12, 0.82);
+      color: #F2F7F4;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .sim-cam-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .sim-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 10px 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sim-sec-lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .ctrl-btn.danger { background: #dc2626; color: #fff; border-color: #ef4444; }
+    .ctrl-btn.warn { background: #d97706; color: #fff; border-color: #f59e0b; }
   </style>
 </head>
 <body>
@@ -355,6 +409,11 @@
   <div id="viewer-page">
     <div id="canvas-container">
       <div id="pins-layer"></div>
+      <div class="sim-hud" id="simHud">
+        <div><strong>Trạng thái:</strong> <span id="simPhaseText">Sẵn sàng</span></div>
+        <div><strong>Cơ số:</strong> <span id="simAmmoText">—</span> • <strong>Tốc độ:</strong> <span id="simSpeedText">1.0x</span></div>
+      </div>
+      <div class="sim-cam-bar" id="simCamBar"></div>
     </div>
 
     <div class="part-card" id="partCard">
@@ -364,16 +423,45 @@
     </div>
 
     <div class="controls-panel">
-      <div class="slider-row">
-        <span>Tách rời chi tiết (Exploded View)</span>
-        <span id="explodeVal">0%</span>
+      <div id="explodeSection">
+        <div class="slider-row">
+          <span>Tách rời chi tiết (Exploded View)</span>
+          <span id="explodeVal">0%</span>
+        </div>
+        <input type="range" id="explodeSlider" min="0" max="100" value="0" />
       </div>
-      <input type="range" id="explodeSlider" min="0" max="100" value="0" />
       <div class="btn-row">
         <button class="ctrl-btn" onclick="reset3D()">↺ Đặt lại</button>
         <button class="ctrl-btn" id="btnRotate" onclick="toggleRotate()">⟳ Tự xoay</button>
         <button class="ctrl-btn" id="btnWire" onclick="toggleWire()">▦ Khung dây</button>
         <button class="ctrl-btn gold" id="btnRealGlb" style="display:none" onclick="toggleRealGlb()">🎯 Xem mô hình thật (.glb)</button>
+      </div>
+    </div>
+
+    <div class="sim-box" id="simPanel">
+      <div class="info-title" id="simTitle">Mô phỏng Nguyên lý hoạt động</div>
+      <div>
+        <div class="sim-sec-lbl" style="margin-bottom:6px">1. Chế độ &amp; Thao tác</div>
+        <div class="btn-row" id="simModesRow" style="margin-bottom:8px"></div>
+        <div class="btn-row" id="simActionsRow">
+          <button type="button" class="ctrl-btn" id="btnSimRack" onclick="simRack()">Lên đạn</button>
+          <button type="button" class="ctrl-btn danger" id="btnSimFire" onmousedown="simFireDown()" onmouseup="simFireUp()" onmouseleave="simFireUp()" ontouchstart="simFireDown(event)" ontouchend="simFireUp()">🔥 Bóp cò</button>
+          <button type="button" class="ctrl-btn" id="btnSimReload" onclick="simReload()">Nạp lại</button>
+        </div>
+      </div>
+      <div>
+        <div class="sim-sec-lbl" style="margin-bottom:6px">2. Slow-Motion &amp; Quan sát bên trong</div>
+        <div class="btn-row" style="margin-bottom:8px">
+          <button type="button" class="ctrl-btn active sim-spd" data-spd="1" onclick="simSetSpeed(1,this)">1.0x</button>
+          <button type="button" class="ctrl-btn sim-spd" data-spd="0.25" onclick="simSetSpeed(0.25,this)">0.25x</button>
+          <button type="button" class="ctrl-btn sim-spd" data-spd="0.1" onclick="simSetSpeed(0.1,this)">0.1x</button>
+          <button type="button" class="ctrl-btn sim-spd" data-spd="0.05" onclick="simSetSpeed(0.05,this)">0.05x</button>
+          <button type="button" class="ctrl-btn" id="btnSimPause" onclick="simTogglePause()">⏸ Tạm dừng</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn" id="btnSimCover" onclick="simToggleCover()">🔓 Mở nắp</button>
+          <button type="button" class="ctrl-btn" id="btnSimXray" onclick="simToggleXray()">👁 X-Ray trong suốt</button>
+        </div>
       </div>
     </div>
 
@@ -654,12 +742,90 @@
       window.WeaponEngine.setWireframe(WIRE);
     };
 
+    var ACTIVE_CAM_KEY = "overview";
+    function updateRealGlbModeUi(isRealGlb) {
+      var explodeSec = document.getElementById("explodeSection");
+      if (explodeSec) explodeSec.style.display = isRealGlb ? "none" : "";
+      var simPanel = document.getElementById("simPanel");
+      if (simPanel) simPanel.style.display = isRealGlb ? "none" : "";
+      var simHud = document.getElementById("simHud");
+      if (simHud) simHud.style.display = isRealGlb ? "none" : "";
+      var simCamBar = document.getElementById("simCamBar");
+      if (simCamBar) simCamBar.style.display = isRealGlb ? "none" : "";
+    }
+    function renderSimUi(st) {
+      if (!st || !st.config) return;
+      var cfg = st.config;
+      var titleEl = document.getElementById("simTitle");
+      if (titleEl) titleEl.textContent = cfg.title || "Mô phỏng Nguyên lý";
+      var phaseEl = document.getElementById("simPhaseText");
+      if (phaseEl) phaseEl.textContent = st.phaseText || "Sẵn sàng";
+      var ammoEl = document.getElementById("simAmmoText");
+      if (ammoEl) ammoEl.textContent = st.ammo + " / " + st.maxAmmo + " " + (st.unit || "");
+      var spdEl = document.getElementById("simSpeedText");
+      if (spdEl) spdEl.textContent = st.speed + "x" + (st.paused ? " (Dừng)" : "");
+      var modesBox = document.getElementById("simModesRow");
+      if (modesBox) {
+        modesBox.innerHTML = (cfg.modes || []).map(function (m) {
+          var cls = "ctrl-btn" + (st.mode === m.id ? " active" : "");
+          return '<button type="button" class="' + cls + '" onclick="simSetMode(\'' + m.id + '\')">' + esc(m.label) + '</button>';
+        }).join("");
+      }
+      var rackBtn = document.getElementById("btnSimRack");
+      if (rackBtn) rackBtn.textContent = cfg.rackLabel || "Lên đạn";
+      var fireBtn = document.getElementById("btnSimFire");
+      if (fireBtn) fireBtn.textContent = "🔥 " + (cfg.fireLabel || "Bóp cò");
+      var relBtn = document.getElementById("btnSimReload");
+      if (relBtn) relBtn.textContent = cfg.reloadLabel || "Nạp lại";
+      var pauseBtn = document.getElementById("btnSimPause");
+      if (pauseBtn) {
+        pauseBtn.textContent = st.paused ? "▶ Tiếp tục" : "⏸ Tạm dừng";
+        pauseBtn.classList.toggle("warn", Boolean(st.paused));
+      }
+      var coverBtn = document.getElementById("btnSimCover");
+      if (coverBtn) {
+        coverBtn.textContent = (st.coverOpen ? "🔒 Đóng " : "🔓 ") + (cfg.coverLabel || "Mở nắp");
+        coverBtn.classList.toggle("active", Boolean(st.coverOpen));
+      }
+      var xrayBtn = document.getElementById("btnSimXray");
+      if (xrayBtn) xrayBtn.classList.toggle("active", Boolean(st.xrayOn));
+      var camBar = document.getElementById("simCamBar");
+      if (camBar) {
+        camBar.innerHTML = (cfg.cameras || []).map(function (c) {
+          var cls = "sim-cam-btn" + (ACTIVE_CAM_KEY === c.key ? " active" : "");
+          return '<button type="button" class="' + cls + '" onclick="simSetCam(\'' + c.key + '\')">📷 ' + esc(c.label) + '</button>';
+        }).join("");
+      }
+    }
+    if (window.WeaponEngine && window.WeaponEngine.onSimUpdate) {
+      window.WeaponEngine.onSimUpdate(renderSimUi);
+    }
+    window.simSetMode = function (m) { window.WeaponEngine.setSimMode(m); };
+    window.simRack = function () { window.WeaponEngine.rackAction(); };
+    window.simFireDown = function (ev) { if (ev) ev.preventDefault(); window.WeaponEngine.triggerAction(true); };
+    window.simFireUp = function () { window.WeaponEngine.releaseTrigger(); };
+    window.simReload = function () { window.WeaponEngine.reloadAction(); };
+    window.simSetSpeed = function (spd, btn) {
+      window.WeaponEngine.setSimSpeed(spd);
+      document.querySelectorAll(".sim-spd").forEach(function (b) { b.classList.remove("active"); });
+      if (btn) btn.classList.add("active");
+    };
+    window.simTogglePause = function () { window.WeaponEngine.toggleSimPause(); };
+    window.simToggleCover = function () { window.WeaponEngine.toggleSimCover(); };
+    window.simToggleXray = function () { window.WeaponEngine.toggleSimXray(); };
+    window.simSetCam = function (key) {
+      ACTIVE_CAM_KEY = key;
+      window.WeaponEngine.setCameraPreset(key);
+      if (window.WeaponEngine.getSimState) renderSimUi(window.WeaponEngine.getSimState());
+    };
+
     window.toggleRealGlb = function () {
       if (!CURR_WEAPON || !CURR_WEAPON.linkedGlbUrl) return;
       USING_REAL_GLB = !USING_REAL_GLB;
       var btn = document.getElementById("btnRealGlb");
       document.getElementById("explodeSlider").value = 0;
       document.getElementById("explodeVal").textContent = "0%";
+      updateRealGlbModeUi(USING_REAL_GLB);
       if (USING_REAL_GLB) {
         btn.textContent = "⏳ Đang tải .glb thật...";
         btn.classList.add("active");
