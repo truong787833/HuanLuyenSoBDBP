@@ -236,10 +236,11 @@
     dimpleR.position.x = 0.058;
     receiver.add(dimpleR);
 
-    // Cần định cách bắn (Selector lever)
+    // Cần định cách bắn (Selector lever) — xoay theo chế độ An toàn / Liên thanh / Phát một
     const selector = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.032, 0.27), MAT.steelBright);
     selector.position.set(0.064, 0.03, -0.18);
     selector.rotation.x = 0.08;
+    selector.name = "ak_selector";
     receiver.add(selector);
     const selPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 12), MAT.steelDark);
     selPivot.rotation.z = Math.PI / 2;
@@ -291,12 +292,16 @@
     recoilGuide.rotation.x = Math.PI / 2;
     recoilGuide.position.set(0, 0.082, -0.34);
     bolt.add(recoilGuide);
-    // Các vòng lò xo đẩy về (nhìn rõ khi Mở nắp / X-Ray)
+    // Các vòng lò xo đẩy về (nhìn rõ & nén giãn khi bắn lúc Mở nắp / X-Ray)
+    const springGrp = new THREE.Group();
+    springGrp.position.set(0, 0.082, -0.52);
+    springGrp.name = "ak_spring_group";
     for (let s = 0; s < 10; s++) {
       const coil = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0045, 6, 12), MAT.steelBright);
-      coil.position.set(0, 0.082, -0.18 - s * 0.034);
-      bolt.add(coil);
+      coil.position.set(0, 0, 0.02 + s * 0.034);
+      springGrp.add(coil);
     }
+    bolt.add(springGrp);
     addPart(root, "ak_bolt", "Bệ khóa nòng & Bộ phận đẩy về", bolt, new THREE.Vector3(0.45, 0.48, -0.75));
 
     // 5. Ốp lót tay gỗ bo tròn
@@ -364,6 +369,7 @@
     const trigBlade = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.082, 0.024), MAT.steelBright);
     trigBlade.position.set(0, -0.085, -0.175);
     trigBlade.rotation.x = 0.28;
+    trigBlade.name = "ak_trig_blade";
     trigger.add(trigBlade);
     const magCatch = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.062, 0.02), MAT.steelDark);
     magCatch.position.set(0, -0.095, -0.03);
@@ -1978,6 +1984,9 @@
     setCameraPreset: function (presetKey) {
       applyCameraPreset(presetKey);
     },
+    setDisassemblyStep: function (stepIdx, totalSteps) {
+      applyDisassemblyStepInternal(stepIdx, totalSteps);
+    },
     onSimUpdate: function (cb) {
       simListener = typeof cb === "function" ? cb : null;
       notifySim();
@@ -2248,6 +2257,7 @@
         unit: cfg.unit,
         coverOpen: simState.coverOpen,
         xrayOn: simState.xrayOn,
+        phaseNum: simState.phaseNum || 1,
         phaseText: simState.phaseText,
         config: cfg
       });
@@ -2295,8 +2305,15 @@
   function setSimModeInternal(m) {
     const cfg = getActiveSimConfig();
     simState.mode = m;
+    simState.phaseNum = 1;
     const found = cfg.modes.find((x) => x.id === m);
-    simState.phaseText = "Chế độ: " + (found ? found.label : m);
+    simState.phaseText = "Pha 1: " + (found ? found.label : m);
+    if (weaponRoot) {
+      const sel = weaponRoot.getObjectByName("ak_selector");
+      if (sel) {
+        sel.rotation.x = m === "safe" ? -0.10 : (m === "auto" ? 0.10 : 0.24);
+      }
+    }
     if (cfg.kind === "jet" && m === "auto") {
       simState.phaseText = "Động cơ AL-31FP đang đốt tăng lực toàn phần!";
     } else if (cfg.kind === "jammer" && m === "auto") {
@@ -2337,12 +2354,43 @@
   function rackSimInternal() {
     const cfg = getActiveSimConfig();
     simState.rackAnim = 1.0;
+    simState.phaseNum = 2;
     simState.chamberLoaded = simState.ammo > 0;
     if (cfg.kind === "tank") {
       simState.turretAngle = simState.turretAngle === 0 ? 0.45 : 0;
     }
-    simState.phaseText = "Pha 2: " + cfg.rackLabel + " — Sẵn sàng khai hỏa";
+    simState.phaseText = "Pha 2: " + cfg.rackLabel + " — Nạp đạn vào buồng, búa đập mắc lẫy";
     notifySim();
+  }
+
+  function applyDisassemblyStepInternal(stepIdx, totalSteps) {
+    const s = Math.max(0, Number(stepIdx) || 0);
+    const tot = Math.max(1, Number(totalSteps) || 1);
+    if (currentWeaponId === "ak47") {
+      // Hoạt ảnh tháo lắp 7 bước chuẩn Quân đội cho AK-47
+      const stepMap = {
+        ak_magazine: s >= 1 ? 1.0 : 0,
+        ak_stock: s === 2 ? 0.35 : 0,
+        ak_barrel: s === 3 ? 0.35 : 0,
+        ak_cover: s >= 4 ? 1.0 : 0,
+        ak_bolt: s >= 6 ? 1.0 : (s === 5 ? 0.45 : 0),
+        ak_handguard: s >= 7 ? 1.0 : 0
+      };
+      const focusPart = ["", "ak_magazine", "ak_stock", "ak_barrel", "ak_cover", "ak_bolt", "ak_bolt", "ak_handguard"][s] || null;
+      partEntries.forEach((entry) => {
+        const f = stepMap[entry.id] || 0;
+        entry.group.position.copy(entry.basePos).addScaledVector(entry.explodeVec, f);
+      });
+      selectedPartId = focusPart;
+      applyHighlight();
+      return;
+    }
+    // Các vũ khí/xe/máy bay khác: đồng bộ thanh tách lớp mượt theo bước
+    const pct = Math.round((s / tot) * 100);
+    explodeFactor = pct / 100;
+    partEntries.forEach((entry) => {
+      entry.group.position.copy(entry.basePos).addScaledVector(entry.explodeVec, explodeFactor);
+    });
   }
 
   function reloadSimInternal() {
@@ -2438,9 +2486,14 @@
     simState.ammo = Math.max(0, simState.ammo - (cfg.kind === "jammer" ? 5 : 1));
 
     if (cfg.kind === "gun") {
-      spawnFlash(cfg.muzzle, 0xfde047, 0.13);
+      simState.phaseNum = 3;
+      spawnFlash(cfg.muzzle, 0xfde047, 0.14);
+      spawnProjectile(cfg.muzzle, new THREE.Vector3(0, 0, 8.5), 0xd97706, [0.012, 0.012, 0.08]);
+      if (currentWeaponId === "ak47") {
+        spawnFlash([0, 0.12, 0.98], 0xf97316, 0.085); // Chớp khí trích tại lỗ trích khí
+      }
       if (cfg.eject) spawnCasing(cfg.eject);
-      simState.phaseText = "Pha 3–4: Phát hỏa, đầu đạn bay ra & trích khí đẩy";
+      simState.phaseText = "Pha 3–4: Búa đập kim hỏa → Phát hỏa, đầu đạn bay & trích khí đẩy thoi";
     } else if (cfg.kind === "launcher") {
       spawnFlash(cfg.muzzle, 0xf97316, 0.22);
       if (cfg.backblast) spawnFlash(cfg.backblast, 0xfef08a, 0.28);
@@ -2523,16 +2576,31 @@
 
       if (cfg.kind === "gun" && cfg.boltPart) {
         const bEntry = getPartEntry(cfg.boltPart);
+        const recoilSin = Math.sin(Math.min(1, p) * Math.PI);
         if (bEntry) {
-          const recoil = Math.sin(Math.min(1, p) * Math.PI) * (cfg.boltDist || 0.32);
+          const recoil = recoilSin * (cfg.boltDist || 0.32);
           bEntry.group.position.copy(bEntry.basePos).addScaledVector(bEntry.explodeVec, explodeFactor);
           bEntry.group.position[cfg.boltAxis || "z"] += (cfg.boltDir || -1) * recoil;
         }
-        if (p > 0.45 && p < 0.75) {
-          simState.phaseText = "Pha 5: Khóa nòng lùi hết cỡ & hất vỏ đạn ra ngoài";
+        // Nén lò xo đẩy về, xoay búa đập & bóp cò trực quan
+        const spr = weaponRoot.getObjectByName("ak_spring_group");
+        if (spr) spr.scale.z = Math.max(0.32, 1 - recoilSin * 0.65);
+        const ham = weaponRoot.getObjectByName("ak_hammer");
+        if (ham) ham.rotation.x = p < 0.25 ? -0.35 : (0.55 * Math.min(1, (p - 0.25) / 0.4));
+        const trg = weaponRoot.getObjectByName("ak_trig_blade");
+        if (trg) trg.rotation.x = p < 0.4 ? 0.58 : 0.28;
+
+        if (p >= 0.22 && p < 0.45 && simState.phaseNum !== 4) {
+          simState.phaseNum = 4;
+          simState.phaseText = "Pha 4: Đầu đạn qua lỗ trích khí → khí thuốc đẩy piston lùi";
           notifySim();
-        } else if (p >= 0.75 && p < 1.0) {
-          simState.phaseText = "Pha 6: Lò xo đẩy về đưa viên đạn mới vào buồng";
+        } else if (p >= 0.45 && p < 0.75 && simState.phaseNum !== 5) {
+          simState.phaseNum = 5;
+          simState.phaseText = "Pha 5: Khóa nòng lùi, hất vỏ đạn, nén lò xo & đè búa đập";
+          notifySim();
+        } else if (p >= 0.75 && p < 1.0 && simState.phaseNum !== 6) {
+          simState.phaseNum = 6;
+          simState.phaseText = "Pha 6: Lò xo đẩy về giãn ra đẩy viên đạn mới vào buồng & khóa nòng";
           notifySim();
         }
       } else if (cfg.kind === "tank" && simState.mode !== "auto") {
@@ -2564,6 +2632,12 @@
           const bEntry = getPartEntry(cfg.boltPart);
           if (bEntry) bEntry.group.position.copy(bEntry.basePos).addScaledVector(bEntry.explodeVec, explodeFactor);
         }
+        const sprR = weaponRoot.getObjectByName("ak_spring_group");
+        if (sprR) sprR.scale.z = 1;
+        const hamR = weaponRoot.getObjectByName("ak_hammer");
+        if (hamR) hamR.rotation.x = 0.55;
+        const trgR = weaponRoot.getObjectByName("ak_trig_blade");
+        if (trgR) trgR.rotation.x = 0.28;
         if (cfg.kind === "tank") {
           const gun = getPartEntry("t54_gun");
           if (gun) gun.group.position.copy(gun.basePos).addScaledVector(gun.explodeVec, explodeFactor);
