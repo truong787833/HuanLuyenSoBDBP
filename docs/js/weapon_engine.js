@@ -37,7 +37,7 @@
   renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.38;
+  renderer.toneMappingExposure = 1.12;
   renderer.domElement.addEventListener("webglcontextlost", function (e) {
     e.preventDefault();
   }, false);
@@ -54,19 +54,19 @@
   controls.maxDistance = 12;
   controls.autoRotateSpeed = 2.0;
 
-  // Ánh sáng studio sáng rõ để nổi chi tiết vũ khí tối màu
-  const hemiLight = new THREE.HemisphereLight(0xf4faf6, 0x3b4a40, 1.25);
+  // Ánh sáng studio cân bằng: giữ chi tiết kim loại tối màu mà không làm bợt màu gỗ
+  const hemiLight = new THREE.HemisphereLight(0xf0f6f2, 0x26322b, 0.92);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+  const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.35);
   keyLight.position.set(4, 6, 5);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xfff4d2, 0.9);
+  const rimLight = new THREE.DirectionalLight(0xfff0c8, 0.85);
   rimLight.position.set(-5, 3, -4);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0xe0f2e9, 0.8);
+  const fillLight = new THREE.DirectionalLight(0xd8ebe2, 0.55);
   fillLight.position.set(-2, -2, 4);
   scene.add(fillLight);
 
@@ -79,15 +79,16 @@
   let wireframeEnabled = false;
   let explodeFactor = 0;
 
-  // Vật liệu PBR chuẩn quân sự
+  // Vật liệu PBR chuẩn quân sự (màu thép xanh đen & gỗ óc chó sơn bóng chuẩn AK-47)
   const MAT = {
-    steelDark: new THREE.MeshStandardMaterial({ color: 0x262b2d, metalness: 0.78, roughness: 0.34 }),
-    steelBright: new THREE.MeshStandardMaterial({ color: 0x626b70, metalness: 0.86, roughness: 0.24 }),
-    wood: new THREE.MeshStandardMaterial({ color: 0x6d3c1e, metalness: 0.08, roughness: 0.65 }),
-    bakelite: new THREE.MeshStandardMaterial({ color: 0x7b2d18, metalness: 0.12, roughness: 0.48 }),
-    olive: new THREE.MeshStandardMaterial({ color: 0x3b4d2b, metalness: 0.25, roughness: 0.62 }),
-    brass: new THREE.MeshStandardMaterial({ color: 0xc99a2e, metalness: 0.82, roughness: 0.30 }),
-    tnt: new THREE.MeshStandardMaterial({ color: 0xd9b84a, metalness: 0.05, roughness: 0.72 }),
+    steelDark: new THREE.MeshStandardMaterial({ color: 0x1c2225, metalness: 0.78, roughness: 0.34 }),
+    steelBright: new THREE.MeshStandardMaterial({ color: 0x707b82, metalness: 0.88, roughness: 0.22 }),
+    wood: new THREE.MeshStandardMaterial({ color: 0x5c2c12, metalness: 0.06, roughness: 0.52 }),
+    bakelite: new THREE.MeshStandardMaterial({ color: 0x7a2a10, metalness: 0.14, roughness: 0.42 }),
+    olive: new THREE.MeshStandardMaterial({ color: 0x354726, metalness: 0.22, roughness: 0.62 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xc99626, metalness: 0.85, roughness: 0.28 }),
+    copper: new THREE.MeshStandardMaterial({ color: 0xb85b2c, metalness: 0.86, roughness: 0.26 }),
+    tnt: new THREE.MeshStandardMaterial({ color: 0xcda83e, metalness: 0.05, roughness: 0.72 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x1a1d1f, metalness: 0.08, roughness: 0.88 }),
     canopyGlass: new THREE.MeshStandardMaterial({ color: 0xd4a93a, metalness: 0.72, roughness: 0.14, transparent: true, opacity: 0.78 }),
     jetMetal: new THREE.MeshStandardMaterial({ color: 0x6f7f8c, metalness: 0.62, roughness: 0.32 }),
@@ -175,7 +176,7 @@
     barrel.add(gasTube);
 
     const gasBlock = makeExtruded([[0.90, 0.04], [1.04, 0.04], [1.01, 0.16], [0.92, 0.16]], 0.056, MAT.steelDark, true);
-    gasBlock.rotation.y = Math.PI / 2;
+    gasBlock.rotation.y = -Math.PI / 2;
     barrel.add(gasBlock);
 
     // Tai gắn lưỡi lê
@@ -185,7 +186,7 @@
 
     // Đế đầu ngắm & vòng bảo vệ đầu ngắm (hooded front sight)
     const fsBase = makeExtruded([[1.48, 0.04], [1.62, 0.04], [1.59, 0.19], [1.51, 0.19]], 0.044, MAT.steelDark, true);
-    fsBase.rotation.y = Math.PI / 2;
+    fsBase.rotation.y = -Math.PI / 2;
     barrel.add(fsBase);
     const fsHood = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.007, 8, 18, Math.PI * 1.4), MAT.steelDark);
     fsHood.rotation.z = -Math.PI * 0.2;
@@ -204,11 +205,28 @@
     barrel.add(sightLeaf);
     addPart(root, "ak_barrel", "Nòng súng & Bộ phận ngắm", barrel, new THREE.Vector3(0, 0.25, 0.95));
 
-    // 2. Hộp khóa nòng & tay nắm cong chuẩn
+    // 2. Hộp khóa nòng, búa đập nội bộ & tay nắm cong chuẩn
     const receiver = new THREE.Group();
     const recBox = makeExtruded([[-0.54, -0.07], [0.24, -0.07], [0.24, 0.09], [-0.54, 0.09]], 0.105, MAT.steelDark, true);
-    recBox.rotation.y = Math.PI / 2;
+    recBox.rotation.y = -Math.PI / 2;
     receiver.add(recBox);
+
+    // Búa đập (Hammer) bên trong hộp khóa nòng (nhìn thấy khi mở nắp / X-Ray)
+    const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.10, 0.045), MAT.steelBright);
+    hammer.position.set(0, 0.02, -0.22);
+    hammer.rotation.x = 0.55;
+    hammer.name = "ak_hammer";
+    receiver.add(hammer);
+
+    // Viên đạn mẫu 7,62×39mm trong buồng nạp
+    const demoCase = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.085, 10), MAT.brass);
+    demoCase.rotation.x = Math.PI / 2;
+    demoCase.position.set(0, 0.042, 0.14);
+    receiver.add(demoCase);
+    const demoBullet = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.042, 10), MAT.copper);
+    demoBullet.rotation.x = Math.PI / 2;
+    demoBullet.position.set(0, 0.042, 0.203);
+    receiver.add(demoBullet);
 
     // Gân tăng cứng & chốt đinh tán trên hộp khóa nòng
     const dimpleL = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.04, 0.09), MAT.steelBright);
@@ -230,10 +248,10 @@
 
     // Tay nắm cong Bakelite
     const grip = makeExtruded([[-0.05, 0], [0.05, 0], [0.03, -0.29], [-0.07, -0.29]], 0.076, MAT.bakelite, true);
-    grip.rotation.y = Math.PI / 2;
+    grip.rotation.y = -Math.PI / 2;
     grip.position.set(0, -0.07, -0.31);
     receiver.add(grip);
-    addPart(root, "ak_receiver", "Hộp khóa nòng & Tay nắm", receiver, new THREE.Vector3(0, 0, 0));
+    addPart(root, "ak_receiver", "Hộp khóa nòng & Tay nắm", receiver, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.14, -0.34));
 
     // 3. Nắp hộp khóa nòng có gân dập
     const cover = new THREE.Group();
@@ -273,12 +291,18 @@
     recoilGuide.rotation.x = Math.PI / 2;
     recoilGuide.position.set(0, 0.082, -0.34);
     bolt.add(recoilGuide);
+    // Các vòng lò xo đẩy về (nhìn rõ khi Mở nắp / X-Ray)
+    for (let s = 0; s < 10; s++) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0045, 6, 12), MAT.steelBright);
+      coil.position.set(0, 0.082, -0.18 - s * 0.034);
+      bolt.add(coil);
+    }
     addPart(root, "ak_bolt", "Bệ khóa nòng & Bộ phận đẩy về", bolt, new THREE.Vector3(0.45, 0.48, -0.75));
 
     // 5. Ốp lót tay gỗ bo tròn
     const handguard = new THREE.Group();
     const lowerHg = makeExtruded([[0.25, -0.02], [0.81, -0.01], [0.81, 0.06], [0.25, 0.07]], 0.11, MAT.wood, true);
-    lowerHg.rotation.y = Math.PI / 2;
+    lowerHg.rotation.y = -Math.PI / 2;
     handguard.add(lowerHg);
     const upperHg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.46, 16, 1, false, -Math.PI / 2, Math.PI), MAT.wood);
     upperHg.rotation.x = Math.PI / 2;
@@ -297,7 +321,7 @@
       [-0.95, -0.15], [-1.31, -0.25],
       [-1.31, 0.00], [-0.95, 0.03]
     ], 0.088, MAT.wood, true);
-    stockBody.rotation.y = Math.PI / 2;
+    stockBody.rotation.y = -Math.PI / 2;
     stock.add(stockBody);
     const buttPlate = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.255, 0.028), MAT.steelDark);
     buttPlate.position.set(0, -0.125, -1.32);
@@ -345,7 +369,7 @@
     magCatch.position.set(0, -0.095, -0.03);
     magCatch.rotation.x = -0.15;
     trigger.add(magCatch);
-    addPart(root, "ak_trigger", "Bộ phận cò & Vòng bảo vệ", trigger, new THREE.Vector3(0, -0.55, -0.15));
+    addPart(root, "ak_trigger", "Bộ phận cò & Vòng bảo vệ", trigger, new THREE.Vector3(0, -0.55, -0.15), new THREE.Vector3(0, -0.08, 0.04));
 
     return root;
   }
@@ -371,7 +395,7 @@
     // 2. Khối khóa nòng (Thanh trượt) bo tròn & khía rãnh chống trượt
     const slide = new THREE.Group();
     const slideBody = makeExtruded([[-0.42, 0.08], [0.58, 0.08], [0.58, 0.20], [-0.42, 0.20]], 0.116, MAT.steelBright, true);
-    slideBody.rotation.y = Math.PI / 2;
+    slideBody.rotation.y = -Math.PI / 2;
     slide.add(slideBody);
     const slideTop = new THREE.Mesh(new THREE.CylinderGeometry(0.059, 0.059, 1.0, 16, 1, false, -Math.PI / 2, Math.PI), MAT.steelBright);
     slideTop.rotation.x = Math.PI / 2;
@@ -1130,7 +1154,7 @@
     const hullSide = makeExtruded([
       [-1.12, -0.32], [0.95, -0.32], [1.34, -0.10], [0.98, 0.08], [-1.12, 0.08]
     ], 1.18, MAT.olive, true);
-    hullSide.rotation.y = Math.PI / 2;
+    hullSide.rotation.y = -Math.PI / 2;
     hull.add(hullSide);
 
     // Chắn bùn hai bên che trên xích
@@ -1354,7 +1378,7 @@
     const tail = new THREE.Group();
     const finShape = [[0, 0], [-0.42, 0], [-0.62, 0.58], [-0.36, 0.58]];
     const finL = makeExtruded(finShape, 0.03, MAT.jetDark, true);
-    finL.rotation.y = Math.PI / 2;
+    finL.rotation.y = -Math.PI / 2;
     finL.position.set(-0.30, 0.08, -0.68);
     finL.rotation.z = 0.12;
     tail.add(finL);
